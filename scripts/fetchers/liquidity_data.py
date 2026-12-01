@@ -28,6 +28,11 @@ from pathlib import Path
 import akshare as ak
 import pandas as pd
 
+try:
+    from utils.pipeline import tag_meta
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import tag_meta
+
 # 分位与展示窗口
 CREDIT_WINDOW_MONTHS = 4  # 接口实际只给近 3 个月，多要一个月防缺口
 _THROTTLE = 0.6  # 秒，避免把 chinamoney 打急
@@ -47,6 +52,10 @@ def _save_cache(path: Path, df: pd.DataFrame) -> None:
     df.to_csv(path, index=False, encoding="utf-8")
 
 
+def _done(name: str, df: pd.DataFrame, meta: dict) -> tuple[pd.DataFrame, dict]:
+    return tag_meta("流动性", name, df, meta)
+
+
 def fetch_repo_fixing(
     cache_dir: Path, use_cache: bool = True, offline: bool = False
 ) -> tuple[pd.DataFrame, dict]:
@@ -60,37 +69,46 @@ def fetch_repo_fixing(
 
     if offline:
         if cached is not None and len(cached):
-            return cached, {"source": "银银间回购定盘利率（本地缓存）", "cache": True}
-        return pd.DataFrame(columns=["date", "fdr001", "fdr007"]), {"source": "none", "cache": False}
+            return _done("repo", cached, {"source": "银银间回购定盘利率（离线本地缓存）", "cache": True})
+        return _done("repo", pd.DataFrame(columns=["date", "fdr001", "fdr007"]),
+                     {"source": "none", "cache": False})
 
     if use_cache and cached is not None and len(cached) > 100:
         # 接口一次就给全量，命中缓存就不再打网络
-        return cached, {"source": "银银间回购定盘利率（本地缓存）", "cache": True}
+        return _done("repo", cached, {"source": "银银间回购定盘利率（本地缓存）", "cache": True})
 
-    df = ak.interest_rate_repo_query_cm(symbol="银银间回购定盘利率")
-    out = pd.DataFrame({
-        "date": pd.to_datetime(df["date"]),
-        "fdr001": pd.to_numeric(df["FDR001"], errors="coerce"),
-        "fdr007": pd.to_numeric(df["FDR007"], errors="coerce"),
-    }).dropna(subset=["fdr007"]).sort_values("date").reset_index(drop=True)
-    _save_cache(path, out)
-    return out, {"source": "中国外汇交易中心 FDR001 / FDR007（银银间回购定盘利率）", "cache": False}
+    try:
+        df = ak.interest_rate_repo_query_cm(symbol="银银间回购定盘利率")
+        out = pd.DataFrame({
+            "date": pd.to_datetime(df["date"]),
+            "fdr001": pd.to_numeric(df["FDR001"], errors="coerce"),
+            "fdr007": pd.to_numeric(df["FDR007"], errors="coerce"),
+        }).dropna(subset=["fdr007"]).sort_values("date").reset_index(drop=True)
+        if out.empty:
+            raise ValueError("回购定盘利率接口返回空表")
+        _save_cache(path, out)
+        return _done("repo", out, {
+            "source": "中国外汇交易中心 FDR001 / FDR007（银银间回购定盘利率）", "cache": False,
+        })
+    except Exception as exc:
+        if cached is not None and len(cached):
+            return _done("repo", cached, {
+                "source": "银银间回购定盘利率（旧缓存）", "cache": True,
+                "stale": True, "warning": str(exc),
+            })
+        raise
 
 
 def _month_ranges(months: int) -> list[tuple[str, str]]:
     """从今天往回数 months 个月，切成 [(start, end)]，每段不超过一个月。"""
     today = pd.Timestamp.today().normalize()
     ranges = []
-    # 收到 1 而不是 0：i=1 那段的 end 已经等于今天，i=0 只会多出一次
-    # start==end 的空请求（每次要 20–30 秒），纯浪费。
     for i in range(months, 0, -1):
         end = (today - pd.DateOffset(months=max(i - 1, 0))).normalize()
         start = (today - pd.DateOffset(months=i)).normalize()
         if start > end:
             start, end = end, start
         ranges.append((start.strftime("%Y%m%d"), end.strftime("%Y%m%d")))
-    # 补齐今天：最后一段的 end 是今天，但若落在周末不会有数据，不影响
-    # 去重（i=0 和 i=1 可能落在同一天）
     seen, uniq = set(), []
     for r in ranges:
         if r not in seen:
@@ -129,22 +147,24 @@ def fetch_credit_spread(
     path = Path(cache_dir) / f"credit_curve_{tenor:g}y.csv"
     cached = _load_cache(path)
     label = f"中债 AA 中票 {tenor:g}Y − 国债 {tenor:g}Y"
+    empty = pd.DataFrame(columns=["date", "aa", "aaa", "gb", "spread", "premium"])
 
     if offline:
         if cached is not None and len(cached):
-            return cached, {"source": f"{label}（本地缓存）", "cache": True}
-        return pd.DataFrame(columns=["date", "aa", "gb", "spread"]), {"source": "none", "cache": False}
+            return _done(f"credit_{tenor:g}y", cached,
+                         {"source": f"{label}（离线本地缓存）", "cache": True})
+        return _done(f"credit_{tenor:g}y", empty, {"source": "none", "cache": False})
 
     # 缓存够新就直接用：这个接口一个月要 30–60 秒，没必要每次重拉。
-    # 五个交易日内都算新，超过就增量补最近三个月。
     if use_cache and cached is not None and len(cached) > 60:
         last = pd.to_datetime(cached["date"]).max()
         if last >= pd.Timestamp.today().normalize() - pd.Timedelta(days=5):
-            return cached, {"source": f"{label}（本地缓存）", "cache": True}
+            return _done(f"credit_{tenor:g}y", cached,
+                         {"source": f"{label}（本地缓存）", "cache": True})
 
-    # 首次要补满窗口；有缓存就只补最近几个月（覆盖修订与新增）
     need_months = months if (cached is None or not len(cached)) else max(refresh_months, 2)
     frames = []
+    failures: list[str] = []
     for start, end in _month_ranges(need_months):
         try:
             aa = _pull_curve("中短期票据(AA)", start, end, tenor)
@@ -154,7 +174,7 @@ def fetch_credit_spread(
             gb = _pull_curve("国债", start, end, tenor)
             time.sleep(_THROTTLE)
         except Exception as exc:  # 单月失败不拖垮整体
-            print(f"    [warn] {start}-{end} 拉取失败：{type(exc).__name__}")
+            failures.append(f"{start}-{end}: {type(exc).__name__}")
             continue
         if not len(aa) or not len(gb):
             continue
@@ -162,8 +182,11 @@ def fetch_credit_spread(
 
     if not frames:
         if cached is not None and len(cached):
-            return cached, {"source": f"{label}（拉取失败，用本地缓存）", "cache": True}
-        return pd.DataFrame(columns=["date", "aa", "aaa", "gb", "spread"]), {"source": "none", "cache": False}
+            return _done(f"credit_{tenor:g}y", cached, {
+                "source": f"{label}（旧缓存）", "cache": True, "stale": True,
+                "warning": "增量拉取全部失败；" + "；".join(failures[:2]),
+            })
+        return _done(f"credit_{tenor:g}y", empty, {"source": "none", "cache": False})
 
     fresh = pd.concat(frames)
     fresh.index = pd.to_datetime(fresh.index)
@@ -183,4 +206,7 @@ def fetch_credit_spread(
     out = out.reset_index().rename(columns={"index": "date"})
 
     _save_cache(path, out)
-    return out, {"source": label, "cache": False}
+    meta = {"source": label, "cache": False}
+    if failures:
+        meta.update({"stale": True, "warning": "部分月份失败；" + "；".join(failures[:2])})
+    return _done(f"credit_{tenor:g}y", out, meta)

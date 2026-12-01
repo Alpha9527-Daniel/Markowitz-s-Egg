@@ -13,12 +13,20 @@
 """
 from __future__ import annotations
 
+from utils.json_io import write_json
+
 import json
 import subprocess
+from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
 import requests
+
+try:
+    from utils.pipeline import tag_meta
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import tag_meta
 
 API = ("https://api.worldbank.org/v2/country/CHN/indicator/{sid}"
        "?format=json&per_page=200&date=1960:2026")
@@ -56,9 +64,16 @@ def _rows(payload: str) -> list[dict]:
     return data[1]
 
 
+def _age_days(payload: dict) -> int:
+    try:
+        return (date.today() - date.fromisoformat(payload["updated"])).days
+    except Exception:
+        return 10**6
+
+
 def fetch(cache_dir: Path, use_cache: bool = True, offline: bool = False,
           max_age_days: int = 180) -> dict:
-    """返回 {"updated": ..., "series": {key: {year: value}}}"""
+    """返回 {"updated": ..., "series": {key: {year: value}}}，并登记缓存/降级状态。"""
     cache = Path(cache_dir)
     path = cache / "china_population.json"
     payload: Optional[dict] = None
@@ -67,27 +82,43 @@ def fetch(cache_dir: Path, use_cache: bool = True, offline: bool = False,
             payload = json.loads(path.read_text(encoding="utf-8"))
         except Exception:
             payload = None
-    if payload and (offline or use_cache):
-        return payload
+
     if offline:
-        return payload or {"series": {}}
+        out = payload or {"series": {}}
+        meta = ({"source": "世界银行 WDI（离线本地缓存）", "cache": True}
+                if payload else {"source": "none", "cache": False})
+        return tag_meta("人口", "wdi", out, meta)[0]
+
+    if payload and use_cache and _age_days(payload) <= max_age_days:
+        return tag_meta("人口", "wdi", payload,
+                        {"source": "世界银行 WDI（本地缓存）", "cache": True})[0]
 
     series: dict[str, dict[int, float]] = {}
+    failures: list[str] = []
     for key, sid in SERIES.items():
-        rows = _rows(_download(API.format(sid=sid)))
-        if not rows:
-            continue
-        series[key] = {
-            int(r["date"]): round(float(r["value"]), 3)
-            for r in rows if r.get("value") is not None
-        }
+        try:
+            rows = _rows(_download(API.format(sid=sid)))
+            if not rows:
+                raise ValueError("接口无有效行")
+            series[key] = {
+                int(r["date"]): round(float(r["value"]), 3)
+                for r in rows if r.get("value") is not None
+            }
+        except Exception as exc:
+            failures.append(f"{key}: {type(exc).__name__}: {exc}")
     if not series:
         if payload:
-            return payload
-        raise RuntimeError("世界银行人口接口无有效返回")
+            return tag_meta("人口", "wdi", payload, {
+                "source": "世界银行 WDI（旧缓存）", "cache": True, "stale": True,
+                "warning": "；".join(failures[:2]),
+            })[0]
+        raise RuntimeError("世界银行人口接口无有效返回，且无本地缓存")
 
-    payload = {"updated": __import__("datetime").date.today().isoformat(),
+    payload = {"updated": date.today().isoformat(),
                "source": "世界银行 WDI", "series": series}
     cache.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-    return payload
+    write_json(path, payload)
+    meta = {"source": "世界银行 WDI（实时）", "cache": False}
+    if failures:
+        meta.update({"stale": True, "warning": "部分序列失败；" + "；".join(failures[:2])})
+    return tag_meta("人口", "wdi", payload, meta)[0]

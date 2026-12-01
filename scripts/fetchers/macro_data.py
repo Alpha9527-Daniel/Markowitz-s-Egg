@@ -13,6 +13,11 @@ import warnings
 import akshare as ak
 import pandas as pd
 
+try:  # update.py 以 scripts/ 为导入根；unittest 也可能按 scripts.* 导入
+    from utils.pipeline import cached_frames
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import cached_frames
+
 warnings.filterwarnings("ignore")
 
 
@@ -186,20 +191,21 @@ FETCHERS = {
 }
 
 
-def fetch_all(cache_dir: str = "data/macro_cache") -> dict:
-    """采集全部宏观指标，返回 {指标名: DataFrame}，并缓存 CSV"""
-    from pathlib import Path
+def fetch_all(cache_dir: str = "data/macro_cache", use_cache: bool = True,
+              offline: bool = False) -> dict:
+    """采集全部宏观指标；在线读新鲜缓存，离线只读缓存，失败回退旧缓存。
 
-    cache = Path(cache_dir)
-    cache.mkdir(parents=True, exist_ok=True)
-
-    result = {}
-    for name, fn in FETCHERS.items():
-        try:
-            df = fn()
-            df.to_csv(cache / f"{name}.csv", index=False, encoding="utf-8-sig")
-            result[name] = df
-            print(f"  [宏观] {name}: {len(df)} 条")
-        except Exception as e:
-            print(f"  [宏观] {name} 获取失败: {e}")
+    `gdp` 的「日期」是「2026年第1季度」这类文本，不能被通用日期解析覆盖；
+    其余接口的日期列统一转成 datetime。
+    """
+    date_cols = {name: (() if name == "gdp" else ("日期",))
+                 for name in FETCHERS}
+    result = cached_frames(
+        "宏观", FETCHERS, cache_dir,
+        use_cache=use_cache, offline=offline, max_age_hours=12,
+        date_cols=date_cols,
+        validator=lambda df: len(df) > 0,
+    )
+    for name, df in result.items():
+        print(f"  [宏观] {name}: {len(df)} 条")
     return result

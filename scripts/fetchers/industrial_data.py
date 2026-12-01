@@ -26,6 +26,11 @@ import akshare as ak
 import pandas as pd
 import requests
 
+try:
+    from utils.pipeline import cached_table
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import cached_table
+
 warnings.filterwarnings("ignore")
 
 NBS_BASE = "https://data.stats.gov.cn/dg/website/publicrelease/web/external"
@@ -226,35 +231,27 @@ def fetch_enterprise_metrics(start: str = "201601") -> pd.DataFrame:
     return df
 
 
-def fetch_all(cache_dir: Optional[str] = None, use_cache: bool = True) -> Dict[str, pd.DataFrame]:
-    """采集工业增加值与工业企业经济效益，带本地缓存"""
-    cache_path = Path(cache_dir) / "industrial.csv" if cache_dir else None
-    if use_cache and cache_path and cache_path.exists():
-        cached = pd.read_csv(cache_path, parse_dates=["日期"])
-        if len(cached) > 24:
-            print(f"  工业数据：使用缓存 {cache_path.name}（{cached['日期'].max():%Y-%m}）")
-            enterprise = cached
-        else:
-            enterprise = pd.DataFrame()
-    else:
-        enterprise = pd.DataFrame()
+def fetch_all(cache_dir: Optional[str] = None, use_cache: bool = True,
+              offline: bool = False) -> Dict[str, pd.DataFrame]:
+    """采集两条工业序列，两条各自有缓存，失败时逐项回退。
 
-    if enterprise.empty:
-        try:
-            enterprise = fetch_enterprise_metrics()
-            if cache_path:
-                cache_path.parent.mkdir(parents=True, exist_ok=True)
-                enterprise.to_csv(cache_path, index=False, encoding="utf-8-sig")
-        except Exception as exc:  # 网络或接口变更时不让整条管线挂掉
-            print(f"  [警告] 工业企业效益抓取失败：{exc}")
-            if cache_path and cache_path.exists():
-                enterprise = pd.read_csv(cache_path, parse_dates=["日期"])
-                print("  [警告] 已回退到旧缓存")
-
-    try:
-        value_added = fetch_value_added()
-    except Exception as exc:
-        print(f"  [警告] 工业增加值抓取失败：{exc}")
-        value_added = pd.DataFrame()
-
-    return {"value_added": value_added, "enterprise": enterprise}
+    旧版把企业效益放在 `industrial.csv`，为保留已有缓存继续沿用这个名字；
+    工业增加值以前不落盘，现在补 `value_added.csv`，离线模式才不会缺一条腿。
+    """
+    cache = Path(cache_dir) if cache_dir else Path(".cache/data/industrial_cache")
+    common = dict(use_cache=use_cache, offline=offline,
+                  max_age_hours=24, date_cols=("日期",))
+    return {
+        "enterprise": cached_table(
+            "工业库存", "enterprise", fetch_enterprise_metrics,
+            cache / "industrial.csv",
+            validate=lambda df: len(df) > 24 and "日期" in df.columns,
+            **common,
+        ),
+        "value_added": cached_table(
+            "工业库存", "value_added", fetch_value_added,
+            cache / "value_added.csv",
+            validate=lambda df: len(df) > 12 and "日期" in df.columns,
+            **common,
+        ),
+    }

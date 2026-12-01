@@ -12,11 +12,11 @@
 blog/
 ├── archetypes/            # 内容模板（default / data-update / thought）
 ├── assets/
-│   ├── css/main.css       # Tailwind 入口 + 自定义样式
-│   └── js/charts.js       # ECharts 初始化封装
+│   ├── css/main.css       # Tailwind 入口 + 自定义样式（颜色 token 唯一来源）
+│   └── js/charts.js       # 图表加载唯一入口：按需载入 ECharts + fetch option JSON
 ├── content/               # 内容（七层栏目）
 │   ├── macro/             # 宏观（周期/流动性/全球/核心/利率/贸易/汇率/人口）
-│   ├── equity/            # 权益（行业洞察/估值定价）
+│   ├── equity/            # 权益（行业洞察/估值定价/解禁速览）
 │   ├── bond/              # 固收（利率研判/信用观察）
 │   ├── commodity/         # 商品（能源/金属/衍生品）
 │   ├── allocation/        # 配置（配置框架/组合回测）
@@ -25,19 +25,30 @@ blog/
 ├── data/                  # 站点读数：market-snapshot（首页 KPI）、cycle-matrix、money-credit、
 │                          #   industrial、macro-indicators、liquidity、real-rates、bond、commodity、
 │                          #   commodity-axis、allocation、sample-portfolios（首页样本组合）、
-│                          #   trade、fx、population、policy-rates、unlock
+│                          #   trade、fx、population、policy-rates、unlock、freshness
 ├── layouts/               # 主题模板
 │   ├── _default/          # baseof / list / single
-│   ├── thoughts/list.html # 随想列表（带标签云）
-│   └── partials/          # head/nav/hero/data-card/timeline/signal-tag/thought-card/footer/chart-embed
-├── scripts/               # Python 数据管线（骨架，待接入已有脚本）
+│   ├── thoughts/list.html # 随想列表（带标签云、空状态）
+│   └── partials/          # head/nav/hero-bar/freshness-banner/data-card/timeline/
+│                          #   signal-tag/thought-card/footer/chart-embed/stage-matrix
+├── scripts/               # Python 数据管线
+│   ├── update.py          # 主入口（--all / 分模块 / --skip-network / --allow-stale / --freshness）
+│   ├── fetchers/          # 采集层（统一 cached_table / tag_meta 降级登记）
+│   ├── generators/        # 派生层（图表 option、周期矩阵、回测、新鲜度）
+│   ├── utils/             # config / pipeline（缓存与执行报告）/ json_io（压缩原子写）
+│   ├── build-echarts.mjs  # 定制 ECharts bundle（esbuild 按需注册）
+│   └── audit.mjs          # 桌面两档宽度的页面巡检（Puppeteer）
+├── tests/                 # 纯函数单测（43 项，python -m unittest discover -s tests -v）
 ├── static/
 │   ├── admin/             # Decap CMS 后台
-│   └── charts/            # 自动生成的图表 JSON
+│   ├── charts/            # 自动生成的图表 JSON（紧凑格式）
+│   └── js/vendor/         # build:assets 生成的 echarts.min.js（gitignore，不入库）
 ├── hugo.toml              # 站点配置（栏目/作者/品牌）
-├── tailwind.config.js
-├── package.json
-└── .github/workflows/deploy.yml
+├── tailwind.config.js     # 只留字体与插件；颜色 token 不在此重复定义
+├── package.json           # build:css / build:assets
+└── .github/workflows/
+    ├── deploy.yml         # 工作日定时跑数 + 测试 + 构建 + 发布
+    └── ci.yml             # PR / 非 main 分支的测试 + 构建校验
 ```
 
 ---
@@ -48,12 +59,29 @@ blog/
 
 ```bash
 cd blog
-npm install                 # 安装 Tailwind 依赖
-npm run build:css           # 编译 Tailwind CSS
+npm install                 # 安装 Tailwind / ECharts / esbuild / Puppeteer
+npm run build:assets        # 编译 Tailwind CSS + 生成定制 ECharts bundle
 hugo server -D              # 启动本地预览，打开 http://localhost:1313
 ```
 
-> 每次修改 `assets/css/main.css` 或模板里的 Tailwind 类后，需重新 `npm run build:css`。
+> 每次修改 `assets/css/main.css`、模板里的 Tailwind 类，或 `scripts/build-echarts.mjs`
+> 的组件清单后，需重新 `npm run build:assets`。`static/js/vendor/echarts.min.js`
+> 不入库，靠这条命令生成；缺了它，页面上的图表会显示可见的失败占位而不是空白。
+> 没有图表容器的页面不加载 ECharts（约 617 KB），图表 JSON 带按构建日期翻版的 `?v=` 指纹。
+
+### 工程校验
+
+```bash
+python -m unittest discover -s tests -v              # 43 项纯函数测试
+npm run build:assets                                  # CSS + 定制 ECharts
+hugo --minify                                         # 生产构建
+node scripts/audit.mjs                                # 需先起 hugo server；自动定位 Chrome，1280/1920 两档
+python scripts/update.py --skip-network --all --allow-stale   # 离线全量跑数
+```
+
+`.github/workflows/ci.yml` 在 PR 上跑前三条；`deploy.yml` 在 main / 工作日定时跑数后
+执行完整链（含 `python scripts/update.py --all` 严格模式）。数据管线严格模式下任何降级
+都会以非 0 退出，避免带着半套旧数据部署；本地调试用 `--allow-stale` 放行旧缓存。
 
 ---
 
@@ -137,7 +165,7 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
   `app.js` 里写死了 `var DATA = 'data/'`，页面在 `/equity/industry/` 时正好解析到 `/equity/industry/data/`——**所以前端代码一行没改**，只动了三处：① 删掉 `@import` 的 Google Fonts（取不到会拖住整份样式表，且本站一直不发外部字体请求），等宽字体补了 Cascadia/Consolas 系统栈；② 窄屏补丁（`@media (max-width: 900px)`：侧栏收起、顶栏折行、表格自己横向滚）写在 `local.css` 里，不碰上游 `style.css`——上游按桌面设计，390px 下整页会横向溢出；③ 侧栏底部加 `← 权益` 回链。桌面端观感与上游一致。
   数据由 `python scripts/update.py --industry-insight` 同步（读上游 Pages，**daily 只增不改、history 每次覆盖**，`--ii-code` 连前端一起覆盖、`--ii-prune` 清掉归档窗口外的快照）。已挂进 `--all`，拉不到只告警不中断。上游自己的 Actions 每天 06:00 更新，这边跟着搬。
   **旧的自动报告链路已停**（2026-11-29）：`update.py` 不再生成 `content/equity/industry/YYYY-MM-DD.md` 与那三张图，`--industry` 只留作提示入口：打印停用说明后退出（老脚本跑过来能看到该换成什么，而不是一句 `unrecognized arguments`）。看板自带 86 天日期切换，按日归档的旧文章没有增量价值。历史文章 `/equity/industry/2026-11-22/` 与 `static/charts/equity/` 下三张图已于 2026-11-29 一并下架；旧的抓取脚本 `scripts/fetchers/industry_data.py` 与其缓存 `.cache/data/industry_cache/` 同批删除。权益页那条"历史报告"链接是 `.RegularPages` 动态遍历，没有页面时整段不渲染，将来若再挂文章会自动出现。**`update.py` 现在对 `content/` 只读**：`update_macro` 不再写 `content/macro/dashboard/YYYY-MM-DD.md`（该目录连同两篇旧快照已于 2026-11-29 下架，`/macro/` 自己就是看板），`generators/markdown_gen.py` 已删除。脚本落盘的只有 `data/*.json`（站点读数）与 `static/charts/*.json`（图表 option），文章一律手写——自动产出的按日快照没有增量价值，还会把栏目列表冲成一串同标题的日期。
-- **首页（`layouts/index.html`）**：四块，从上到下——首屏、栏目、概览、随想。首屏（`partials/hero-bar.html`）分左右两栏：左边约 2/3 是一个窗口，按 7 秒轮播四张图——「普林格六阶段」（表）、`/charts/macro/quadrant.json`（增长 × 通胀）、`/charts/macro/money-credit-compact.json`（货币 × 信用）、`/charts/macro/inventory-quadrant-compact.json`（库存周期：营收 × 产成品存货）；日期旁一排气泡指示当前位置，页签和气泡都能点。**结论跟着当前视图走**：轮播到哪张，下面那句就只说那张的结论（六阶段的阶段名 + 逻辑 / 象限的落点 + 占优资产 / 货币-信用两轴读数 + 象限含义 / 库存的点位与方向），四句叠在同一个 grid 格里，高度恒等于最长那句，切换时不跳。右边 1/3 是样本组合同区间回测表（上证综指 / 国债 10Y / 黄金 / 风险平价 / 60-40 / Black-Litterman 占位）。所有视图都叠在同一个 grid 格子里只淡出不隐藏（`visibility` 而非 `display:none`），这样 ECharts 初始化时量得到真实尺寸；四个 pane 的「图 + 图注」高度配平在同一档（341px），轮播时窗口不抖。首屏不再摆四个模型的并列读数——需要分歧细节的去 `/macro/cycle/`。「概览」是四行四栏，`layouts/partials/board-cell.html` 渲染单格：宏观（CPI / PPI / PMI / 信用脉冲）、股权（ERP、ERP 5 年分位、风险平价权重、风险贡献）、债券（10Y、期限利差 10Y−2Y、信用利差 AA、中美 10Y）、商品（金 / 油 / 铜、商品价格指数 6 个月）。数字全部取自现成 JSON 字段，模板里不做派生计算，口径跟着各数据文件走。页面面向专业读者，不放"怎么看这个站"的导览文案。
+- **首页（`layouts/index.html`）**：四块，从上到下——首屏、栏目、概览、随想。首屏（`partials/hero-bar.html`）分左右两栏：左边约 2/3 是一个窗口，按 7 秒轮播四张图——「普林格六阶段」（表）、`/charts/macro/quadrant.json`（增长 × 通胀）、`/charts/macro/money-credit-compact.json`（货币 × 信用）、`/charts/macro/inventory-quadrant-compact.json`（库存周期：营收 × 产成品存货）；日期旁一排气泡指示当前位置，页签和气泡都能点。**结论跟着当前视图走**：轮播到哪张，下面那句就只说那张的结论（六阶段的阶段名 + 逻辑 / 象限的落点 + 占优资产 / 货币-信用两轴读数 + 象限含义 / 库存的点位与方向），四句叠在同一个 grid 格里，高度恒等于最长那句，切换时不跳。右边 1/3 是样本组合同区间回测表（上证综指全收益 / 国债 10Y / 黄金 / 风险平价 / 60-40 / Black-Litterman 占位）。所有视图都叠在同一个 grid 格子里只淡出不隐藏（`visibility` 而非 `display:none`），这样 ECharts 初始化时量得到真实尺寸；四个 pane 的「图 + 图注」高度配平在同一档（341px），轮播时窗口不抖。首屏不再摆四个模型的并列读数——需要分歧细节的去 `/macro/cycle/`。「概览」是四行四栏，`layouts/partials/board-cell.html` 渲染单格：宏观（CPI / PPI / PMI / 信用脉冲）、股权（ERP、ERP 5 年分位、风险平价权重、风险贡献）、债券（10Y、期限利差 10Y−2Y、信用利差 AA、中美 10Y）、商品（金 / 油 / 铜、商品价格指数 6 个月）。数字全部取自现成 JSON 字段，模板里不做派生计算，口径跟着各数据文件走。页面面向专业读者，不放"怎么看这个站"的导览文案。
 - 改完 CSS 要重编译 Tailwind：`npx tailwindcss -i ./assets/css/main.css -o ./assets/css/main.built.css --minify`。
 
 ---
@@ -168,11 +196,11 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 
 ### 首页样本组合（`--portfolios`）
 
-`python scripts/update.py --portfolios` → `data/sample-portfolios.json`。三条腿是**上证综指**（`sh000001`，新浪指数日线）、**十年国债ETF**（`511260`）、**黄金ETF**（`518880`），取共同交易日，近 6 年抓数、近 5 年出指标。
+`python scripts/update.py --portfolios` → `data/sample-portfolios.json`。三条腿是**上证综合全收益指数**（`sh000888`，新浪指数日线，2020-07-22 发布、含股息）、**十年国债ETF**（`511260`）、**黄金ETF**（`518880`），取共同交易日，近 6 年抓数、近 5 年出指标。
 
-- **和 `/allocation/` 不是一套口径**，别拿两边的风险平价净值互比：那里权益腿是沪深300ETF、债券腿是 5 年国债ETF；这里要的是「拿指数当基准」的名字，所以权益用上证综指、债券用 10 年期。
-- 上证综指是**价格指数，不含股息**，因此权益腿天然比 ETF 全收益低约 2pt/年；页面脚注写明了，不在数字上做补偿。
-- 六个组合共用同一段交易日（策略从 60 日 lookback 之后第一天起算），单资产也走 `performance_metrics`，否则同区间对比是假的。风险平价/60-40 用月度再平衡、5bp 成本，夏普无风险利率取 0。
+- **和 `/allocation/` 不是一套口径**，别拿两边的风险平价净值互比：那里权益腿是沪深300ETF、债券腿是 5 年国债ETF；这里要的是「拿指数当基准」的名字，所以权益用上证综指全收益、债券用 10 年期。
+- 2026-12 起权益腿从 `sh000001` 价格指数换成 `sh000888` 全收益指数，与两条 ETF 前复权净值同为全收益口径，年化收益不再系统性低估股息率。换代码后需联网跑一次 `--portfolios` 补齐 `.cache/data/sample_cache/sh000888.csv`，否则 `--skip-network` 下这一腿缺失。
+- 六个组合共用同一段交易日（策略从 **120 日** lookback 之后第一天起算），单资产也走 `performance_metrics`，否则同区间对比是假的。风险平价走 EWMA 协方差（λ=0.94）、月度再平衡、单次换手上限 15%、5bp 成本；60-40 同成本口径，夏普无风险利率取 0。零波动序列的样本标准差按近零归零，夏普返回 `None` 而不是 1e16 量级的假值。
 - 首页那个窗口只有 632×292，货币-信用与库存周期两张图各另出一版紧凑 JSON（`chart_option(ax, compact=True)` / `inventory_quadrant(df, compact=True)`）：收窄 grid、字号降一档、藏掉中位线文字与纵轴标题（单位与两个中位数交给图下 caption，数字仍从 `data/*.json` 取，不写死）。库存那张的当月标签还加了 `backgroundColor`——轨迹最后一段几乎水平穿过标签位置，不加底会被读成删除线。改坐标轴口径时两版要一起看。
 - **文案口径**：页面上所有点评句（`*.json` 的 `judge` / `asset` / `note`，模板里的 `ov-call` / `section-note`）统一用研究口径，不用口语：说「资质下沉、信用风险重定价」不说「低等级在出事」，说「口径分歧本身即含信息」不说「它们打架」，「以方向为准」不说「先信方向」。这些句子由生成器拼装，改文案要改 `scripts/generators/*.py` 后重跑对应 `--flag`，直接改 `data/*.json` 会在下次更新时被覆盖。
 - 库存图的点位与结论可能不同向：点位落在中位线切出的象限（如「主动补库」），方向由两轴近月变动决定（如「被动补库」）。首页那句结论两个都写出来——「点位仍在 X 区，方向已落到 Y」——只报一个会与图上点位矛盾。
@@ -271,6 +299,10 @@ PMI 分项（新订单/产成品库存）没有月度公开接口；社融存量
 | 换域名 | `hugo.toml` 的 `baseURL`，自定义域名再加 `static/CNAME` 文件 |
 | 后台仓库地址 | `static/admin/config.yml` 的 `backend.repo` |
 | 定时时间 | `.github/workflows/deploy.yml` 的 `schedule.cron` |
+| 图表引擎加载哪些组件 | `scripts/build-echarts.mjs` 的 `echarts.use([...])`，改完重跑 `npm run build:assets` |
+| 图表 JSON 缓存翻版 | `layouts/partials/head.html` 的 `me-chart-v`（按构建日期） |
+| 数据新鲜度容忍窗口 | `scripts/generators/freshness.py` 的 `SPECS`，改完重跑 `--freshness` |
+| 图表加载失败占位 | `assets/js/charts.js` 的 `placeholder()` + `.chart-fallback` 样式 |
 
 ---
 
@@ -281,8 +313,12 @@ PMI 分项（新订单/产成品库存）没有月度公开接口；社融存量
 - [x] GitHub Actions 自动部署
 - [x] 行业观测看板整页搬进站点（Industry-Insight，前端 + 数据同步）
 - [x] 停掉旧的自动行业报告（`update.py --industry` 及本地三张图）
-- [ ] 接入宏观数据管线（CPI/PPI/PMI/杠杆率）
-- [ ] 债券、商品、配置板块数据管线
-- [ ] 图表自动生成（ECharts option JSON）
+- [x] 接入宏观数据管线（CPI/PPI/PMI/杠杆率）
+- [x] 债券、商品、配置板块数据管线
+- [x] 图表自动生成（ECharts option JSON）
+- [x] 数据管线执行报告 / 离线降级 / 跨模块新鲜度提示
+- [x] 纯函数单测 + CI + 桌面两档页面巡检
+- [x] 自托管定制 ECharts（按需加载）、OG/Twitter 元信息、首屏 tab 键盘可访问性
 - [ ] 搜索功能（Pagefind）
 - [ ] 暗黑/浅色切换
+- [ ] Black-Litterman 组合（首页样本组合表里已留占位行）

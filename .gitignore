@@ -6,7 +6,7 @@
 # Node
 node_modules/
 assets/css/main.built.css
-assets/js/vendor/echarts.min.js
+static/js/vendor/echarts.min.js
 
 # Python
 __pycache__/

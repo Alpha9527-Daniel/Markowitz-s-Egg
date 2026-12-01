@@ -13,7 +13,8 @@
 """
 from __future__ import annotations
 
-import json
+from utils.json_io import write_json
+
 from pathlib import Path
 from typing import Any, Dict
 
@@ -211,9 +212,7 @@ def build(
                     "itemStyle": {"color": RED},
                 },
             ], "")
-            (charts_dir / "dr007.json").write_text(
-                json.dumps(_clean(opt), ensure_ascii=False, indent=2, allow_nan=False),
-                encoding="utf-8")
+            write_json(charts_dir / "dr007.json", _clean(opt))
 
     # ---------- 信用利差 ----------
     if len(cred) > 30:
@@ -293,9 +292,7 @@ def build(
                     },
                 },
             ], "")
-            (charts_dir / "credit-spread.json").write_text(
-                json.dumps(_clean(opt), ensure_ascii=False, indent=2, allow_nan=False),
-                encoding="utf-8")
+            write_json(charts_dir / "credit-spread.json", _clean(opt))
 
     payload["indicators"] = indicators
 
@@ -346,7 +343,6 @@ def build(
     if snapshot_target:
         snapshot_target = Path(snapshot_target)
         snapshot_target.parent.mkdir(parents=True, exist_ok=True)
-        snapshot_target.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        write_json(snapshot_target, payload)
 
     return payload

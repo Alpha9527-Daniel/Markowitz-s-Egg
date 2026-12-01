@@ -21,6 +21,8 @@ P0 宏观指标层：把零散读数合成一个能判断的状态。
 """
 from __future__ import annotations
 
+from utils.json_io import write_json
+
 import json
 from datetime import datetime
 from pathlib import Path
@@ -30,6 +32,14 @@ import akshare as ak
 import pandas as pd
 
 from fetchers.credit_data import fetch_money_supply, fetch_new_loans
+from fetchers.macro_data import FETCHERS as MACRO_FETCHERS
+
+try:
+    from utils.config import MACRO_CACHE
+    from utils.pipeline import cached_table, report
+except ImportError:  # pragma: no cover
+    from scripts.utils.config import MACRO_CACHE
+    from scripts.utils.pipeline import cached_table, report
 
 PCTL_WINDOW = 60  # 月度指标的滚动分位窗口（近 5 年）
 
@@ -62,52 +72,69 @@ def _monthly(series: pd.Series) -> pd.Series:
     return s.groupby([s.index.year, s.index.month]).last()
 
 
-def _cpi_ppi() -> tuple[pd.Series, pd.Series]:
-    cpi = ak.macro_china_cpi()
-    cpi["date"] = pd.to_datetime(
-        cpi["月份"].str.replace("年", "-").str.replace("月份", ""), format="%Y-%m", errors="coerce"
-    )
-    cpi = cpi.dropna(subset=["date"]).sort_values("date")
-    cpi_s = pd.Series(
-        pd.to_numeric(cpi["全国-同比增长"], errors="coerce").values, index=cpi["date"].values
-    ).dropna()
-
-    ppi = ak.macro_china_ppi()
-    ppi["date"] = pd.to_datetime(
-        ppi["月份"].str.replace("年", "-").str.replace("月份", ""), format="%Y-%m", errors="coerce"
-    )
-    ppi = ppi.dropna(subset=["date"]).sort_values("date")
-    ppi_s = pd.Series(
-        pd.to_numeric(ppi["当月同比增长"], errors="coerce").values, index=ppi["date"].values
-    ).dropna()
-    return cpi_s, ppi_s
+def _month_index(df: pd.DataFrame) -> pd.DatetimeIndex:
+    """缓存里优先用已标准化的「日期」，没有就从中文「月份」解析。"""
+    if "日期" in df.columns:
+        dates = pd.to_datetime(df["日期"], errors="coerce")
+        if dates.notna().any():
+            return pd.DatetimeIndex(dates)
+    if "月份" in df.columns:
+        text = df["月份"].astype(str).str.replace("年", "-", regex=False) \
+            .str.replace("月份", "", regex=False).str.replace("月", "", regex=False)
+        return pd.DatetimeIndex(pd.to_datetime(text, format="%Y-%m", errors="coerce"))
+    if "date" in df.columns:
+        return pd.DatetimeIndex(pd.to_datetime(df["date"], errors="coerce"))
+    return pd.DatetimeIndex([])
 
 
-def _pmi() -> pd.Series:
-    df = ak.macro_china_pmi()
-    df["date"] = pd.to_datetime(
-        df["月份"].str.replace("年", "-").str.replace("月份", ""), format="%Y-%m", errors="coerce"
-    )
-    df = df.dropna(subset=["date"]).sort_values("date")
-    return pd.Series(
-        pd.to_numeric(df["制造业-指数"], errors="coerce").values, index=df["date"].values
-    ).dropna()
+def _series(df: pd.DataFrame, value_col: str) -> pd.Series:
+    if df.empty or value_col not in df.columns:
+        return pd.Series(dtype=float)
+    out = pd.Series(pd.to_numeric(df[value_col], errors="coerce").values,
+                    index=_month_index(df)).dropna()
+    out = out[~out.index.isna()].sort_index()
+    return out[~out.index.duplicated(keep="last")]
 
 
-def _pe_and_yield() -> tuple[pd.Series, pd.Series]:
-    pe = ak.stock_index_pe_lg(symbol="沪深300")
-    pe["date"] = pd.to_datetime(pe["日期"], errors="coerce")
-    pe = pe.dropna(subset=["date"]).sort_values("date")
-    pe_s = pd.Series(
-        pd.to_numeric(pe["滚动市盈率"], errors="coerce").values, index=pe["date"].values
-    ).dropna()
+def _fetch_pe() -> pd.DataFrame:
+    raw = ak.stock_index_pe_lg(symbol="沪深300")
+    out = pd.DataFrame({
+        "date": pd.to_datetime(raw["日期"], errors="coerce"),
+        "pe": pd.to_numeric(raw["滚动市盈率"], errors="coerce"),
+    }).dropna()
+    if out.empty:
+        raise ValueError("沪深300 PE 接口返回空表")
+    return out.sort_values("date").reset_index(drop=True)
 
-    y = ak.bond_zh_us_yield_em()
-    y["date"] = pd.to_datetime(y["日期"], errors="coerce")
-    y = y.dropna(subset=["date"]).sort_values("date")
-    y10 = pd.Series(
-        pd.to_numeric(y["中国国债收益率10年"], errors="coerce").values, index=y["date"].values
-    ).dropna()
+
+def _cpi_ppi(cache_dir: Path, macro_cache: Path, use_cache: bool,
+             offline: bool) -> tuple[pd.Series, pd.Series]:
+    cpi = cached_table("指标层", "cpi", MACRO_FETCHERS["cpi"], macro_cache / "cpi.csv",
+                       use_cache=use_cache, offline=offline, date_cols=("日期",))
+    ppi = cached_table("指标层", "ppi", MACRO_FETCHERS["ppi"], macro_cache / "ppi.csv",
+                       use_cache=use_cache, offline=offline, date_cols=("日期",))
+    return _series(cpi, "全国-同比增长"), _series(ppi, "当月同比增长")
+
+
+def _pmi(macro_cache: Path, use_cache: bool, offline: bool) -> pd.Series:
+    df = cached_table("指标层", "pmi", MACRO_FETCHERS["pmi"], macro_cache / "pmi.csv",
+                      use_cache=use_cache, offline=offline, date_cols=("日期",))
+    return _series(df, "制造业-指数")
+
+
+def _pe_and_yield(cache_dir: Path, macro_cache: Path, use_cache: bool,
+                  offline: bool) -> tuple[pd.Series, pd.Series]:
+    pe = cached_table("指标层", "pe", _fetch_pe, cache_dir / "index_pe.csv",
+                      use_cache=use_cache, offline=offline, date_cols=("date",))
+    pe_s = pd.Series(pd.to_numeric(pe["pe"], errors="coerce").values,
+                     index=pd.to_datetime(pe["date"], errors="coerce")) \
+        if not pe.empty and {"pe", "date"}.issubset(pe.columns) else pd.Series(dtype=float)
+    pe_s = pe_s.dropna().sort_index()
+
+    y = cached_table("指标层", "cn10y", MACRO_FETCHERS["cn_us_yield"],
+                     macro_cache / "cn_us_yield.csv",
+                     use_cache=use_cache, offline=offline, date_cols=("日期",))
+    y10 = _series(y, "中国国债收益率10年")
     return pe_s, y10
 
 
@@ -201,12 +228,16 @@ def build(
     chart_target: Path | None = None,
     use_cache: bool = True,
     offline: bool = False,
+    macro_cache: Path | None = None,
 ) -> Dict[str, Any]:
-    # 离线时直接复用上次结果：CPI/PPI/PMI/PE 这几个接口没有本地缓存，
-    # 不短路的话 --skip-network 仍然会打网络
+    # 离线时直接复用上次结果，整层不碰网络；有缓存的 fetcher 也能独立跑，
+    # 但复用整份快照可以保证象限图与上次页面读数完全一致。
     if offline and snapshot_path.exists():
+        report.cache("指标层", "snapshot", "离线复用 macro-indicators.json", offline=True)
         return json.loads(snapshot_path.read_text(encoding="utf-8"))
 
+    cache_dir = Path(cache_dir)
+    macro_cache = Path(macro_cache) if macro_cache else MACRO_CACHE
     loans, loans_meta = fetch_new_loans(cache_dir, use_cache=use_cache, offline=offline)
     money, money_meta = fetch_money_supply(cache_dir, use_cache=use_cache, offline=offline)
 
@@ -221,20 +252,36 @@ def build(
     m1m2 = (m["m1_yoy"] - m["m2_yoy"]).dropna()
 
     # ---- 3. PMI 动能（3 个月变化）
-    pmi = _pmi().sort_index()
+    pmi = _pmi(macro_cache, use_cache, offline).sort_index()
     pmi_mom = (pmi - pmi.shift(3)).dropna()
 
     # ---- 4. PPI-CPI 剪刀差
-    cpi_s, ppi_s = _cpi_ppi()
+    cpi_s, ppi_s = _cpi_ppi(cache_dir, macro_cache, use_cache, offline)
     gap = (ppi_s - cpi_s.reindex(ppi_s.index)).dropna()
 
     # ---- 5. ERP
-    pe_s, y10 = _pe_and_yield()
-    y10_m = y10.sort_index()
-    pe_idx = pd.to_datetime(pe_s.index)
-    y10_at_pe = y10_m.reindex(y10_m.index.union(pe_idx)).sort_index().ffill().reindex(pe_idx)
-    erp = (100 / pe_s.values - y10_at_pe.values)
-    erp = pd.Series(erp, index=pe_idx).dropna()
+    pe_s, y10 = _pe_and_yield(cache_dir, macro_cache, use_cache, offline)
+    # erp 必须在 required 之前算出来：序列不足时要靠它触发「沿用上次结果」，
+    # 否则引用未赋值变量会抛 UnboundLocalError，连降级路径都走不到。
+    if pe_s.empty or y10.empty:
+        erp = pd.Series(dtype=float)
+    else:
+        y10_m = y10.sort_index()
+        pe_idx = pd.to_datetime(pe_s.index)
+        y10_at_pe = y10_m.reindex(y10_m.index.union(pe_idx)).sort_index().ffill().reindex(pe_idx)
+        erp = pd.Series((100 / pe_s.values - y10_at_pe.values), index=pe_idx).dropna()
+
+    required = {
+        "credit_impulse": impulse, "m1_m2": m1m2, "pmi_mom": pmi_mom,
+        "ppi_cpi": gap, "erp": erp, "cpi": cpi_s, "ppi": ppi_s,
+    }
+    missing = [k for k, s in required.items() if len(s) < 24]
+    if missing:
+        if snapshot_path.exists():
+            report.fallback("指标层", "snapshot",
+                            f"缺少序列 {'、'.join(missing)}，沿用上次结果")
+            return json.loads(snapshot_path.read_text(encoding="utf-8"))
+        raise ValueError(f"指标层原始序列不足：{'、'.join(missing)}")
 
     def last(s: pd.Series) -> tuple[float, str]:
         return round(float(s.iloc[-1]), 2), s.index[-1].strftime("%Y-%m-%d")
@@ -344,12 +391,9 @@ def build(
     }
 
     snapshot_path.parent.mkdir(parents=True, exist_ok=True)
-    snapshot_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(snapshot_path, payload)
 
     if chart_target:
         chart_target.parent.mkdir(parents=True, exist_ok=True)
-        chart_target.write_text(
-            json.dumps(quadrant_option(history, growth, inflation), ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
+        write_json(chart_target, quadrant_option(history, growth, inflation))
     return payload

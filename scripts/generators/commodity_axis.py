@@ -11,7 +11,7 @@
 """
 from __future__ import annotations
 
-import json
+from utils.json_io import write_json as write_compact
 from pathlib import Path
 
 import pandas as pd
@@ -172,7 +172,5 @@ def axis_chart(spot_daily: pd.DataFrame, start: str = "2012-01") -> dict:
 
 
 def write_json(obj: dict, path: Path) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=2)
-    return path
+    """保留 (obj, path) 的历史签名，落盘统一走 utils.json_io。"""
+    return write_compact(path, obj)

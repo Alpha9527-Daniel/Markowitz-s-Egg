@@ -25,6 +25,7 @@ import argparse
 import json
 import math
 import sys
+import traceback
 from datetime import datetime
 from pathlib import Path
 
@@ -32,6 +33,8 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from utils.json_io import write_json
+from utils.pipeline import cached_table, record_step, report
 from utils.config import (
     CHARTS_DIR, SNAPSHOT_DIR,
     MACRO_CACHE, COMMODITY_CACHE, ALLOCATION_CACHE, INDUSTRIAL_CACHE,
@@ -46,13 +49,13 @@ def _notna(v):
     return v is not None and not (isinstance(v, float) and math.isnan(v))
 
 
-def update_macro(use_cache: bool = True):
+def update_macro(use_cache: bool = True, offline: bool = False):
     """宏观：采集核心宏观指标 + 利率走廊 → 图表 JSON + KPI 卡片数据（不写 content/）"""
     print("\n[宏观] 开始更新...")
     from fetchers.macro_data import fetch_all
     from generators.chart_gen import ChartGenerator
 
-    data = fetch_all(cache_dir=str(MACRO_CACHE))
+    data = fetch_all(cache_dir=str(MACRO_CACHE), use_cache=use_cache, offline=offline)
 
     cg = ChartGenerator(CHARTS_DIR / "macro")
 
@@ -204,7 +207,7 @@ def _update_kpi_snapshot(data: dict):
     # 之前这里也写一份，结果快照先写、矩阵后算，两份读数永远差一轮（滞胀/衰退各说各话）。
 
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
-    snapshot_path.write_text(json.dumps(snap, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(snapshot_path, snap)
     print(f"[KPI卡片] 已更新 {len(kpi)} 个指标")
 
 
@@ -244,18 +247,18 @@ def _update_fx_snapshot(fx: pd.DataFrame):
     }
     path = SNAPSHOT_DIR / "fx.json"
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
     print(f"[汇率] 已完成 → {path}（{payload['value']}，截至 {payload['as_of']}）")
 
 
-def update_industrial(use_cache: bool = True):
+def update_industrial(use_cache: bool = True, offline: bool = False):
     """工业与库存：工业增加值同比、产成品存货与库存周期四象限"""
     print("\n[工业库存] 开始更新...")
     from fetchers.industrial_data import fetch_all
     from generators.chart_gen import ChartGenerator
     from generators.industrial_cycle import build_payload, write_payload
 
-    data = fetch_all(cache_dir=str(INDUSTRIAL_CACHE), use_cache=use_cache)
+    data = fetch_all(cache_dir=str(INDUSTRIAL_CACHE), use_cache=use_cache, offline=offline)
     value_added = data.get("value_added", pd.DataFrame())
     enterprise = data.get("enterprise", pd.DataFrame())
 
@@ -296,13 +299,13 @@ def update_industrial(use_cache: bool = True):
     print(f"[工业库存] 完成 → {path}")
 
 
-def update_commodity_axis(use_cache: bool = True):
+def update_commodity_axis(use_cache: bool = True, offline: bool = False):
     """商品轴：给普林格模型补上商品腿（现货长序列 + 期货短序列）"""
     print("\n[商品轴] 开始更新...")
     from fetchers.commodity_index import fetch_all
     from generators.commodity_axis import build_payload, axis_chart, write_json
 
-    data = fetch_all(use_cache=use_cache)
+    data = fetch_all(use_cache=use_cache, offline=offline)
     ccidx = data.get("ccidx", pd.DataFrame())
     spot = data.get("spot", pd.DataFrame())
     if ccidx.empty and spot.empty:
@@ -343,13 +346,13 @@ COMMODITY_COLORS = {
 }
 
 
-def update_commodity(use_cache: bool = True):
+def update_commodity(use_cache: bool = True, offline: bool = False):
     """商品：五类外盘期货 → data/commodity.json + static/charts/commodity/"""
     print("\n[商品] 开始更新...")
     from fetchers.commodity_data import COMMODITIES, fetch_all
     from generators.chart_gen import ChartGenerator
 
-    data = fetch_all(cache_dir=str(COMMODITY_CACHE))
+    data = fetch_all(cache_dir=str(COMMODITY_CACHE), use_cache=use_cache, offline=offline)
     if not data:
         print("[商品] 无有效数据，跳过")
         return
@@ -390,7 +393,7 @@ def update_commodity(use_cache: bool = True):
     payload = {"as_of": max(i["as_of"] for i in items), "items": items}
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
     path = SNAPSHOT_DIR / "commodity.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
     print(f"[商品] 完成 → {path}（{len(items)} 项，截至 {payload['as_of']}）")
 
 
@@ -428,33 +431,19 @@ def _yield_chart(dates: list, values: list, name: str, color: str) -> dict:
     return opt
 
 
-def update_bond(use_cache: bool = True):
+def update_bond(use_cache: bool = True, offline: bool = False):
     """固收：中国 10Y 国债与期限利差 → data/bond.json + static/charts/bond/"""
     print("\n[固收] 开始更新...")
     from fetchers.macro_data import FETCHERS
     from generators.chart_gen import ChartGenerator
 
     cache_path = MACRO_CACHE / "cn_us_yield.csv"
-    df = None
-    if use_cache and cache_path.exists():
-        try:
-            cached = pd.read_csv(cache_path, parse_dates=["日期"])
-            # 3 个自然日内的缓存够用：中债收益率不是日更刚需，少发一次请求
-            if not cached.empty and (pd.Timestamp.now().normalize() - cached["日期"].max()).days <= 3:
-                df = cached
-                print("  [固收] 命中本地缓存")
-        except Exception:
-            df = None
-    if df is None:
-        try:
-            df = FETCHERS["cn_us_yield"]()
-            MACRO_CACHE.mkdir(parents=True, exist_ok=True)
-            df.to_csv(cache_path, index=False, encoding="utf-8-sig")
-        except Exception as exc:  # noqa: BLE001
-            if not cache_path.exists():
-                raise
-            print(f"  ⚠️ 固收抓取失败，沿用本地缓存：{exc}")
-            df = pd.read_csv(cache_path, parse_dates=["日期"])
+    df = cached_table(
+        "固收", "cn_us_yield", FETCHERS["cn_us_yield"], cache_path,
+        use_cache=use_cache, offline=offline, max_age_hours=72,
+        date_cols=("日期",),
+        validate=lambda x: len(x) > 30 and "中国国债收益率10年" in x.columns,
+    )
 
     d = df.dropna(subset=["中国国债收益率10年"]).sort_values("日期")
     if len(d) < 30:
@@ -465,6 +454,13 @@ def update_bond(use_cache: bool = True):
     dates = d["日期"].dt.strftime("%Y-%m").tolist()
     y10 = [round(float(v), 3) for v in d["中国国债收益率10年"]]
     cg.save("cn-10y", _yield_chart(dates, y10, "中国10Y国债", "#ddba4e"))
+
+    # 固收页的「当前 vs 一月前」曲线与宏观利率页同源。此前只在 update_macro 里
+    # 写到 macro/，bond/yield-curve.json 成了再也不更新的历史文件。
+    curve_cols = ("中国国债收益率2年", "中国国债收益率5年",
+                  "中国国债收益率10年", "中国国债收益率30年")
+    if all(c in d.columns for c in curve_cols):
+        cg.save("yield-curve", cg.yield_curve(d))
 
     last = d.iloc[-1]
     spread_col = "中国国债收益率10年-2年"
@@ -492,7 +488,7 @@ def update_bond(use_cache: bool = True):
         payload["spread_10y2y"] = round(float(last[spread_col]), 3)
 
     path = SNAPSHOT_DIR / "bond.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
     print(f"[固收] 完成 → {path}（10Y {payload['cn10y']['value']}%，截至 {payload['as_of']}）")
 
 
@@ -534,11 +530,14 @@ def update_cycle_matrix():
         m1 = _macro_month_series("m2.csv", "货币(M1)-同比增长")
 
     if pmi.empty or ppi.empty:
+        record_step("周期矩阵", "input", False, "缺少 PMI / PPI 缓存")
         print("[周期矩阵] 缺少 PMI / PPI 缓存，跳过")
         return
+    record_step("周期矩阵", "input", True, "PMI / PPI / M1 缓存完整")
 
     df = judge_pringle(pmi, ppi, m1 if not m1.empty else None)
     if df.empty:
+        record_step("周期矩阵", "build", False, "阶段划分失败")
         print("[周期矩阵] 阶段划分失败，跳过")
         return
 
@@ -565,7 +564,8 @@ def update_cycle_matrix():
         "recent_stages": recent,
     }
     path = SNAPSHOT_DIR / "cycle-matrix.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
+    record_step("周期矩阵", "build", True, f"阶段 {stage} {info['name']}")
     print(f"[周期矩阵] 完成 → {path}（阶段 {stage} {info['name']}，"
           f"基于 {df.index[-1].strftime('%Y-%m')} 的 PMI/PPI/M1）")
 
@@ -654,7 +654,8 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
 
     prices, sources = fetch_price_panel(
         str(ALLOCATION_CACHE), years=7, use_cache=use_cache, offline=offline)
-    result = run_backtest(prices, lookback=60, years=5, cost_bps=5.0)
+    result = run_backtest(prices, lookback=120, years=5, cost_bps=5.0,
+                          ewm_lambda=0.94, max_turnover=0.15)
 
     cg = ChartGenerator(CHARTS_DIR / "allocation")
 
@@ -739,10 +740,12 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
         ],
         "sources": sources,
         "parameters": {
-            "strategy": "60 日滚动协方差风险平价",
-            "rebalance": "月度再平衡，权重在区间内自然漂移",
+            "strategy": "120 日窗口 EWMA 协方差风险平价（λ=0.94）",
+            "rebalance": "月度再平衡，单次单向换手上限 15%，权重在区间内自然漂移",
             "lookback_days": int(result["lookback"]),
             "cost_bps": float(result["cost_bps"]),
+            "ewm_lambda": float(result["ewm_lambda"]),
+            "max_turnover": float(result["max_turnover"]),
             "weight_bounds": "单资产 5%–70%，不加杠杆",
             "sharpe_rf": "0%",
             "benchmark": "沪深300ETF 60% + 5年期国债ETF 40%，同频率与成本",
@@ -751,7 +754,7 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
     }
 
     path = SNAPSHOT_DIR / "allocation.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
     print(f"[配置] 完成 → {path}（{payload['start_date']} ~ {payload['end_date']}，"
           f"{payload['observations']} 个交易日）")
 
@@ -764,13 +767,14 @@ def update_sample_portfolios(use_cache: bool = True, offline: bool = False):
 
     prices, sources = fetch_panel(
         str(SAMPLE_CACHE), years=6, use_cache=use_cache, offline=offline)
-    payload = build(prices, lookback=60, years=5, cost_bps=5.0)
+    payload = build(prices, lookback=120, years=5, cost_bps=5.0,
+                    ewm_lambda=0.94, max_turnover=0.15)
     payload["status"] = "ok"
     payload["generated_at"] = datetime.now().astimezone().replace(microsecond=0).isoformat()
     payload["sources"] = sources
 
     path = SNAPSHOT_DIR / "sample-portfolios.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
     w = payload["window"]
     print(f"[样本组合] 完成 → {path}（{w['start']} ~ {w['end']}，{w['observations']} 个交易日）")
 
@@ -786,6 +790,7 @@ def update_macro_indicators(use_cache: bool = True, offline: bool = False):
         CHARTS_DIR / "macro" / "quadrant.json",
         use_cache=use_cache,
         offline=offline,
+        macro_cache=MACRO_CACHE,
     )
     c = payload["composite"]
     print(f"  增长分 {c['growth']} / 通胀分 {c['inflation']} → {c['quadrant']}")
@@ -863,25 +868,26 @@ def update_money_credit():
         m2 = _macro_month_series("m2.csv", "货币和准货币(M2)-同比增长")
     loans_path = CREDIT_CACHE / "new_loans.csv"
     if m2.empty or not loans_path.exists():
+        record_step("货币-信用", "input", False, "缺少 M2 或新增贷款缓存")
         print("[货币-信用] 缺少 M2 或新增贷款缓存，跳过")
         return
+    record_step("货币-信用", "input", True, "M2 / 新增贷款缓存完整")
 
     loans = pd.read_csv(loans_path, parse_dates=["date"]).set_index("date")["value"]
     payload = build(m2, loans, updated=TODAY)
     path = SNAPSHOT_DIR / "money-credit.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
 
     ax = axes(m2, credit_impulse(loans))
     chart_path = CHARTS_DIR / "macro" / "money-credit.json"
     chart_path.parent.mkdir(parents=True, exist_ok=True)
-    chart_path.write_text(json.dumps(chart_option(ax), ensure_ascii=False, indent=2),
-                          encoding="utf-8")
+    write_json(chart_path, chart_option(ax))
     # 首页首屏那个窗口只有 632×340，另出一版紧凑图（标签拆两行、藏中位线文字）
     compact_path = CHARTS_DIR / "macro" / "money-credit-compact.json"
-    compact_path.write_text(json.dumps(chart_option(ax, compact=True), ensure_ascii=False, indent=2),
-                            encoding="utf-8")
+    write_json(compact_path, chart_option(ax, compact=True))
 
     q = payload["quadrant"]
+    record_step("货币-信用", "build", True, q["name"])
     print(f"[货币-信用] 完成 → {path}（{q['name']}，占优 {q['asset']}；"
           f"M2 {payload['money']['value']}%，信用脉冲 {payload['credit']['value']}%）")
 
@@ -906,12 +912,11 @@ def update_unlock(use_cache: bool = True, offline: bool = False):
 
     payload = build(summary, detail, indexes, today=datetime.now(), updated=TODAY)
     path = SNAPSHOT_DIR / "unlock.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
 
     chart_path = CHARTS_DIR / "equity" / "unlock-monthly.json"
     chart_path.parent.mkdir(parents=True, exist_ok=True)
-    chart_path.write_text(json.dumps(chart_option(payload), ensure_ascii=False, indent=2),
-                          encoding="utf-8")
+    write_json(chart_path, chart_option(payload))
 
     st = payload["stats"]
     print(f"[解禁速览] 完成 → {path}（未来 30 天 {st['next30']['n']} 只 / "
@@ -930,12 +935,11 @@ def update_trade(use_cache: bool = True, offline: bool = False):
         return
     payload = build(df, updated=TODAY)
     path = SNAPSHOT_DIR / "trade.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
 
     chart_path = CHARTS_DIR / "macro" / "trade.json"
     chart_path.parent.mkdir(parents=True, exist_ok=True)
-    chart_path.write_text(json.dumps(chart_option(payload), ensure_ascii=False, indent=2),
-                          encoding="utf-8")
+    write_json(chart_path, chart_option(payload))
     print(f"[进出口] 完成 → {path}（{payload['as_of']}，出口 "
           f"{payload['exports']['yoy']}% / 进口 {payload['imports']['yoy']}%）")
 
@@ -954,30 +958,43 @@ def update_population(use_cache: bool = True, offline: bool = False):
         return
 
     path = SNAPSHOT_DIR / "population.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
 
     chart_path = CHARTS_DIR / "macro" / "population.json"
     chart_path.parent.mkdir(parents=True, exist_ok=True)
-    chart_path.write_text(json.dumps(chart_option(payload), ensure_ascii=False, indent=2),
-                          encoding="utf-8")
+    write_json(chart_path, chart_option(payload))
     print(f"[人口] 完成 → {path}（{payload['as_of']}，总人口 "
           f"{payload['total_yi']} 亿，65+ {payload['share65']}%）")
 
 
-def update_industry_insight(code: bool = False, prune: bool = False):
+def update_industry_insight(code: bool = False, prune: bool = False,
+                            offline: bool = False):
     """同步独立看板 Industry-Insight 的数据到 static/equity/industry/data/。
 
     这不是「生成」而是「搬运」：看板前端与归档都在另一个仓库（GitHub Actions 每日 06:00
     跑数），这里只把结果拉到本站，页面才能在自己的域名下打开而不是 iframe 嵌别人。
-    拉不到就跳过，别让整条 --all 挂掉。
+    拉不到时保留本地归档，但向管线报告登记降级，严格模式下会以非 0 退出。
     """
     from fetchers.industry_insight import sync
 
     try:
-        return sync(code=code, prune=prune)
+        return sync(code=code, prune=prune, offline=offline)
     except Exception as exc:  # noqa: BLE001
+        report.fallback("行业看板", "sync", f"同步失败，沿用本地归档：{exc}")
         print(f"  ⚠️ 行业看板同步失败，沿用本地已有数据：{exc}")
         return None
+
+
+def update_freshness():
+    """扫描 data/*.json 的日期字段，输出宏观页统一的新鲜度提示。"""
+    from generators.freshness import build, write
+
+    payload = build(SNAPSHOT_DIR)
+    path = write(payload, SNAPSHOT_DIR / "freshness.json")
+    report.live("新鲜度", "scan", f"核验 {payload['total']} 个模块")
+    print(f"[新鲜度] {payload['ok_count']}/{payload['total']} 项在窗口内，"
+          f"超期 {len(payload['stale'])} 项 → {path}")
+    return payload
 
 
 def main():
@@ -1001,82 +1018,78 @@ def main():
     parser.add_argument("--portfolios", action="store_true", help="仅首页样本组合回测")
     parser.add_argument("--trade", action="store_true", help="仅进出口贸易（海关月度）")
     parser.add_argument("--population", action="store_true", help="仅人口趋势（世界银行 WDI）")
+    parser.add_argument("--freshness", action="store_true", help="仅扫描数据新鲜度")
     parser.add_argument("--industry-insight", action="store_true", help="同步行业看板 Industry-Insight 数据")
     parser.add_argument("--ii-code", action="store_true", help="同步时连前端代码一起覆盖")
     parser.add_argument("--ii-prune", action="store_true", help="同步时清理归档窗口外的日快照")
     parser.add_argument("--industry", action="store_true", help="（已停用）不再生成本地行业报告")
-    parser.add_argument("--skip-network", action="store_true", help="配置回测仅使用本地缓存（离线）")
+    parser.add_argument("--skip-network", action="store_true",
+                        help="全程离线：只读本地缓存，任何模块都不得发起网络请求")
+    parser.add_argument("--allow-stale", action="store_true",
+                        help="允许「网络失败但已回退旧缓存」以 0 退出；默认严格模式返回 1")
     args = parser.parse_args()
 
     if args.industry:
-        # 留着这个参数只为把话说清楚：直接删掉的话，老脚本跑过来会得到一句
-        # "unrecognized arguments"，看不出该换成什么。
         print("--industry 已停用：行业报告不再由本站生成，改由 /equity/industry/ 看板承担。")
         print("如需同步看板数据：python scripts/update.py --industry-insight")
         sys.exit(2)
 
-    use_cache = not args.skip_network
-    has_flag = any([args.macro, args.commodity, args.bond,
-                    args.cycle, args.allocation, args.industrial, args.axis,
-                    args.indicators, args.liquidity, args.rates, args.industry_insight,
-                    args.money_credit, args.trade, args.population, args.policy, args.unlock,
-                    args.portfolios])
+    offline = args.skip_network
+    # use_cache 恒为 True：在线时接受新鲜缓存以少打接口；离线则由 offline 强制不联网。
+    # 旧版把 use_cache 写成 not offline，反而让部分只认 use_cache 的模块在离线时去抓网络。
+    use_cache = True
+    report.configure(offline=offline, strict=not args.allow_stale)
 
-    if args.all or not has_flag:
-        update_macro(use_cache=use_cache)
-        update_industrial(use_cache=use_cache)
-        update_commodity_axis(use_cache=use_cache)
-        update_commodity(use_cache=use_cache)
-        update_bond(use_cache=use_cache)
-        update_cycle_matrix()
-        update_macro_indicators(use_cache=use_cache, offline=args.skip_network)
-        update_liquidity(use_cache=use_cache, offline=args.skip_network)
-        update_rates(use_cache=use_cache, offline=args.skip_network)
-        update_policy(offline=args.skip_network)
-        update_money_credit()
-        update_trade(use_cache=use_cache, offline=args.skip_network)
-        update_population(use_cache=use_cache, offline=args.skip_network)
-        update_unlock(use_cache=use_cache, offline=args.skip_network)
-        update_sample_portfolios(use_cache=use_cache, offline=args.skip_network)
-        update_industry_insight(code=args.ii_code, prune=args.ii_prune)
-        update_allocation(use_cache=use_cache, offline=args.skip_network)
+    tasks = [
+        ("macro", args.macro, lambda: update_macro(use_cache=use_cache, offline=offline)),
+        ("industrial", args.industrial,
+         lambda: update_industrial(use_cache=use_cache, offline=offline)),
+        ("axis", args.axis, lambda: update_commodity_axis(use_cache=use_cache, offline=offline)),
+        ("commodity", args.commodity,
+         lambda: update_commodity(use_cache=use_cache, offline=offline)),
+        ("bond", args.bond, lambda: update_bond(use_cache=use_cache, offline=offline)),
+        ("cycle", args.cycle, update_cycle_matrix),
+        ("indicators", args.indicators,
+         lambda: update_macro_indicators(use_cache=use_cache, offline=offline)),
+        ("liquidity", args.liquidity,
+         lambda: update_liquidity(use_cache=use_cache, offline=offline)),
+        ("rates", args.rates, lambda: update_rates(use_cache=use_cache, offline=offline)),
+        ("policy", args.policy, lambda: update_policy(offline=offline)),
+        ("money-credit", args.money_credit, update_money_credit),
+        ("trade", args.trade, lambda: update_trade(use_cache=use_cache, offline=offline)),
+        ("population", args.population,
+         lambda: update_population(use_cache=use_cache, offline=offline)),
+        ("unlock", args.unlock, lambda: update_unlock(use_cache=use_cache, offline=offline)),
+        ("portfolios", args.portfolios,
+         lambda: update_sample_portfolios(use_cache=use_cache, offline=offline)),
+        ("industry-insight", args.industry_insight or args.ii_code or args.ii_prune,
+         lambda: update_industry_insight(code=args.ii_code, prune=args.ii_prune,
+                                         offline=offline)),
+        ("allocation", args.allocation,
+         lambda: update_allocation(use_cache=use_cache, offline=offline)),
+        # 放在最后：全量更新后立刻按新日期扫描，个别模块失败也能在页面/日志里看出来
+        ("freshness", args.freshness, update_freshness),
+    ]
+
+    selected_flags = [selected for _, selected, _ in tasks]
+    run_all = args.all or not any(selected_flags)
+    for name, selected, fn in tasks:
+        if not (run_all or selected):
+            continue
+        try:
+            fn()
+        except Exception as exc:  # 单块失败继续跑完，末尾统一非 0 退出
+            traceback.print_exc()
+            report.error("步骤", name, f"{type(exc).__name__}: {exc}")
+
+    print("\n" + report.summary())
+    code = report.exit_code()
+    if code == 0:
+        print("\n✅ 数据更新完成")
     else:
-        if args.macro:
-            update_macro(use_cache=use_cache)
-        if args.industrial:
-            update_industrial(use_cache=use_cache)
-        if args.axis:
-            update_commodity_axis(use_cache=use_cache)
-        if args.commodity:
-            update_commodity(use_cache=use_cache)
-        if args.bond:
-            update_bond(use_cache=use_cache)
-        if args.cycle:
-            update_cycle_matrix()
-        if args.indicators:
-            update_macro_indicators(use_cache=use_cache, offline=args.skip_network)
-        if args.liquidity:
-            update_liquidity(use_cache=use_cache, offline=args.skip_network)
-        if args.rates:
-            update_rates(use_cache=use_cache, offline=args.skip_network)
-        if args.policy:
-            update_policy(offline=args.skip_network)
-        if args.money_credit:
-            update_money_credit()
-        if args.trade:
-            update_trade(use_cache=use_cache, offline=args.skip_network)
-        if args.population:
-            update_population(use_cache=use_cache, offline=args.skip_network)
-        if args.unlock:
-            update_unlock(use_cache=use_cache, offline=args.skip_network)
-        if args.portfolios:
-            update_sample_portfolios(use_cache=use_cache, offline=args.skip_network)
-        if args.industry_insight:
-            update_industry_insight(code=args.ii_code, prune=args.ii_prune)
-        if args.allocation:
-            update_allocation(use_cache=use_cache, offline=args.skip_network)
-
-    print("\n✅ 数据更新完成")
+        print("\n⚠️ 数据更新存在降级/失败；数据文件已尽量保留上次可用值，请查看上方汇总。")
+        print("   如需带着旧数据继续部署：python scripts/update.py --all --allow-stale")
+    sys.exit(code)
 
 
 if __name__ == "__main__":

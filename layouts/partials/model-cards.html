@@ -14,12 +14,13 @@
 {{ end }}
 
 {{ with $ind }}{{ with .clock }}
+  {{ $clock_note := .note }}{{ with .divergence }}{{ $clock_note = . }}{{ end }}
   {{ $items = $items | append (dict
     "name" "美林投资时钟" "en" "Merrill Clock"
     "value" .phase
-    "sub" (printf "占优 %s" .asset)
-    "note" .note
-    "foot" "工业增加值 / CPI") }}
+    "sub" (printf "占优 %s · %s" .asset .basis)
+    "note" $clock_note
+    "foot" "工业增加值 / CPI·PPI 双口径") }}
 {{ end }}{{ end }}
 
 {{ with $ind }}{{ with .kitchin }}
@@ -28,7 +29,7 @@
     "value" .phase
     "sub" (printf "%s · 截至 %s" .tag .as_of)
     "note" .note
-    "foot" "营收单月同比 / 产成品存货") }}
+    "foot" "营收单月同比 / 产成品存货 · 两月确认") }}
 {{ end }}{{ end }}
 
 {{ with $mc }}

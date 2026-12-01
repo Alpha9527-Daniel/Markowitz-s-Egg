@@ -11,6 +11,11 @@ import warnings
 import akshare as ak
 import pandas as pd
 
+try:
+    from utils.pipeline import cached_frames
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import cached_frames
+
 warnings.filterwarnings("ignore")
 
 # 商品代码 → 中文名 + 单位
@@ -33,22 +38,18 @@ def fetch_commodity(key: str) -> pd.DataFrame:
     return df
 
 
-def fetch_all(cache_dir: str = ".cache/data/commodity_cache") -> dict:
-    """采集全部商品，返回 {key: DataFrame}，并缓存 CSV"""
-    from pathlib import Path
-
-    cache = Path(cache_dir)
-    cache.mkdir(parents=True, exist_ok=True)
-
-    result = {}
-    for key in COMMODITIES:
-        try:
-            df = fetch_commodity(key)
-            df.to_csv(cache / f"{key}.csv", index=False, encoding="utf-8-sig")
-            result[key] = df
-            print(f"  [商品] {COMMODITIES[key]['name']}: {len(df)} 条")
-        except Exception as e:
-            print(f"  [商品] {key} 获取失败: {e}")
+def fetch_all(cache_dir: str = ".cache/data/commodity_cache",
+              use_cache: bool = True, offline: bool = False) -> dict:
+    """采集全部商品，统一走缓存 / 离线 / 失败回退策略。"""
+    fetchers = {key: (lambda k=key: fetch_commodity(k)) for key in COMMODITIES}
+    result = cached_frames(
+        "商品", fetchers, cache_dir,
+        use_cache=use_cache, offline=offline, max_age_hours=12,
+        date_cols={key: ("日期",) for key in COMMODITIES},
+        validator=lambda df: len(df) > 0 and "收盘" in df.columns,
+    )
+    for key, df in result.items():
+        print(f"  [商品] {COMMODITIES[key]['name']}: {len(df)} 条")
     return result
 
 

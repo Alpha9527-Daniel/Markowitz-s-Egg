@@ -69,7 +69,7 @@
     <div class="w-full chart" data-chart-url="/charts/allocation/weights.json" style="height:190px"></div>
   </section>
   <section class="panel">
-    <div class="panel-head"><h2 class="panel-title">最新风险贡献分解</h2><span class="panel-note">60 日协方差口径</span></div>
+    <div class="panel-head"><h2 class="panel-title">最新风险贡献分解</h2><span class="panel-note">{{ $alloc.parameters.lookback_days }} 日 EWMA 协方差口径</span></div>
     <div class="w-full chart" data-chart-url="/charts/allocation/risk-contribution.json" style="height:190px"></div>
   </section>
   <section class="panel" style="grid-column:1/-1">

@@ -25,7 +25,14 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from utils.json_io import write_json
+
 import requests
+
+try:
+    from utils.pipeline import report
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import report
 
 BASE = "https://alpha9527-daniel.github.io/Industry-Insight"
 TIMEOUT = 30
@@ -103,8 +110,9 @@ def sync(
     code: bool = False,
     prune: bool = False,
     quiet: bool = False,
+    offline: bool = False,
 ) -> Dict[str, Any]:
-    """把看板数据拉到本地。返回一份统计，失败项记在 failed 里，不抛异常。"""
+    """把看板数据拉到本地；离线模式只确认本地归档存在，不发起网络请求。"""
     if dest is None:
         from utils.config import ROOT
 
@@ -117,6 +125,16 @@ def sync(
         if not quiet:
             print(msg)
 
+    if offline:
+        latest = data_dir / "latest.json"
+        if latest.exists() and latest.stat().st_size > 100:
+            report.cache("行业看板", "sync", "离线复用本地归档", offline=True)
+            return {"dest": str(dest), "fetched": 0, "skipped": 0,
+                    "failed": [], "offline": True}
+        report.missing("行业看板", "sync", "离线模式下缺少本地行业看板归档")
+        return {"dest": str(dest), "fetched": 0, "skipped": 0,
+                "failed": ["offline-missing"], "offline": True}
+
     failed: List[str] = []
     stats: Dict[str, Any] = {"dest": str(dest), "fetched": 0, "skipped": 0, "failed": failed}
 
@@ -128,9 +146,7 @@ def sync(
     if latest_payload is None:
         raise RuntimeError("latest.json 拉不到，检查网络或看板地址是否还活着")
 
-    (data_dir / "latest.json").write_text(
-        json.dumps(latest_payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-    )
+    write_json(data_dir / "latest.json", latest_payload)
     stats["fetched"] += 1
     stats["latest_date"] = latest_payload.get("date")
     stats["industries"] = len(latest_payload.get("industries") or [])
@@ -192,11 +208,8 @@ def sync(
         stats["pruned"] = removed
 
     stats["synced_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-    (dest / "sync.json").write_text(
-        json.dumps({k: v for k, v in stats.items() if k != "dest"},
-                   ensure_ascii=False, indent=1) + "\n",
-        encoding="utf-8",
-    )
+    write_json(dest / "sync.json",
+               {k: v for k, v in stats.items() if k != "dest"})
 
     log(
         f"行业看板同步完成：拉取 {stats['fetched']} 个文件，"
@@ -205,6 +218,10 @@ def sync(
     )
     if failed and not quiet:
         print("  失败：" + "、".join(failed[:6]) + (" …" if len(failed) > 6 else ""))
+    if failed:
+        report.fallback("行业看板", "sync", f"{len(failed)} 个文件未更新，沿用本地归档")
+    else:
+        report.live("行业看板", "sync", f"拉取 {stats['fetched']} 个文件")
     return stats
 
 

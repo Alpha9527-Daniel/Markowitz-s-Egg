@@ -9,7 +9,8 @@
 """
 from __future__ import annotations
 
-import json
+from utils.json_io import write_json
+
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -308,8 +309,7 @@ def build(
                  "data": [{"yAxis": 0}],
              }},
         ]
-        (charts_dir / "real-rate.json").write_text(
-            json.dumps(_clean(opt), ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+        write_json(charts_dir / "real-rate.json", _clean(opt))
 
         if real_spread_bp is not None:
             sp = m.tail(WINDOW_DAYS)
@@ -331,13 +331,11 @@ def build(
                      "data": [{"yAxis": 0}],
                  }},
             ]
-            (charts_dir / "cn-us-spread.json").write_text(
-                json.dumps(_clean(sopt), ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+            write_json(charts_dir / "cn-us-spread.json", _clean(sopt))
 
     if snapshot_target:
         snapshot_target = Path(snapshot_target)
         snapshot_target.parent.mkdir(parents=True, exist_ok=True)
-        snapshot_target.write_text(json.dumps(_clean(payload), ensure_ascii=False, indent=2),
-                                   encoding="utf-8")
+        write_json(snapshot_target, _clean(payload))
 
     return payload

@@ -13,32 +13,33 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          submodules: true
           fetch-depth: 0
 
       - name: Setup Hugo
-        uses: peaceiris/actions-hugo@v2
+        uses: peaceiris/actions-hugo@v3
         with:
-          hugo-version: 'latest'
+          hugo-version: '0.170.1'
           extended: true
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -46,15 +47,29 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      - name: Build Tailwind CSS
-        run: npm run build:css
+      - name: Build CSS and ECharts bundle
+        run: npm run build:assets
 
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
       - name: Run data update
+        # 数据管线失败时必须让工作流失败，避免带着半套旧数据部署。
         run: python scripts/update.py --all
-        continue-on-error: true
+
+      - name: Persist refreshed data
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data static/charts
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh market data"
+            git push
+          fi
 
       - name: Build site
         run: hugo --minify

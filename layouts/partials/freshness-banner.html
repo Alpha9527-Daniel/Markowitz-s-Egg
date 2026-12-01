@@ -1,0 +1,35 @@
+{{/* 跨模块数据新鲜度：只在超过 / 接近容忍窗口时出现，正常状态不占版面 */}}
+{{ with site.Data.freshness }}
+{{ $stale := .stale }}{{ $aging := .aging }}
+{{ if or $stale $aging }}
+<aside class="freshness{{ if $stale }} freshness--alert{{ else }} freshness--aging{{ end }}" aria-label="数据新鲜度提示">
+  <details>
+    <summary>
+      <span class="freshness-dot" aria-hidden="true"></span>
+      {{ if $stale }}{{ len $stale }} 个数据模块超出更新窗口{{ else }}{{ len $aging }} 个模块接近更新窗口{{ end }}
+      <span class="freshness-meta">核验于 {{ .checked_at }} · 共 {{ .total }} 项</span>
+    </summary>
+    <div class="freshness-body">
+      {{ if $stale }}
+      <p class="freshness-lede">以下读数仍按原值展示，但应先核验数据源与发布节奏：</p>
+      <ul>
+        {{ range $stale }}
+        <li><strong>{{ .label }}</strong> · {{ .as_of | default "日期不明" }}
+          <span>{{ .detail }}{{ with .age_days }}（{{ . }} 天）{{ end }}</span></li>
+        {{ end }}
+      </ul>
+      {{ end }}
+      {{ if $aging }}
+      <p class="freshness-lede">接近窗口上限：</p>
+      <ul>
+        {{ range $aging }}
+        <li><strong>{{ .label }}</strong> · {{ .as_of }} <span>{{ .detail }}（{{ .age_days }} 天）</span></li>
+        {{ end }}
+      </ul>
+      {{ end }}
+      <p class="freshness-note">{{ .note }}</p>
+    </div>
+  </details>
+</aside>
+{{ end }}
+{{ end }}

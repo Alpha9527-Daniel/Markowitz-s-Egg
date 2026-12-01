@@ -195,6 +195,7 @@
       </dl>
       {{ with .position }}<p class="sheet-foot">{{ .zone_note }}</p>{{ end }}
       {{ with .shift }}<p class="sheet-foot" style="color:var(--warn)">{{ . }}</p>{{ end }}
+      {{ with .confirmation }}<p class="sheet-foot"{{ if not .confirmed }} style="color:var(--warn)"{{ end }}>{{ .note }}</p>{{ end }}
     </div>
     {{ end }}
 
@@ -205,10 +206,12 @@
       <p class="readout-lede">{{ .note }}</p>
       <dl class="readout-rows">
         <div class="readout-row"><dt>增长（工业增加值）</dt><dd>{{ .growth.value }}% <span class="{{ if eq .growth.direction "up" }}up{{ else }}down{{ end }}">{{ if eq .growth.direction "up" }}↑{{ else }}↓{{ end }}{{ .growth.delta }}</dd></div>
-        <div class="readout-row"><dt>通胀（CPI 同比）</dt><dd>{{ .inflation.value }}% <span class="{{ if eq .inflation.direction "up" }}up{{ else }}down{{ end }}">{{ if eq .inflation.direction "up" }}↑{{ else }}↓{{ end }}{{ .inflation.delta }}</dd></div>
-        {{ with .ppi }}<div class="readout-row"><dt>PPI 同比</dt><dd>{{ .value }}%</dd></div>{{ end }}
+        {{ range .views }}
+        <div class="readout-row"><dt>{{ .name }} · {{ .axis }}</dt><dd>{{ .phase }} / {{ .asset }} · {{ .inflation.value }}% <span class="{{ if eq .inflation.direction "up" }}up{{ else }}down{{ end }}">{{ if eq .inflation.direction "up" }}↑{{ else }}↓{{ end }}{{ .inflation.delta }}</span></dd></div>
+        {{ end }}
       </dl>
-      {{ with .caveat }}<p class="sheet-foot" style="color:var(--warn)">{{ . }}</p>{{ end }}
+      <p class="sheet-foot">{{ .basis }}；CPI / PPI 分化时两套象限并列，不取均值。</p>
+      {{ with .divergence }}<p class="sheet-foot" style="color:var(--warn)">{{ . }}</p>{{ end }}
     </div>
     {{ end }}
   </div>

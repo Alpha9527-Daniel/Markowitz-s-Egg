@@ -15,6 +15,8 @@ import json
 import sys
 from pathlib import Path
 
+from utils.json_io import write_json
+
 ROOT = Path(__file__).resolve().parent.parent
 CHARTS = ROOT / "static" / "charts"
 
@@ -176,7 +178,7 @@ def main() -> int:
             continue
         new = transform(raw)
         if new != raw:
-            f.write_text(json.dumps(new, ensure_ascii=False, indent=2), encoding="utf-8")
+            write_json(f, new)
             changed += 1
     print(f"图表配色迁移完成：{changed}/{len(files)} 个文件被改写")
     return 0

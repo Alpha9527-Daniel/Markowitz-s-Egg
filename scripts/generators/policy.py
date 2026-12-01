@@ -10,7 +10,8 @@ OMO 是操作制，不是连续行情，画成线会把"没操作"和"利率没�
 """
 from __future__ import annotations
 
-import json
+from utils.json_io import write_json
+
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -66,7 +67,6 @@ def build(raw: dict, snapshot_target: Path | None = None) -> Dict[str, Any]:
     if snapshot_target:
         snapshot_target = Path(snapshot_target)
         snapshot_target.parent.mkdir(parents=True, exist_ok=True)
-        snapshot_target.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        write_json(snapshot_target, payload)
 
     return payload

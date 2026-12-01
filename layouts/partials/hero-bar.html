@@ -16,10 +16,10 @@
     <div class="lead-window" data-rotator>
       <div class="lead-bar">
         <div class="lead-tabs" role="tablist" aria-label="周期视图">
-          <button type="button" class="lead-tab is-active" data-target="stage" role="tab" aria-selected="true">普林格六阶段</button>
-          <button type="button" class="lead-tab" data-target="quad" role="tab" aria-selected="false">增长 × 通胀</button>
-          <button type="button" class="lead-tab" data-target="mcredit" role="tab" aria-selected="false">货币 × 信用</button>
-          <button type="button" class="lead-tab" data-target="kitchin" role="tab" aria-selected="false">库存周期</button>
+          <button type="button" class="lead-tab is-active" data-target="stage" id="lead-tab-stage" role="tab" aria-controls="lead-pane-stage" aria-selected="true" tabindex="0">普林格六阶段</button>
+          <button type="button" class="lead-tab" data-target="quad" id="lead-tab-quad" role="tab" aria-controls="lead-pane-quad" aria-selected="false" tabindex="-1">增长 × 通胀</button>
+          <button type="button" class="lead-tab" data-target="mcredit" id="lead-tab-mcredit" role="tab" aria-controls="lead-pane-mcredit" aria-selected="false" tabindex="-1">货币 × 信用</button>
+          <button type="button" class="lead-tab" data-target="kitchin" id="lead-tab-kitchin" role="tab" aria-controls="lead-pane-kitchin" aria-selected="false" tabindex="-1">库存周期</button>
         </div>
         <div class="lead-bar-right">
           <span class="lead-stamp">{{ with $mi }}{{ .as_of_daily }}{{ end }}</span>
@@ -33,7 +33,7 @@
       </div>
 
       <div class="lead-stage">
-        <div class="lead-pane is-active" data-pane="stage" role="tabpanel">
+        <div class="lead-pane is-active" data-pane="stage" id="lead-pane-stage" role="tabpanel" aria-labelledby="lead-tab-stage" aria-hidden="false">
           <table class="table lead-table">
             <thead>
               <tr>
@@ -49,7 +49,7 @@
           </p>
         </div>
 
-        <div class="lead-pane" data-pane="quad" role="tabpanel">
+        <div class="lead-pane" data-pane="quad" id="lead-pane-quad" role="tabpanel" aria-labelledby="lead-tab-quad" aria-hidden="true">
           <div class="chart lead-quad" data-chart-url="/charts/macro/quadrant.json"></div>
           <p class="lead-method">
             增长分 = 40% 信用脉冲 + 30% M1−M2 + 30% PMI 动能；通胀分 = 50% CPI + 50% PPI，
@@ -57,7 +57,7 @@
           </p>
         </div>
 
-        <div class="lead-pane" data-pane="mcredit" role="tabpanel">
+        <div class="lead-pane" data-pane="mcredit" id="lead-pane-mcredit" role="tabpanel" aria-labelledby="lead-tab-mcredit" aria-hidden="true">
           <div class="chart lead-quad" data-chart-url="/charts/macro/money-credit-compact.json"></div>
           <p class="lead-method">
             横轴 M2 同比三月均（%）、纵轴信用脉冲（%），十字虚线是 2019 年以来各自中位；「紧」指低于中位，
@@ -65,13 +65,13 @@
           </p>
         </div>
 
-        <div class="lead-pane" data-pane="kitchin" role="tabpanel">
+        <div class="lead-pane" data-pane="kitchin" id="lead-pane-kitchin" role="tabpanel" aria-labelledby="lead-tab-kitchin" aria-hidden="true">
           <div class="chart lead-quad" data-chart-url="/charts/macro/inventory-quadrant-compact.json"></div>
           {{ with $ind }}{{ with .kitchin }}{{ with .position }}
           <p class="lead-method">
             横轴营业收入单月同比三月均（%）、纵轴产成品存货同比（%），十字虚线是两轴历史中位
             {{ printf "%.1f" .demand.median }}% / {{ printf "%.1f" .stock.median }}%；
-            营收取 3 月均并做 3 倍 MAD 缩尾。红点是当月，金色折线是近 36 个月轨迹。
+            营收取 3 月均并做 3 倍 MAD 缩尾。阶段需连续两月同向确认，红点是当月，金线是近 36 个月轨迹。
           </p>
           {{ end }}{{ end }}{{ end }}
         </div>
@@ -104,7 +104,7 @@
 
       <p class="lead-call" data-call="kitchin">
         {{ with $ind }}{{ with .kitchin }}
-        <strong>{{ .phase }} · {{ .tag }}</strong>，营收 {{ printf "%.2f%%" .demand.value }}（3 月均，{{ printf "%+.2f" .demand.delta }}）、存货 {{ printf "%.1f%%" .stock.value }}（{{ printf "%+.1f" .stock.delta }}）——点位仍在{{ .position.zone }}区，方向已落到{{ .phase }}，拐点前后以方向为准。
+        <strong>{{ .phase }} · {{ .tag }}</strong>，营收 {{ printf "%.2f%%" .demand.value }}（3 月均，{{ printf "%+.2f" .demand.delta }}）、存货 {{ printf "%.1f%%" .stock.value }}（{{ printf "%+.1f" .stock.delta }}）——点位仍在{{ .position.zone }}区，方向候选{{ .candidate_phase }}；{{ with .confirmation }}{{ if .confirmed }}连续两月同向，阶段已确认。{{ else }}尚待连续两月确认，沿用上次确认阶段。{{ end }}{{ end }}
         <a class="link" href="{{ $base }}macro/cycle/">库存口径 →</a>
         {{ end }}{{ end }}
       </p>
@@ -113,6 +113,7 @@
 
   <aside class="lead-side">
     {{ with $pf }}
+    {{ $w := .window }}
     <div class="sheet lead-sheet">
       <div class="readout-head">
         <span>样本组合</span>
@@ -153,10 +154,10 @@
 
       <p class="lead-foot">
         {{ .window.start }} ~ {{ .window.end }} · {{ .window.observations }} 个交易日 · {{ printf "%.0f" .window.cost_bps }}bp 成本<br>
-        上证综指为价格指数，不含股息；夏普最高的一行标金<br>
+        三条腿统一为全收益口径；夏普最高的一行标金<br>
         {{ with .rp_weights }}{{ $ws := slice }}
         {{ range sort . "weight" "desc" }}{{ $ws = $ws | append (printf "%s %.0f%%" .short .weight) }}{{ end }}
-        风险平价权重：{{ delimit $ws " · " }}{{ end }}
+        风险平价 {{ $w.lookback_days }} 日 EWMA λ{{ printf "%.2f" $w.ewm_lambda }} · 换手≤{{ printf "%.0f%%" (mul $w.max_turnover 100) }} · 权重 {{ delimit $ws " · " }}{{ end }}
       </p>
     </div>
     {{ else }}
@@ -181,12 +182,20 @@
   function show(name) {
     if (order.indexOf(name) < 0) return;
     current = name;
-    panes.forEach(function (p) { p.classList.toggle('is-active', p.dataset.pane === name); });
+    panes.forEach(function (p) {
+      var on = p.dataset.pane === name;
+      p.classList.toggle('is-active', on);
+      p.setAttribute('aria-hidden', on ? 'false' : 'true');
+    });
     calls.forEach(function (c) { c.classList.toggle('is-active', c.dataset.call === name); });
     switchers.forEach(function (s) {
       var on = s.dataset.target === name;
       s.classList.toggle('is-active', on);
-      if (s.classList.contains('lead-tab')) s.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (s.classList.contains('lead-tab')) {
+        s.setAttribute('aria-selected', on ? 'true' : 'false');
+        // roving tabindex：Tab 只停在当前页签，页签之间用方向键走
+        s.setAttribute('tabindex', on ? '0' : '-1');
+      }
     });
     // 切回来时按当前尺寸重算，否则 ECharts 会留着上次的空白边
     var box = root.querySelector('[data-pane="' + name + '"] [data-chart-url]');
@@ -213,6 +222,29 @@
       stopped = true;  // 手动点过就停，别再抢用户的视线
       stop();
       show(el.dataset.target);
+    });
+  });
+
+  // WAI-ARIA tablist 键盘：左右箭头换页签、Home/End 跳首尾，切换后焦点跟随
+  var tabs = switchers.filter(function (s) { return s.classList.contains('lead-tab'); });
+  function focusTab(name) {
+    var match = tabs.filter(function (t) { return t.dataset.target === name; })[0];
+    if (match) match.focus();
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener('keydown', function (e) {
+      var i = order.indexOf(current);
+      var next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = order[(i + 1) % order.length];
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = order[(i - 1 + order.length) % order.length];
+      else if (e.key === 'Home') next = order[0];
+      else if (e.key === 'End') next = order[order.length - 1];
+      if (!next) return;
+      e.preventDefault();
+      stopped = true;
+      stop();
+      show(next);
+      focusTab(next);
     });
   });
 

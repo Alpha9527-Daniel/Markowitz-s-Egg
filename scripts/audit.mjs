@@ -1,28 +1,53 @@
 // 页面巡检：逐页检查横向溢出、控制台报错、图表容器是否真的渲染出 canvas
 import puppeteer from 'puppeteer-core';
+import { existsSync } from 'node:fs';
 
 const BASE = process.argv[2] || 'http://127.0.0.1:1313';
+
+// 不把浏览器路径写死：本机 Chrome / Edge / Linux 都试一遍，也可用 CHROME_PATH 覆盖
+function findChrome() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    process.env.LOCALAPPDATA ? `${process.env.LOCALAPPDATA}/Google/Chrome/Application/chrome.exe` : '',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+  ].filter(Boolean);
+  const found = candidates.find((p) => existsSync(p));
+  if (!found) throw new Error('找不到 Chrome / Edge，请设置 CHROME_PATH 环境变量');
+  return found;
+}
 const PATHS = ['/', '/macro/', '/macro/cycle/', '/macro/rate/', '/macro/liquidity/',
   '/macro/trade/', '/macro/fx/', '/macro/demographic/',
   '/equity/', '/equity/unlock/', '/bond/', '/commodity/', '/allocation/', '/thoughts/',
   '/macro/cycle/2026-11-23-three-cycle-models/', '/equity/industry/'];
 
 const browser = await puppeteer.launch({
-  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  executablePath: findChrome(),
   headless: 'new',
   args: ['--hide-scrollbars', '--disable-gpu'],
 });
 
 const rows = [];
 for (const path of PATHS) {
-  for (const width of [390, 1440]) {
+  // 站点在桌面使用，巡检断点按桌面两档（用户明确不在手机上看）
+  for (const width of [1280, 1920]) {
     const page = await browser.newPage();
     const errors = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 120)); });
     page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 120)));
     await page.setViewport({ width, height: 900 });
     await page.goto(BASE + path, { waitUntil: 'networkidle2', timeout: 60000 });
-    await new Promise((r) => setTimeout(r, 1500));
+    // ECharts 现在按需动态加载，等所有图表容器出 canvas（或出可见失败占位）再判定
+    await page.waitForFunction(() => {
+      const els = Array.from(document.querySelectorAll('[data-chart-url]'));
+      if (!els.length) return true;
+      return els.every((el) => el.querySelector('canvas') || el.querySelector('.chart-fallback'));
+    }, { timeout: 20000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 500));
     const info = await page.evaluate(() => {
       const de = document.documentElement;
       const charts = document.querySelectorAll('[data-chart-url], [data-chart], [data-eq-chart]');

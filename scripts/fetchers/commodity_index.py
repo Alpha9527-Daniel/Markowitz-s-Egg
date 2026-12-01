@@ -21,9 +21,15 @@ from pathlib import Path
 
 import pandas as pd
 
+try:
+    from utils.pipeline import cached_table
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import cached_table
+
 warnings.filterwarnings("ignore")
 
 CACHE_NAME = "commodity_index"
+DEFAULT_CACHE_DIR = Path(".cache/data/commodity_index_cache")
 
 
 def _cache_dir(cache_dir: str | Path) -> Path:
@@ -32,40 +38,45 @@ def _cache_dir(cache_dir: str | Path) -> Path:
     return p
 
 
-def fetch_ccidx(use_cache: bool = True, cache_dir: str = ".cache/data/commodity_index_cache") -> pd.DataFrame:
-    """中证商品期货指数（日频，2022-11 起）"""
-    cache = _cache_dir(cache_dir) / "ccidx.csv"
-    if use_cache and cache.exists():
-        df = pd.read_csv(cache, parse_dates=["日期"])
-        if not df.empty:
-            return df
-
+def _network_ccidx() -> pd.DataFrame:
     import akshare as ak
 
     raw = ak.futures_index_ccidx(symbol="中证商品期货指数")
     df = raw[["日期", "收盘点位"]].rename(columns={"收盘点位": "收盘"})
     df["日期"] = pd.to_datetime(df["日期"], errors="coerce")
-    df = df.dropna(subset=["日期"]).sort_values("日期").reset_index(drop=True)
-    df.to_csv(cache, index=False, encoding="utf-8-sig")
-    return df
+    return df.dropna(subset=["日期"]).sort_values("日期").reset_index(drop=True)
 
 
-def fetch_spot_price_index(use_cache: bool = True, cache_dir: str = ".cache/data/commodity_index_cache") -> pd.DataFrame:
-    """大宗商品价格指数（日频，2011-12 起）"""
-    cache = _cache_dir(cache_dir) / "spot_price.csv"
-    if use_cache and cache.exists():
-        df = pd.read_csv(cache, parse_dates=["日期"])
-        if not df.empty:
-            return df
-
+def _network_spot() -> pd.DataFrame:
     import akshare as ak
 
     raw = ak.macro_china_commodity_price_index()
     df = raw[["日期", "最新值"]].rename(columns={"最新值": "收盘"})
     df["日期"] = pd.to_datetime(df["日期"], errors="coerce")
-    df = df.dropna(subset=["日期", "收盘"]).sort_values("日期").reset_index(drop=True)
-    df.to_csv(cache, index=False, encoding="utf-8-sig")
-    return df
+    return df.dropna(subset=["日期", "收盘"]).sort_values("日期").reset_index(drop=True)
+
+
+def fetch_ccidx(use_cache: bool = True, cache_dir: str | Path = DEFAULT_CACHE_DIR,
+                offline: bool = False) -> pd.DataFrame:
+    """中证商品期货指数（日频，2022-11 起）"""
+    cache = _cache_dir(cache_dir) / "ccidx.csv"
+    return cached_table(
+        "商品轴", "ccidx", _network_ccidx, cache,
+        use_cache=use_cache, offline=offline, max_age_hours=24,
+        date_cols=("日期",), validate=lambda df: len(df) > 100,
+    )
+
+
+def fetch_spot_price_index(use_cache: bool = True,
+                           cache_dir: str | Path = DEFAULT_CACHE_DIR,
+                           offline: bool = False) -> pd.DataFrame:
+    """大宗商品价格指数（日频，2011-12 起）"""
+    cache = _cache_dir(cache_dir) / "spot_price.csv"
+    return cached_table(
+        "商品轴", "spot", _network_spot, cache,
+        use_cache=use_cache, offline=offline, max_age_hours=24,
+        date_cols=("日期",), validate=lambda df: len(df) > 100,
+    )
 
 
 def to_monthly(df: pd.DataFrame) -> pd.Series:
@@ -76,17 +87,17 @@ def to_monthly(df: pd.DataFrame) -> pd.Series:
     return s.resample("MS").last().dropna()
 
 
-def fetch_all(use_cache: bool = True) -> dict:
-    """返回 {'ccidx': 日频DF, 'spot': 日频DF}"""
-    result = {}
-    for key, fn in (("ccidx", fetch_ccidx), ("spot", fetch_spot_price_index)):
-        try:
-            df = fn(use_cache=use_cache)
-            result[key] = df
+def fetch_all(use_cache: bool = True, offline: bool = False,
+              cache_dir: str | Path = DEFAULT_CACHE_DIR) -> dict:
+    """返回 {'ccidx': 日频DF, 'spot': 日频DF}，失败状态由管线报告统一汇总。"""
+    fetchers = {
+        "ccidx": lambda: fetch_ccidx(use_cache, cache_dir, offline),
+        "spot": lambda: fetch_spot_price_index(use_cache, cache_dir, offline),
+    }
+    result = {key: fn() for key, fn in fetchers.items()}
+    for key, df in result.items():
+        if not df.empty:
             print(f"  [商品指数] {key}: {len(df)} 条，截至 {df['日期'].iloc[-1]:%Y-%m-%d}")
-        except Exception as e:  # 单条失败不影响另一条
-            print(f"  [商品指数] {key} 获取失败: {type(e).__name__} {e}")
-            result[key] = pd.DataFrame(columns=["日期", "收盘"])
     return result
 
 

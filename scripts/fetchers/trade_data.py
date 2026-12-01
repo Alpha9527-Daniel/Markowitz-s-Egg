@@ -15,6 +15,11 @@ from typing import Optional
 import akshare as ak
 import pandas as pd
 
+try:
+    from utils.pipeline import tag_meta
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import tag_meta
+
 COLUMNS = ["月份", "当月出口额-金额", "当月出口额-同比增长", "当月进口额-金额",
            "当月进口额-同比增长", "累计出口额-同比增长", "累计进口额-同比增长"]
 
@@ -49,16 +54,23 @@ def fetch(cache_dir: Path, use_cache: bool = True, offline: bool = False,
     if cached is not None:
         age = (pd.Timestamp.today().normalize() - cached["date"].max()).days
         if offline or age <= max_age_days:
-            return cached, {"source": "海关总署进出口（本地缓存）", "cache": True}
+            return tag_meta("进出口", "customs", cached,
+                            {"source": "海关总署进出口（本地缓存）", "cache": True})
     if offline:
-        return (cached if cached is not None else empty), {"source": "none", "cache": False}
+        out = cached if cached is not None else empty
+        meta = ({"source": "海关总署进出口（离线旧缓存）", "cache": True, "stale": True,
+                 "warning": "缓存超过有效期"}
+                if cached is not None else {"source": "none", "cache": False})
+        return tag_meta("进出口", "customs", out, meta)
 
     try:
         raw = ak.macro_china_customs_trade()
     except Exception as exc:  # noqa: BLE001
         if cached is not None:
-            print(f"  ⚠️ 进出口抓取失败，沿用本地缓存：{exc}")
-            return cached, {"source": "海关总署进出口（本地缓存）", "cache": True}
+            return tag_meta("进出口", "customs", cached, {
+                "source": "海关总署进出口（旧缓存）", "cache": True,
+                "stale": True, "warning": str(exc),
+            })
         raise
 
     df = pd.DataFrame({
@@ -71,7 +83,15 @@ def fetch(cache_dir: Path, use_cache: bool = True, offline: bool = False,
         "cum_export_yoy": pd.to_numeric(raw["累计出口额-同比增长"], errors="coerce"),
         "cum_import_yoy": pd.to_numeric(raw["累计进口额-同比增长"], errors="coerce"),
     }).dropna(subset=["date"]).sort_values("date").reset_index(drop=True)
+    if df.empty:
+        if cached is not None:
+            return tag_meta("进出口", "customs", cached, {
+                "source": "海关总署进出口（旧缓存）", "cache": True, "stale": True,
+                "warning": "接口返回空表",
+            })
+        raise ValueError("海关总署接口返回空表")
 
     cache.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False, encoding="utf-8")
-    return df, {"source": "海关总署进出口（东财）", "cache": False}
+    return tag_meta("进出口", "customs", df,
+                    {"source": "海关总署进出口（东财）", "cache": False})

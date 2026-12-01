@@ -8,6 +8,8 @@ https://github.com/simonlin1212/a-stock-data
 """
 from __future__ import annotations
 
+from utils.json_io import write_json
+
 import json
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +17,11 @@ from pathlib import Path
 import akshare as ak
 import pandas as pd
 import requests
+
+try:
+    from utils.pipeline import tag_meta
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import tag_meta
 
 ASSETS = {
     "equity": {
@@ -113,9 +120,11 @@ def _write_cache(path: Path, df: pd.DataFrame, source: str) -> None:
         "fetched_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "last_date": df["date"].max().strftime("%Y-%m-%d"),
     }
-    path.with_suffix(".meta.json").write_text(
-        json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    write_json(path.with_suffix(".meta.json"), meta)
+
+
+def _done(symbol: str, df: pd.DataFrame, meta: dict) -> tuple[pd.DataFrame, dict]:
+    return tag_meta("配置行情", symbol, df, meta)
 
 
 def fetch_one(
@@ -134,11 +143,12 @@ def fetch_one(
         fresh_enough = cached["date"].max() >= end - pd.Timedelta(days=7)
         if offline or fresh_enough:
             meta = _cache_meta(cache_path)
-            return cached, {
+            return _done(symbol, cached, {
                 "source": meta.get("source", "本地缓存（原始来源未记录）"),
                 "cache": True,
                 "stale": not fresh_enough,
-            }
+                **({} if fresh_enough else {"warning": "离线缓存落后于目标日期 7 天以上"}),
+            })
 
     errors = []
     if not offline:
@@ -151,19 +161,19 @@ def fetch_one(
                 if len(df) < 300:
                     raise RuntimeError(f"有效历史仅 {len(df)} 条，不足以回测")
                 _write_cache(cache_path, df, source)
-                return df, {"source": source, "cache": False, "stale": False}
+                return _done(symbol, df, {"source": source, "cache": False, "stale": False})
             except Exception as exc:  # 单源失败时允许降级，最终仍无数据则报错
                 errors.append(f"{label}: {exc}")
 
     if cache_exists:
         cached = _read_cache(cache_path)
         meta = _cache_meta(cache_path)
-        return cached, {
+        return _done(symbol, cached, {
             "source": meta.get("source", "本地缓存（原始来源未记录）"),
             "cache": True,
             "stale": True,
-            "warning": "；".join(errors),
-        }
+            "warning": "；".join(errors) or "离线读取旧缓存",
+        })
     raise RuntimeError(f"{symbol} 无可用行情：" + "；".join(errors))
 
 

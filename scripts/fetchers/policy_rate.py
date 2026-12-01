@@ -13,12 +13,19 @@
 """
 from __future__ import annotations
 
+from utils.json_io import write_json
+
 import json
 import re
 import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+try:
+    from utils.pipeline import report
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import report
 
 LIST_URL = "https://www.pbc.gov.cn/zhengcehuobisi/125207/125213/125431/125475/index.html"
 BASE = "https://www.pbc.gov.cn"
@@ -108,7 +115,7 @@ def _fresh(path: Path) -> Optional[dict]:
 
 
 def fetch_omo(cache_dir: Path, offline: bool = False) -> Dict[str, Any]:
-    """返回 {"fetched_at", "ops": [{date, tenor, rate, amount, url}]}。"""
+    """返回 {"fetched_at", "ops": [...]}；所有降级都写入管线报告。"""
     path = _cache_path(cache_dir)
     cached = None
     if path.exists():
@@ -116,18 +123,32 @@ def fetch_omo(cache_dir: Path, offline: bool = False) -> Dict[str, Any]:
             cached = json.loads(path.read_text(encoding="utf-8"))
         except Exception:
             cached = None
+    empty = {"fetched_at": None, "ops": []}
+    name = "omo"
+
+    def fallback(reason: str) -> Dict[str, Any]:
+        if cached and cached.get("ops"):
+            report.fallback("政策利率", name, f"{reason}；沿用缓存")
+            return cached
+        report.missing("政策利率", name, f"{reason}；无缓存可回退")
+        return empty
 
     if offline:
-        return cached or {"fetched_at": None, "ops": []}
+        if cached and cached.get("ops"):
+            report.cache("政策利率", name, "离线读取 omo.json", offline=True)
+            return cached
+        report.missing("政策利率", name, "离线模式下缺少 omo.json")
+        return empty
 
     hit = _fresh(path)
     if hit:
+        report.cache("政策利率", name, "6 小时新鲜缓存")
         return hit
 
     listing = _get(LIST_URL)
     anns = list_announcements(listing) if listing else []
     if not anns:
-        return cached or {"fetched_at": None, "ops": []}
+        return fallback("公告列表不可达或解析为空")
 
     ops: List[Dict[str, Any]] = []
     for ann in anns:
@@ -142,7 +163,7 @@ def fetch_omo(cache_dir: Path, offline: bool = False) -> Dict[str, Any]:
             break
 
     if not ops:
-        return cached or {"fetched_at": None, "ops": []}
+        return fallback("公告正文未解析出操作利率")
 
     # 与旧缓存合并，保留较长的历史（公告页只列最近一屏）
     if cached and cached.get("ops"):
@@ -152,5 +173,6 @@ def fetch_omo(cache_dir: Path, offline: bool = False) -> Dict[str, Any]:
 
     payload = {"fetched_at": datetime.now().isoformat(timespec="seconds"), "ops": ops[:40]}
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(path, payload)
+    report.live("政策利率", "omo", f"解析 {len(ops[:40])} 条操作")
     return payload

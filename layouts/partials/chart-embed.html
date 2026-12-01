@@ -1,21 +1,5 @@
 {{ $chartId := printf "chart-%s" .File.UniqueID }}
 <figure class="panel">
-  <div id="{{ $chartId }}" class="chart w-full" style="height:340px"></div>
+  <div id="{{ $chartId }}" class="chart w-full" data-chart-url="{{ .Params.chart_data }}" style="height:340px"></div>
   {{ with .Params.chart_note }}<figcaption class="panel-foot">{{ . }}</figcaption>{{ end }}
 </figure>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  fetch('{{ .Params.chart_data }}')
-    .then(function (r) { return r.json(); })
-    .then(function (option) {
-      var el = document.getElementById('{{ $chartId }}');
-      if (!el || !window.echarts) return;
-      option.backgroundColor = 'transparent';
-      var chart = echarts.init(el);
-      chart.setOption(option);
-      window.addEventListener('resize', function () { chart.resize(); });
-    })
-    .catch(function (e) { console.error('Chart load failed:', e); });
-});
-</script>

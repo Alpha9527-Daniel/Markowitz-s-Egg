@@ -11,13 +11,13 @@
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pandas as pd
 
 from generators.inventory import inventory_axes
+from utils.json_io import write_json
 
 # 黑金红（与 assets/css/main.css 的 token 同源）
 COLOR_UP = "#f06057"
@@ -78,8 +78,7 @@ class ChartGenerator:
         filepath = self.output_dir / f"{name}.json"
         # 去掉 numpy 类型，确保可 JSON 序列化
         clean = _jsonable(option)
-        with open(filepath, "w", encoding="utf-8") as f:
-            json.dump(clean, f, ensure_ascii=False, indent=2)
+        write_json(filepath, clean)
         rel = f"/charts/{self.output_dir.name}/{name}.json"
         return rel
 

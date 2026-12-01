@@ -54,6 +54,33 @@ def risk_parity_weights(
     return pd.Series(weights, index=covariance.columns, name="weight")
 
 
+def ewma_covariance(
+    returns: pd.DataFrame,
+    lam: float = 0.94,
+    min_periods: int = 60,
+) -> pd.DataFrame:
+    """用 RiskMetrics EWMA 估计协方差，近期观测权重更高但保留长窗口样本。
+
+    `lam=0.94` 的半衰期约 11 个交易日；配合月度再平衡与换手上限，既让权重
+    跟随波动变化，又不会因单个尖峰把组合大幅换仓。输入应是 T-1 及以前的收益，
+    调用方 `_run_strategy` 已保证这一点。
+    """
+    if not 0 < lam < 1:
+        raise ValueError("EWMA 衰减系数必须在 (0, 1) 内")
+    if returns.ndim != 2 or returns.shape[1] < 2:
+        raise ValueError("协方差估计至少需要两列收益")
+    values = returns.to_numpy(dtype=float)
+    if len(values) < min_periods:
+        raise ValueError("EWMA 估计窗口不足")
+    if not np.isfinite(values).all():
+        raise ValueError("收益序列含非有限值")
+
+    cov = np.outer(values[0], values[0])
+    for row in values[1:]:
+        cov = lam * cov + (1.0 - lam) * np.outer(row, row)
+    return pd.DataFrame(cov, index=returns.columns, columns=returns.columns)
+
+
 def risk_contributions(weights: pd.Series, covariance: pd.DataFrame) -> pd.Series:
     """返回各资产占组合总波动风险的比例。"""
     w = weights.to_numpy(dtype=float)
@@ -70,8 +97,13 @@ def _run_strategy(
     weight_func,
     lookback: int,
     cost_bps: float,
+    max_turnover: float | None = None,
 ) -> dict:
-    """T 日权重仅使用 T-1 及以前收益；再平衡后权重随市场自然漂移。"""
+    """T 日权重仅使用 T-1 及以前收益；再平衡后权重随市场自然漂移。
+
+    `max_turnover` 是单次再平衡的单向换手上限（0.5×L1 距离）。目标权重变化
+    过大时按线性插值部分调整，避免 EWMA 对近期波动的敏感性直接变成交易量。
+    """
     weights = None
     daily_returns = []
     costs = []
@@ -89,6 +121,13 @@ def _run_strategy(
             history = returns.iloc[i - lookback:i]
             new_weights = weight_func(history)
             new_weights = new_weights.reindex(returns.columns).fillna(0.0)
+            if weights is not None and max_turnover is not None:
+                delta = new_weights - weights
+                turnover = float(delta.abs().sum() / 2.0)
+                if turnover > max_turnover and turnover > 0:
+                    scale = max_turnover / turnover
+                    new_weights = weights + delta * scale
+                    new_weights = new_weights / new_weights.sum()
             if weights is not None:
                 cost = float((new_weights - weights).abs().sum() * cost_bps / 10000)
             weights = new_weights
@@ -128,8 +167,13 @@ def performance_metrics(returns: pd.Series) -> dict:
     nav = (1.0 + clean).cumprod()
     years = len(clean) / TRADING_DAYS
     annual_return = float(nav.iloc[-1] ** (1.0 / years) - 1.0)
-    volatility = float(clean.std(ddof=1) * math.sqrt(TRADING_DAYS))
-    sharpe = float(clean.mean() / clean.std(ddof=1) * math.sqrt(TRADING_DAYS)) if clean.std(ddof=1) > 0 else None
+    # 常数收益的样本标准差只有浮点噪声（~1e-18），直接进分母会算出 1e16 量级的
+    # 假夏普。近零一律归零，夏普按「不定义」返回 None。
+    std = float(clean.std(ddof=1))
+    if std < 1e-12:
+        std = 0.0
+    volatility = float(std * math.sqrt(TRADING_DAYS))
+    sharpe = float(clean.mean() / std * math.sqrt(TRADING_DAYS)) if std > 0 else None
     drawdown = nav / nav.cummax() - 1.0
     return {
         "total_return": float(nav.iloc[-1] - 1.0),
@@ -142,13 +186,17 @@ def performance_metrics(returns: pd.Series) -> dict:
 
 def run_backtest(
     prices: pd.DataFrame,
-    lookback: int = 60,
+    lookback: int = 120,
     years: int = 5,
     cost_bps: float = 5.0,
+    ewm_lambda: float = 0.94,
+    max_turnover: float = 0.15,
 ) -> dict:
-    """执行风险平价策略与 60/40 基准的同口径回测。"""
-    if lookback < 20:
-        raise ValueError("60 日附近的估计窗口更稳健，lookback 不应小于 20")
+    """执行 EWMA 风险平价策略与 60/40 基准的同口径回测。"""
+    if lookback < 60:
+        raise ValueError("EWMA 风险平价的滚动窗口不应小于 60 个交易日")
+    if not 0 < max_turnover <= 1:
+        raise ValueError("单次再平衡换手上限必须在 (0, 1] 内")
     returns = prices.pct_change(fill_method=None).dropna()
     required = lookback + 60
     if len(returns) < required:
@@ -156,15 +204,16 @@ def run_backtest(
     returns = returns.tail(min(len(returns), lookback + TRADING_DAYS * years))
 
     def rp_func(history: pd.DataFrame) -> pd.Series:
-        return risk_parity_weights(history.cov())
+        return risk_parity_weights(ewma_covariance(history, lam=ewm_lambda))
 
     benchmark_weights = pd.Series(
         {"equity": 0.60, "bond": 0.40, "gold": 0.0}
     ).reindex(returns.columns).fillna(0.0)
 
-    strategy = _run_strategy(returns, rp_func, lookback, cost_bps)
+    strategy = _run_strategy(returns, rp_func, lookback, cost_bps,
+                             max_turnover=max_turnover)
     benchmark = _run_strategy(returns, lambda _: benchmark_weights, lookback, cost_bps)
-    latest_cov = returns.iloc[-lookback:].cov()
+    latest_cov = ewma_covariance(returns.iloc[-lookback:], lam=ewm_lambda)
     current_weights = rp_func(returns.iloc[-lookback:])
     current_risk = risk_contributions(current_weights, latest_cov)
 
@@ -189,4 +238,6 @@ def run_backtest(
         "observations": len(strategy["returns"]),
         "lookback": lookback,
         "cost_bps": cost_bps,
+        "ewm_lambda": ewm_lambda,
+        "max_turnover": max_turnover,
     }

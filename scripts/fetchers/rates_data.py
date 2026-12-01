@@ -20,20 +20,18 @@ from typing import Optional
 import pandas as pd
 import requests
 
+try:
+    from utils.pipeline import tag_meta
+except ImportError:  # pragma: no cover
+    from scripts.utils.pipeline import tag_meta
+
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}"
 _UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"}
 
 
 def _download(url: str, timeout: int = 30) -> str:
-    """优先用 curl 抓。
-
-    这台机器上 requests 走同一个系统代理会稳定 ReadTimeout（连试三次都卡满 20 秒），
-    而 curl 走同一条隧道 1 秒就回来了——是 TLS/连接复用层面的事，不是网络不通。
-    所以主路径用子进程 curl，requests 只作兜底。
-    """
+    """优先用 curl 抓；requests 只作兜底。"""
     try:
-        # 不要加 -A：这台机器上带自定义 UA 的 curl 会卡满超时后 0 字节返回（rc=28），
-        # 不带 UA 反而 1 秒就下来。FRED 对浏览器 UA 有限流。
         out = subprocess.run(
             ["curl", "-sS", "--max-time", str(timeout), url],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -68,50 +66,80 @@ def _read(path: Path) -> Optional[pd.DataFrame]:
         return None
 
 
+def _series_meta(name: str, cached: bool, stale: bool = False,
+                 warning: str = "", source: str = "") -> dict:
+    meta = {"source": source, "cache": cached}
+    if stale:
+        meta.update({"stale": True, "warning": warning})
+    return meta
+
+
 def fetch_fred(sid: str, cache_dir: Path, use_cache: bool = True,
                offline: bool = False) -> pd.Series:
     """取一个 FRED 序列，返回 index=date 的 Series（单位 %）"""
     path = Path(cache_dir) / f"fred_{sid}.csv"
-    if use_cache and _fresh(path, 7):
-        cached = _read(path)
-        if cached is not None and len(cached):
-            return cached.set_index("date")["value"].dropna()
+    cached = _read(path)
 
     if offline:
-        cached = _read(path)
-        return cached.set_index("date")["value"].dropna() if cached is not None else pd.Series(dtype=float)
+        if cached is not None and len(cached):
+            series = cached.set_index("date")["value"].dropna()
+            tag_meta("全球利率", sid, series,
+                     _series_meta(sid, True, source=f"FRED {sid}（离线本地缓存）"))
+            return series
+        empty = pd.Series(dtype=float)
+        tag_meta("全球利率", sid, empty, {"source": "none", "cache": False})
+        return empty
+
+    if use_cache and _fresh(path, 7) and cached is not None and len(cached):
+        series = cached.set_index("date")["value"].dropna()
+        tag_meta("全球利率", sid, series,
+                 _series_meta(sid, True, source=f"FRED {sid}（本地缓存）"))
+        return series
 
     try:
         df = pd.read_csv(io.StringIO(_download(FRED_CSV.format(sid=sid))))
         df.columns = ["date", "value"]
         df["date"] = pd.to_datetime(df["date"], errors="coerce")
-        # FRED 用 "." 表示当日无数据（节假日）
         df["value"] = pd.to_numeric(df["value"].replace(".", pd.NA), errors="coerce")
         df = df.dropna(subset=["date"]).sort_values("date")
+        if df.empty:
+            raise ValueError(f"FRED {sid} 返回空表")
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_csv(path, index=False, encoding="utf-8")
-        return df.dropna(subset=["value"]).set_index("date")["value"]
+        series = df.dropna(subset=["value"]).set_index("date")["value"]
+        tag_meta("全球利率", sid, series,
+                 _series_meta(sid, False, source=f"FRED {sid}（实时）"))
+        return series
     except Exception as exc:
-        print(f"  [警告] FRED {sid} 抓取失败：{exc}")
-        cached = _read(path)
         if cached is not None and len(cached):
-            print(f"  [警告] 回退到本地缓存（{cached['date'].max():%Y-%m-%d}）")
-            return cached.set_index("date")["value"].dropna()
-        return pd.Series(dtype=float)
+            series = cached.set_index("date")["value"].dropna()
+            tag_meta("全球利率", sid, series,
+                     _series_meta(sid, True, True, str(exc), f"FRED {sid}（旧缓存）"))
+            return series
+        empty = pd.Series(dtype=float)
+        tag_meta("全球利率", sid, empty,
+                 _series_meta(sid, True, True, f"{type(exc).__name__}: {exc}", "旧缓存回退失败"))
+        return empty
 
 
 def fetch_cn_us_10y(cache_dir: Path, use_cache: bool = True,
                     offline: bool = False) -> pd.DataFrame:
     """中美 10Y 国债收益率，来自同一张配对表（同源同日）"""
     path = Path(cache_dir) / "cn_us_10y.csv"
-    if use_cache and _fresh(path, 5):
-        cached = _read(path)
-        if cached is not None and len(cached):
-            return cached
+    cached = _read(path)
+    name = "cn_us_10y"
 
     if offline:
-        cached = _read(path)
-        return cached if cached is not None else pd.DataFrame()
+        out = cached if cached is not None else pd.DataFrame()
+        tag_meta("全球利率", name, out,
+                 _series_meta(name, out is cached and cached is not None,
+                              source="中美国债收益率（离线本地缓存）" if cached is not None else "none"))
+        return out
+
+    if use_cache and _fresh(path, 5) and cached is not None and len(cached):
+        tag_meta("全球利率", name, cached,
+                 _series_meta(name, True, source="中美国债收益率（本地缓存）"))
+        return cached
 
     try:
         import akshare as ak
@@ -122,30 +150,43 @@ def fetch_cn_us_10y(cache_dir: Path, use_cache: bool = True,
             "cn10y": pd.to_numeric(df["中国国债收益率10年"], errors="coerce"),
             "us10y": pd.to_numeric(df["美国国债收益率10年"], errors="coerce"),
         }).dropna(subset=["date"]).sort_values("date").reset_index(drop=True)
+        if out.empty:
+            raise ValueError("中美国债收益率接口返回空表")
         path.parent.mkdir(parents=True, exist_ok=True)
         out.to_csv(path, index=False, encoding="utf-8")
+        tag_meta("全球利率", name, out,
+                 _series_meta(name, False, source="中美国债收益率（实时）"))
         return out
     except Exception as exc:
-        print(f"  [警告] 中美国债收益率抓取失败：{exc}")
-        cached = _read(path)
         if cached is not None and len(cached):
-            print(f"  [警告] 回退到本地缓存（{cached['date'].max():%Y-%m-%d}）")
+            tag_meta("全球利率", name, cached,
+                     _series_meta(name, True, True, str(exc), "中美国债收益率（旧缓存）"))
             return cached
-        return pd.DataFrame()
+        empty = pd.DataFrame()
+        tag_meta("全球利率", name, empty,
+                 _series_meta(name, True, True, f"{type(exc).__name__}: {exc}", "旧缓存回退失败"))
+        return empty
 
 
 def fetch_cn_cpi(cache_dir: Path, use_cache: bool = True,
                  offline: bool = False) -> pd.Series:
     """中国 CPI 同比（月频），index 为月初日期"""
     path = Path(cache_dir) / "cn_cpi.csv"
-    if use_cache and _fresh(path, 45):
-        cached = _read(path)
-        if cached is not None and len(cached):
-            return cached.set_index("date")["cpi_yoy"].dropna()
+    cached = _read(path)
+    name = "cn_cpi"
 
     if offline:
-        cached = _read(path)
-        return cached.set_index("date")["cpi_yoy"].dropna() if cached is not None else pd.Series(dtype=float)
+        series = (cached.set_index("date")["cpi_yoy"].dropna()
+                  if cached is not None and "cpi_yoy" in cached else pd.Series(dtype=float))
+        tag_meta("全球利率", name, series,
+                 _series_meta(name, True, source="中国 CPI（离线本地缓存）" if cached is not None else "none"))
+        return series
+
+    if use_cache and _fresh(path, 45) and cached is not None and len(cached):
+        series = cached.set_index("date")["cpi_yoy"].dropna()
+        tag_meta("全球利率", name, series,
+                 _series_meta(name, True, source="中国 CPI（本地缓存）"))
+        return series
 
     try:
         import akshare as ak
@@ -156,10 +197,21 @@ def fetch_cn_cpi(cache_dir: Path, use_cache: bool = True,
                                    format="%Y-%m", errors="coerce"),
             "cpi_yoy": pd.to_numeric(df["全国-同比增长"], errors="coerce"),
         }).dropna(subset=["date"]).sort_values("date")
+        if out.empty:
+            raise ValueError("CPI 接口返回空表")
         path.parent.mkdir(parents=True, exist_ok=True)
         out.to_csv(path, index=False, encoding="utf-8")
-        return out.set_index("date")["cpi_yoy"]
+        series = out.set_index("date")["cpi_yoy"].dropna()
+        tag_meta("全球利率", name, series,
+                 _series_meta(name, False, source="中国 CPI（实时）"))
+        return series
     except Exception as exc:
-        print(f"  [警告] CPI 抓取失败：{exc}")
-        cached = _read(path)
-        return cached.set_index("date")["cpi_yoy"].dropna() if cached is not None else pd.Series(dtype=float)
+        if cached is not None and "cpi_yoy" in cached:
+            series = cached.set_index("date")["cpi_yoy"].dropna()
+            tag_meta("全球利率", name, series,
+                     _series_meta(name, True, True, str(exc), "中国 CPI（旧缓存）"))
+            return series
+        empty = pd.Series(dtype=float)
+        tag_meta("全球利率", name, empty,
+                 _series_meta(name, True, True, f"{type(exc).__name__}: {exc}", "旧缓存回退失败"))
+        return empty

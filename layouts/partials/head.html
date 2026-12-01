@@ -4,6 +4,23 @@
 <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.description }}{{ end }}">
 <meta name="robots" content="index, follow">
 
+{{/* 分享元信息：微信 / 微博 / X 抓同一套标题与描述，图片用站标 */}}
+{{ $pageTitle := printf "%s | %s" .Title .Site.Title }}
+{{ if .IsHome }}{{ $pageTitle = printf "%s，%s" .Site.Title .Site.Params.brandEN }}{{ end }}
+{{ $pageDesc := .Description | default .Site.Params.description }}
+{{ $shareImage := "brand/markowitz-egg.png" | absURL }}
+<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
+<meta property="og:site_name" content="{{ .Site.Title }}">
+<meta property="og:title" content="{{ $pageTitle }}">
+<meta property="og:description" content="{{ $pageDesc }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="{{ $shareImage }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ $pageTitle }}">
+<meta name="twitter:description" content="{{ $pageDesc }}">
+<meta name="twitter:image" content="{{ $shareImage }}">
+
 <link rel="icon" type="image/x-icon" href="{{ "brand/markowitz-egg.ico" | relURL }}">
 <link rel="apple-touch-icon" href="{{ "brand/markowitz-egg-180.png" | relURL }}">
 <meta name="theme-color" content="#07090c">
@@ -14,13 +31,12 @@
 {{ end }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}">
 
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<!-- 图表 JSON 的缓存指纹按构建日期翻版：数据日更，浏览器缓存最多留一天 -->
+<meta name="me-chart-v" content="{{ now.Format "20060102" }}">
 
+<!-- ECharts 由 charts.js 检测到图表容器后才动态加载，纯文章页不下载这 600KB -->
 {{ $js := resources.Get "js/charts.js" }}
 <script src="{{ $js.RelPermalink }}" defer></script>
-
-{{ $dashjs := resources.Get "js/dashboard.js" }}
-<script src="{{ $dashjs.RelPermalink }}" defer></script>
 
 {{ $navjs := resources.Get "js/nav.js" }}
 <script src="{{ $navjs.RelPermalink }}" defer></script>

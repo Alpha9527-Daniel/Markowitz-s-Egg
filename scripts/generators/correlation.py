@@ -12,6 +12,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict
 
+from utils.json_io import write_json
+
 import pandas as pd
 
 # 与 allocation_data.ASSETS 的键一致；顺序决定热力图行列顺序
@@ -145,11 +147,7 @@ def build(cache_dir: Path, chart_target: Path) -> Dict[str, Any]:
     corr = tail.corr()
 
     chart_target.parent.mkdir(parents=True, exist_ok=True)
-    import json
-    chart_target.write_text(
-        json.dumps(heatmap_option(corr), ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    write_json(chart_target, heatmap_option(corr))
 
     def cell(a: str, b: str) -> float:
         return round(float(corr.loc[a, b]), 2)
