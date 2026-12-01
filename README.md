@@ -80,8 +80,10 @@ python scripts/update.py --skip-network --all --allow-stale   # 离线全量跑�
 ```
 
 `.github/workflows/ci.yml` 在 PR 上跑前三条；`deploy.yml` 在 main / 工作日定时跑数后
-执行完整链（含 `python scripts/update.py --all` 严格模式）。数据管线严格模式下任何降级
-都会以非 0 退出，避免带着半套旧数据部署；本地调试用 `--allow-stale` 放行旧缓存。
+执行完整链（`python scripts/update.py --all --allow-stale`）。线上带 `--allow-stale`：
+接口临时失败但命中旧缓存时只在日志记一条降级、不中断部署；完全没有数据（`missing`）
+或步骤崩溃（`error`）仍会非 0 退出，拦住「带着半套空数据上线」。要改回严格模式，
+去掉该参数即可（任何降级都会失败）。
 
 ---
 

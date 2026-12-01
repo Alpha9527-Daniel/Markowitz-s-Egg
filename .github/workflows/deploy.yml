@@ -57,8 +57,10 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Run data update
-        # 数据管线失败时必须让工作流失败，避免带着半套旧数据部署。
-        run: python scripts/update.py --all
+        # --allow-stale：接口临时失败但命中旧缓存时放行（日志里记一条降级），不因为外部
+        # 接口抖动就让整次部署失败。完全没有数据（missing）或步骤崩溃（error）仍会非 0
+        # 退出，拦住「带着半套空数据上线」；要恢复严格模式，删掉这个参数即可。
+        run: python scripts/update.py --all --allow-stale
 
       - name: Persist refreshed data
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
