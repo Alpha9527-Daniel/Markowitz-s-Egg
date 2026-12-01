@@ -1,0 +1,9 @@
+{{/* 普林格六阶段矩阵的行：周期矩阵页与首页窗口共用，阶段口径只写一次。
+     调用方只管表头（<thead>），当前阶段那一行靠 data-current 加底纹。 */}}
+{{ $s := .current_stage }}
+<tr {{ if eq $s 1 }}data-current="true"{{ end }}><td>1 萧条期</td><td>↑</td><td>↓</td><td>↓</td><td>债券</td><td>债券牛，股市企稳</td></tr>
+<tr {{ if eq $s 2 }}data-current="true"{{ end }}><td>2 复苏前期</td><td>↑</td><td>↑</td><td>↓</td><td>股票</td><td>股债双牛</td></tr>
+<tr {{ if eq $s 3 }}data-current="true"{{ end }}><td>3 复苏后期</td><td>↑</td><td>↑</td><td>↑</td><td>股/商</td><td>股商双牛</td></tr>
+<tr {{ if eq $s 4 }}data-current="true"{{ end }}><td>4 过热期</td><td>↓</td><td>↑</td><td>↑</td><td>商品</td><td>商品最优</td></tr>
+<tr {{ if eq $s 5 }}data-current="true"{{ end }}><td>5 滞胀期</td><td>↓</td><td>↓</td><td>↑</td><td>现金</td><td>现金为王，商品见顶</td></tr>
+<tr {{ if eq $s 6 }}data-current="true"{{ end }}><td>6 衰退期</td><td>↓</td><td>↓</td><td>↓</td><td>债券</td><td>债券最优，权益承压</td></tr>

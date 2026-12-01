@@ -1,0 +1,19 @@
+{{/*
+  二级横向页签：栏目根（概览）+ 该栏目下全部子页。
+  用于 /macro/ 一类「一个概览 + 若干专题」的栏目，页签在各页都渲染，
+  这样从任意子页都能横向跳到别的专题，不必回到导航下拉。
+  只认 hugo.toml 的 params.sections，不写死链接。
+*/}}
+{{ $sec := .Section }}
+{{ with index (where site.Params.sections "slug" $sec) 0 }}
+{{ $base := site.Home.RelPermalink }}
+{{ $root := printf "%s%s/" $base $sec }}
+{{ $cur := $.RelPermalink }}
+<nav class="dash-tabs" aria-label="{{ .name }}子栏目">
+  <a class="dash-tab{{ if eq $cur $root }} dash-tab-active{{ end }}" href="{{ $root }}">概览</a>
+  {{ range .subs }}
+  {{ $href := printf "%s%s/" $root .slug }}
+  <a class="dash-tab{{ if eq $cur $href }} dash-tab-active{{ end }}" href="{{ $href }}">{{ .name }}</a>
+  {{ end }}
+</nav>
+{{ end }}

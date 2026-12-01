@@ -1,0 +1,249 @@
+# ============================================================
+# Decap CMS 配置 · 马科维兹的鸡蛋
+# 后台访问：https://alpha9527-daniel.github.io/admin/
+# ============================================================
+
+backend:
+  name: github
+  repo: alpha9527-daniel/alpha9527-daniel.github.io
+  branch: main
+  base_url: https://decapcms-auth.example.com  # 需替换为自建 OAuth 或使用默认（见 README）
+
+# 本地编辑：先运行 npx decap-server，再从 http://127.0.0.1:1313/admin/ 进入
+local_backend: true
+
+media_folder: "static/images"
+public_folder: "/images"
+
+# 站点本地化
+locale: "zh_Hans"
+
+# 编辑部（后续可在后台 UI 里加编辑）
+publish_mode: editorial_workflow
+
+# ------------------------------------------------------------
+# 集合定义
+# ------------------------------------------------------------
+collections:
+  # —— 随想文章（手动深度文章）——
+  - name: "thoughts"
+    label: "随想文章"
+    label_singular: "随想文章"
+    folder: "content/thoughts"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  # —— 宏观：各子栏目 ——
+  - name: "macro_cycle"
+    label: "宏观 · 周期观察"
+    folder: "content/macro/cycle"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "macro_liquidity"
+    label: "宏观 · 流动性图谱"
+    folder: "content/macro/liquidity"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "macro_global"
+    label: "宏观 · 全球格局"
+    folder: "content/macro/global"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "macro_core"
+    label: "宏观 · 核心指标矩阵"
+    folder: "content/macro/core"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "macro_rate"
+    label: "宏观 · 利率走廊"
+    folder: "content/macro/rate"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "macro_trade"
+    label: "宏观 · 进出口贸易"
+    folder: "content/macro/trade"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "macro_fx"
+    label: "宏观 · 汇率观察"
+    folder: "content/macro/fx"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "macro_demographic"
+    label: "宏观 · 人口"
+    folder: "content/macro/demographic"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  # —— 权益 ——
+  - name: "equity_industry"
+    label: "权益 · 行业洞察"
+    folder: "content/equity/industry"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "equity_valuation"
+    label: "权益 · 估值定价"
+    folder: "content/equity/valuation"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  # —— 固收 ——
+  - name: "bond_rate"
+    label: "固收 · 利率研判"
+    folder: "content/bond/rate"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "bond_credit"
+    label: "固收 · 信用观察"
+    folder: "content/bond/credit"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  # —— 商品 ——
+  - name: "commodity_energy"
+    label: "商品 · 能源"
+    folder: "content/commodity/energy"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "commodity_metal"
+    label: "商品 · 金属"
+    folder: "content/commodity/metal"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "commodity_alternatives"
+    label: "商品 · 衍生品"
+    folder: "content/commodity/alternatives"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  # —— 配置 ——
+  - name: "allocation_framework"
+    label: "配置 · 配置框架"
+    folder: "content/allocation/framework"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "allocation_backtest"
+    label: "配置 · 组合回测"
+    folder: "content/allocation/backtest"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
+      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "正文", name: "body", widget: "markdown" }

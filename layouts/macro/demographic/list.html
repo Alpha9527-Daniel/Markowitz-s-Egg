@@ -1,0 +1,60 @@
+{{ define "main" }}
+
+{{ $pop := index site.Data "population" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ $base }}">首页</a>
+  <span> / </span><a class="link-muted" href="{{ $base }}macro/">宏观</a>
+</div>
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{ with $pop }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">总量与结构</h2>
+    <span class="section-aside">{{ .as_of }} 年 · {{ .source }}</span>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat">
+      <div class="stat-label">总人口</div>
+      <div class="stat-value">{{ printf "%.2f" .total_yi }}<span style="font-size:13px;color:var(--muted)"> 亿</span></div>
+      <div class="stat-note">{{ .as_of }} 年</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">人口增速</div>
+      <div class="stat-value {{ if lt .growth 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.2f%%" .growth }}</div>
+      <div class="stat-note">连续 {{ .neg_years }} 年负增长</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">65 岁以上占比</div>
+      <div class="stat-value">{{ printf "%.1f%%" .share65 }}</div>
+      <div class="stat-note">十年提高 {{ printf "%.1f" .share65_10y_chg }}pt</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">出生率</div>
+      <div class="stat-value">{{ printf "%.1f‰" .birth_rate }}</div>
+      <div class="stat-note">每千人</div>
+    </div>
+  </div>
+
+  <p class="ov-call">{{ .judge }}</p>
+
+  <div style="margin-top:var(--s5)">
+    <div id="pop-chart" data-chart-url="/charts/macro/population.json" class="chart" style="height:340px"></div>
+  </div>
+
+  <p class="panel-foot">{{ .note }}</p>
+</section>
+{{ else }}
+<div class="chart-empty">人口数据未生成，运行 <code>python scripts/update.py --population</code>。</div>
+{{ end }}
+
+{{ end }}

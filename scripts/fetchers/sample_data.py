@@ -1,0 +1,173 @@
+"""首页样本组合的行情面板：上证综指 + 十年国债 ETF + 黄金 ETF。
+
+和「组合配置」页（沪深300ETF / 5 年国债ETF）刻意分开：
+首页比的是「拿指数当基准」的口径——上证综指是最常被引用的权益基准，
+债券腿用 511260（十年国债ETF）才对得上「国债 10Y」这个名字。
+
+口径差异不抹平：上证综指是价格指数，不含股息；债券与黄金用 ETF 前复权
+净值，含票息与分红。这点写在页面脚注里，不在数字上做任何修饰。
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from pathlib import Path
+
+import akshare as ak
+import pandas as pd
+
+from fetchers.allocation_data import fetch_one
+
+ASSETS = [
+    {
+        "key": "equity",
+        "name": "上证综指",
+        "symbol": "sh000001",
+        "kind": "index",
+        "tag": "100% 权益",
+        "source": "新浪指数日线（价格指数，不含股息）",
+    },
+    {
+        "key": "bond",
+        "name": "十年国债ETF",
+        "symbol": "511260",
+        "kind": "etf",
+        "tag": "100% 债券",
+        "source": "东方财富 ETF 历史行情（AKShare，前复权）",
+    },
+    {
+        "key": "gold",
+        "name": "黄金ETF",
+        "symbol": "518880",
+        "kind": "etf",
+        "tag": "100% 商品",
+        "source": "东方财富 ETF 历史行情（AKShare，前复权）",
+    },
+]
+
+INDEX_CACHE_HOURS = 12
+
+
+def _read_index_cache(path: Path) -> pd.DataFrame:
+    df = pd.read_csv(path)
+    out = pd.DataFrame({
+        "date": pd.to_datetime(df["date"], errors="coerce"),
+        "close": pd.to_numeric(df["close"], errors="coerce"),
+    }).dropna().sort_values("date").reset_index(drop=True)
+    return out
+
+
+def _write_index_cache(path: Path, df: pd.DataFrame, source: str) -> None:
+    df.to_csv(path, index=False, encoding="utf-8-sig")
+    meta = {
+        "source": source,
+        "fetched_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "last_date": df["date"].max().strftime("%Y-%m-%d"),
+    }
+    path.with_suffix(".meta.json").write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _cache_meta(path: Path) -> dict:
+    meta_path = path.with_suffix(".meta.json")
+    if not meta_path.exists():
+        return {}
+    try:
+        return json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _fetch_index(
+    symbol: str,
+    cache_dir: Path,
+    start: pd.Timestamp,
+    end: pd.Timestamp,
+    use_cache: bool = True,
+    offline: bool = False,
+) -> tuple[pd.DataFrame, dict]:
+    """新浪指数日线一次给全历史，不用按年切片（它没有 500 行上限）。"""
+    cache_path = cache_dir / f"{symbol}.csv"
+    if cache_path.exists() and (offline or use_cache):
+        cached = _read_index_cache(cache_path)
+        fresh_enough = cached["date"].max() >= end - pd.Timedelta(days=7)
+        if offline or fresh_enough:
+            meta = _cache_meta(cache_path)
+            return cached, {
+                "source": meta.get("source", "本地缓存（原始来源未记录）"),
+                "cache": True,
+                "stale": not fresh_enough,
+            }
+
+    if not offline:
+        try:
+            raw = ak.index_zh_daily_sina(symbol=symbol)
+            out = pd.DataFrame({
+                "date": pd.to_datetime(raw["date"], errors="coerce"),
+                "close": pd.to_numeric(raw["close"], errors="coerce"),
+            }).dropna().query("close > 0")
+            out = out.drop_duplicates("date", keep="last").sort_values("date").reset_index(drop=True)
+            if len(out) < 300:
+                raise RuntimeError(f"有效历史仅 {len(out)} 条，不足以回测")
+            _write_index_cache(cache_path, out, "新浪指数日线")
+            return out, {"source": "新浪指数日线", "cache": False, "stale": False}
+        except Exception as exc:  # noqa: BLE001
+            if not cache_path.exists():
+                raise RuntimeError(f"{symbol} 无可用行情：{exc}") from exc
+            cached = _read_index_cache(cache_path)
+            meta = _cache_meta(cache_path)
+            return cached, {
+                "source": meta.get("source", "本地缓存（原始来源未记录）"),
+                "cache": True,
+                "stale": True,
+                "warning": str(exc),
+            }
+
+    if cache_path.exists():
+        cached = _read_index_cache(cache_path)
+        meta = _cache_meta(cache_path)
+        return cached, {
+            "source": meta.get("source", "本地缓存（原始来源未记录）"),
+            "cache": True,
+            "stale": True,
+        }
+    raise RuntimeError(f"{symbol} 无可用行情，且本地无缓存")
+
+
+def fetch_panel(
+    cache_dir: str,
+    years: int = 6,
+    use_cache: bool = True,
+    offline: bool = False,
+) -> tuple[pd.DataFrame, list[dict]]:
+    """返回共同交易日价格矩阵（equity / bond / gold）与逐项来源元数据。"""
+    cache = Path(cache_dir)
+    cache.mkdir(parents=True, exist_ok=True)
+    end = pd.Timestamp.now().normalize()
+    start = end - pd.DateOffset(years=years)
+
+    series = []
+    sources = []
+    for cfg in ASSETS:
+        if cfg["kind"] == "index":
+            df, meta = _fetch_index(cfg["symbol"], cache, start, end, use_cache, offline)
+        else:
+            df, meta = fetch_one(cfg["symbol"], cache, start, end, use_cache, offline)
+
+        window = df[(df["date"] >= start) & (df["date"] <= end)]
+        series.append(window.rename(columns={"close": cfg["key"]}).set_index("date")[cfg["key"]])
+        sources.append({
+            "key": cfg["key"],
+            "name": cfg["name"],
+            "symbol": cfg["symbol"],
+            "tag": cfg["tag"],
+            **meta,
+            "last_date": df["date"].max().strftime("%Y-%m-%d"),
+            "rows": len(window),
+        })
+        print(f"  [样本] {cfg['name']}({cfg['symbol']}): {len(window)} 条，{meta['source']}")
+
+    prices = pd.concat(series, axis=1, join="inner").dropna().sort_index()
+    if len(prices) < 300:
+        raise RuntimeError(f"共同交易日仅 {len(prices)} 天，无法执行回测")
+    return prices, sources

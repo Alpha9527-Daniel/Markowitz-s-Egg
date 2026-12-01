@@ -1,0 +1,14 @@
+{
+  "as_of": "2026-11-30",
+  "cn10y": {
+    "value": 1.58,
+    "daily_bp": -1.3,
+    "monthly_bp": -6.6,
+    "percentile": 0.0,
+    "from": "2002-01"
+  },
+  "cn2y": {
+    "value": 1.2
+  },
+  "spread_10y2y": 0.382
+}

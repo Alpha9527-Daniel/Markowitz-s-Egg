@@ -1,0 +1,65 @@
+{{ define "main" }}
+
+{{ $trade := index site.Data "trade" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ $base }}">首页</a>
+  <span> / </span><a class="link-muted" href="{{ $base }}macro/">宏观</a>
+</div>
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{ with $trade }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">当月读数</h2>
+    <span class="section-aside">{{ .as_of }} · {{ .source }}</span>
+  </div>
+
+  <div class="stat-grid stat-grid--5">
+    <div class="stat">
+      <div class="stat-label">出口，当月同比</div>
+      <div class="stat-value {{ if lt .exports.yoy 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.1f%%" .exports.yoy }}</div>
+      <div class="stat-note">累计 {{ printf "%+.1f%%" .exports.cum_yoy }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">进口，当月同比</div>
+      <div class="stat-value {{ if lt .imports.yoy 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.1f%%" .imports.yoy }}</div>
+      <div class="stat-note">累计 {{ printf "%+.1f%%" .imports.cum_yoy }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">当月出口额</div>
+      <div class="stat-value">{{ printf "%.0f" .exports.amount }}<span style="font-size:13px;color:var(--muted)"> 亿美元</span></div>
+      <div class="stat-note">{{ .as_of }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">当月进口额</div>
+      <div class="stat-value">{{ printf "%.0f" .imports.amount }}<span style="font-size:13px;color:var(--muted)"> 亿美元</span></div>
+      <div class="stat-note">{{ .as_of }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">当月顺差</div>
+      <div class="stat-value">{{ printf "%.0f" .balance.value }}<span style="font-size:13px;color:var(--muted)"> 亿美元</span></div>
+      <div class="stat-note">环比 {{ printf "%+.0f" .balance.chg }} 亿美元</div>
+    </div>
+  </div>
+
+  <p class="ov-call">{{ .judge }}</p>
+
+  <div style="margin-top:var(--s5)">
+    <div id="trade-chart" data-chart-url="/charts/macro/trade.json" class="chart" style="height:340px"></div>
+  </div>
+
+  <p class="panel-foot">{{ .note }}</p>
+</section>
+{{ else }}
+<div class="chart-empty">进出口数据未生成，运行 <code>python scripts/update.py --trade</code>。</div>
+{{ end }}
+
+{{ end }}

@@ -1,0 +1,11 @@
+{{ $type := .type | default "info" }}
+{{ $text := .text | default . }}
+
+{{/* 涨用红、跌用绿（A 股习惯），其余用中性墨线；不用色块填充 */}}
+{{ $cls := "tag" }}
+{{ if eq $type "buy" }}{{ $cls = "tag tag--up" }}{{ end }}
+{{ if eq $type "sell" }}{{ $cls = "tag tag--down" }}{{ end }}
+{{ if eq $type "left" }}{{ $cls = "tag tag--gap" }}{{ end }}
+{{ if eq $type "warn" }}{{ $cls = "tag tag--gap" }}{{ end }}
+
+<span class="{{ $cls }}">{{ $text }}</span>

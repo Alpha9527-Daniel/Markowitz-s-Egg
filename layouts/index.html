@@ -1,0 +1,149 @@
+{{ define "main" }}
+
+{{ partial "hero-bar.html" . }}
+
+{{ $snap := index site.Data "market-snapshot" }}
+{{ $kpi := slice }}
+{{ with $snap.macro }}{{ with .kpi }}{{ $kpi = . }}{{ end }}{{ end }}
+{{ $mi := index site.Data "macro-indicators" }}
+{{ $bond := index site.Data "bond" }}
+{{ $comm := index site.Data "commodity" }}
+{{ $liq := index site.Data "liquidity" }}
+{{ $rates := index site.Data "real-rates" }}
+{{ $alloc := index site.Data "allocation" }}
+{{ $axis := index site.Data "commodity-axis" }}
+
+{{/* ===== 栏目 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">栏目</h2>
+  </div>
+  <div class="ledger">
+    {{ range .Site.Params.sections }}
+      {{ if ne .slug "thoughts" }}
+      <a class="ledger-row" href="{{ $.Site.Home.RelPermalink }}{{ .slug }}/">
+        <div class="ledger-cat">{{ .name }}<small>{{ .nameEN }}</small></div>
+        <div class="ledger-what">{{ .description }}</div>
+        <div class="ledger-meta">
+          {{ $names := slice }}
+          {{ range .subs }}{{ $names = $names | append .name }}{{ end }}
+          <span>{{ delimit $names "、" }}</span>
+        </div>
+      </a>
+      {{ end }}
+    {{ end }}
+  </div>
+</section>
+
+{{/* ===== 概览：四行读数 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">概览</h2>
+    <span class="section-aside">{{ $snap.date }}</span>
+  </div>
+
+  <div class="board">
+    {{/* 宏观 */}}
+    <div class="board-line">
+      <div class="board-cat">宏观</div>
+      <div class="board-cells">
+        {{ with where $kpi "label" "CPI 同比" }}{{ with index . 0 }}
+          {{ partial "board-cell.html" (dict "label" "CPI 同比" "value" .value "note" .percentile) }}
+        {{ end }}{{ end }}
+        {{ with where $kpi "label" "PPI 同比" }}{{ with index . 0 }}
+          {{ partial "board-cell.html" (dict "label" "PPI 同比" "value" .value "note" .percentile) }}
+        {{ end }}{{ end }}
+        {{ with where $kpi "label" "制造业 PMI" }}{{ with index . 0 }}
+          {{ partial "board-cell.html" (dict "label" "制造业 PMI" "value" .value "note" .percentile) }}
+        {{ end }}{{ end }}
+        {{ with where $mi.indicators "id" "credit_impulse" }}{{ with index . 0 }}
+          {{ partial "board-cell.html" (dict "label" .label "value" (printf "%.2f%s" .value .unit) "note" (printf "近5年 %.0f%% 分位" .percentile)) }}
+        {{ end }}{{ end }}
+      </div>
+    </div>
+
+    {{/* 股权 */}}
+    <div class="board-line">
+      <div class="board-cat">股权</div>
+      <div class="board-cells">
+        {{ with where $mi.indicators "id" "erp" }}{{ with index . 0 }}
+          {{ partial "board-cell.html" (dict "label" "股权风险溢价" "value" (printf "%.2f%%" .value) "note" "沪深300 1/PE − 10Y") }}
+          {{ partial "board-cell.html" (dict "label" "ERP 5 年分位" "value" (printf "%.0f%%" .percentile) "note" "越高股比债越便宜") }}
+        {{ end }}{{ end }}
+        {{ with where $alloc.weights "symbol" "510300" }}{{ with index . 0 }}
+          {{ partial "board-cell.html" (dict "label" "风险平价权重" "value" (printf "%.1f%%" .weight) "note" "沪深300ETF") }}
+          {{ partial "board-cell.html" (dict "label" "风险贡献" "value" (printf "%.1f%%" .risk_contribution) "note" "占组合总风险") }}
+        {{ end }}{{ end }}
+      </div>
+    </div>
+
+    {{/* 债券 */}}
+    <div class="board-line">
+      <div class="board-cat">债券</div>
+      <div class="board-cells">
+        {{ with index $bond "cn10y" }}
+          {{ partial "board-cell.html" (dict "label" "10Y 国债" "value" (printf "%.2f%%" .value) "note" (printf "历史 %.1f%% 分位" .percentile)) }}
+        {{ end }}
+        {{ with index $bond "spread_10y2y" }}
+          {{ partial "board-cell.html" (dict "label" "期限利差 10Y−2Y" "value" (printf "%.1fbp" (mul . 100)) "note" (printf "2Y %.2f%%" (index $bond "cn2y").value)) }}
+        {{ end }}
+        {{ with where $liq.indicators "id" "credit_spread" }}{{ with index . 0 }}
+          {{ partial "board-cell.html" (dict "label" "信用利差 AA" "value" (printf "%.1fbp" .value) "note" (printf "近 81 日 %.0f%% 分位 · %s" .percentile .tag)) }}
+        {{ end }}{{ end }}
+        {{ with where $rates.indicators "id" "cn_us_nominal" }}{{ with index . 0 }}
+          {{ partial "board-cell.html" (dict "label" "中美 10Y 利差" "value" (printf "%.0fbp" .value) "note" (printf "%s · 20 日 +%.0fbp" .tag .chg_20d_bp)) }}
+        {{ end }}{{ end }}
+      </div>
+    </div>
+
+    {{/* 商品 */}}
+    <div class="board-line">
+      <div class="board-cat">商品</div>
+      <div class="board-cells">
+        {{ range (slice "gold" "oil" "copper") }}
+          {{ $key := . }}
+          {{ with where $comm.items "key" $key }}{{ with index . 0 }}
+            {{ $cls := "up" }}{{ $sign := "+" }}
+            {{ if lt .monthly 0 }}{{ $cls = "down" }}{{ $sign = "" }}{{ end }}
+            {{ partial "board-cell.html" (dict
+              "label" .name
+              "value" (printf "%.2f" .value)
+              "note" (printf "%s · 月 <span class=\"%s\">%s%.2f%%</span>" .unit $cls $sign .monthly)
+            ) }}
+          {{ end }}{{ end }}
+        {{ end }}
+        {{ with $axis.spot }}
+          {{ $cls := "up" }}{{ $sign := "+" }}
+          {{ if lt .mom6 0 }}{{ $cls = "down" }}{{ $sign = "" }}{{ end }}
+          {{ partial "board-cell.html" (dict
+            "label" .name
+            "value" (printf "<span class=\"%s\">%s%.1f%%</span>" $cls $sign .mom6)
+            "note" (printf "6 个月 · 指数 %.0f" .level)
+          ) }}
+        {{ end }}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{/* ===== 随想 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">随想</h2>
+    <span class="section-aside">
+      <a class="link link-muted" href="{{ .Site.Home.RelPermalink }}write/">写一篇</a>
+      <span style="color:var(--rule-2);margin:0 8px">/</span>
+      <a class="link link-muted" href="{{ .Site.Home.RelPermalink }}thoughts/">全部随想</a>
+    </span>
+  </div>
+  <div class="entries">
+    {{ $thoughts := where site.RegularPages "Section" "thoughts" }}
+    {{ range first 3 $thoughts.ByDate.Reverse }}
+      {{ partial "thought-card.html" . }}
+    {{ else }}
+      <p class="notice">还没有随想。<a class="link" href="{{ .Site.Home.RelPermalink }}write/">打开写作台写第一篇</a></p>
+    {{ end }}
+  </div>
+</section>
+
+{{ end }}

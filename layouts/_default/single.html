@@ -1,0 +1,53 @@
+{{ define "main" }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ .Site.Home.RelPermalink }}">首页</a>
+  {{ range .Ancestors.Reverse }}
+    {{ if not .IsHome }}<span> / </span><a class="link-muted" href="{{ .RelPermalink }}">{{ .Title | default (humanize .Name) }}</a>{{ end }}
+  {{ end }}
+</div>
+
+<article>
+  <header class="page-head">
+    <h1 class="page-title">{{ .Title }}</h1>
+    <p class="page-meta">
+      {{ .Date.Format "2006-01-02" }}
+      {{ if .Params.auto_generated }}，数据管线自动生成{{ else }}，手工撰写{{ end }}
+      {{ if .Params.sources }}，来源 {{ delimit .Params.sources "、" }}{{ end }}
+    </p>
+    {{ with .Params.tags }}
+    <div class="entry-tags" style="margin-top:10px">
+      {{ range . }}<span class="tag">#{{ . }}</span>{{ end }}
+    </div>
+    {{ end }}
+  </header>
+
+  {{/* 只在 hugo server 下出现：线上是静态页，改不了，别给访客一个死链接 */}}
+  {{ if and hugo.IsServer (eq .Type "thought") }}
+    {{ $slug := .File.BaseFileName | replaceRE `^\d{4}-\d{2}-\d{2}-` "" }}
+    <p style="margin-top:var(--s4)">
+      <a class="link" style="font-family:var(--font-mono);font-size:var(--text-sm)" href="{{ "write/" | relURL }}?slug={{ $slug }}">→ 在写作台改这篇</a>
+    </p>
+  {{ end }}
+
+  {{ if .Params.chart_data }}
+    <div style="margin-top:var(--s5)">
+      {{ partial "chart-embed.html" . }}
+    </div>
+  {{ end }}
+
+  <div class="prose" style="margin-top:var(--s5)">
+    {{ .Content }}
+  </div>
+
+  {{ with .Params.signals }}
+  <div class="notice" style="margin-top:var(--s6)">
+    <strong>本期信号</strong>
+    <div class="entry-tags" style="margin-top:8px">
+      {{ range . }}{{ partial "signal-tag.html" . }}{{ end }}
+    </div>
+  </div>
+  {{ end }}
+</article>
+
+{{ end }}

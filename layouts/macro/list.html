@@ -1,0 +1,262 @@
+{{ define "main" }}
+
+{{/* 宏观概览 = 宏观看板：每节一组方块 + 一句点评，明细在各专题页。数据全部取现成 JSON 字段，模板不做派生计算 */}}
+{{ $lq := index site.Data "liquidity" }}
+{{ $bond := index site.Data "bond" }}
+{{ $rr := index site.Data "real-rates" }}
+{{ $mc := index site.Data "money-credit" }}
+{{ $pol := index site.Data "policy-rates" }}
+{{ $trade := index site.Data "trade" }}
+{{ $fx := index site.Data "fx" }}
+{{ $pop := index site.Data "population" }}
+{{ $snap := index site.Data "market-snapshot" }}
+{{ $kpi := slice }}{{ with $snap.macro }}{{ with .kpi }}{{ $kpi = . }}{{ end }}{{ end }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">宏观视野<span class="page-title-en">Macro Vision</span></h1>
+  <p class="page-lede">判断周期、流动性、政策与利率环境——所有资产的定价趋势。</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{/* ===== 01 周期矩阵 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">周期矩阵</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}macro/cycle/">四个模型与判别口径 →</a></span>
+  </div>
+
+  {{ partial "model-cards.html" . }}
+
+  <p class="section-note">
+    四个模型口径不同，不合成单一结论：普林格看先行 / 同步 / 滞后的顶底次序，美林看增长与通胀的水平，
+    工业与库存看需求与存货的方向，货币-信用看 M2 与信用脉冲的位置。口径分歧本身即含信息——它多出现在周期拐点或数据口径分叉的时段，
+    此时不宜以单一口径定位，也不宜取均值。
+  </p>
+</section>
+
+{{/* ===== 02 利率走廊：顺序=从「央行按着」到「市场定出来」 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">利率走廊</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}macro/rate/">政策利率、曲线与中美利差 →</a></span>
+  </div>
+
+  <div class="tile-grid tile-grid--5">
+    {{ with $pol.omo_1d }}
+    <div class="tile">
+      <div class="tile-label">OMO 1D<span class="tile-sub">隔夜逆回购</span></div>
+      <div class="tile-value">{{ printf "%.2f" .value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">{{ .date }}{{ with .amount }} · {{ printf "%.0f" . }} 亿{{ end }}</div>
+    </div>
+    {{ end }}
+
+    {{ with index (where $lq.indicators "id" "dr001") 0 }}
+    <div class="tile">
+      <div class="tile-label">DR001</div>
+      <div class="tile-value">{{ printf "%.2f" .value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">近一年 {{ printf "%.0f" .percentile }}% 分位 · {{ .tag }}</div>
+    </div>
+    {{ end }}
+
+    {{ with index (where $lq.indicators "id" "fdr007") 0 }}
+    <div class="tile">
+      <div class="tile-label">DR007</div>
+      <div class="tile-value">{{ printf "%.2f" .value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">近一年 {{ printf "%.0f" .percentile }}% 分位 · {{ .tag }}</div>
+    </div>
+    {{ end }}
+
+    {{ with index (where $kpi "label" "LPR 1Y") 0 }}
+    <div class="tile">
+      <div class="tile-label">LPR 1Y</div>
+      <div class="tile-value">{{ .value }}</div>
+      <div class="tile-note">{{ .percentile }}{{ with index (where $kpi "label" "LPR 5Y") 0 }} · 5Y {{ .value }}{{ end }}</div>
+    </div>
+    {{ end }}
+
+    {{ with $bond }}
+    <div class="tile">
+      <div class="tile-label">国债 10Y</div>
+      <div class="tile-value">{{ printf "%.2f" .cn10y.value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">历史 {{ printf "%.1f" .cn10y.percentile }}% 分位 · {{ .as_of }}</div>
+    </div>
+    {{ end }}
+  </div>
+
+  <p class="ov-call">
+    短端政策利率未动、长端处于历史低位，曲线仍保留正陡度，说明市场未将宽松预期一次性计入价格；
+    真正压制估值分母的是美债实际利率——它同时构成黄金的持有机会成本与长久期资产的贴现率，与国内宽松不在同一驱动线上。
+  </p>
+</section>
+
+{{/* ===== 03 流动性图谱 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">流动性图谱</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}macro/liquidity/">资金面、货币与信用 →</a></span>
+  </div>
+
+  <div class="tile-grid">
+    {{ with $mc.money }}
+    <div class="tile">
+      <div class="tile-label">M2 同比<span class="tile-sub">3 月均</span></div>
+      <div class="tile-value">{{ printf "%.2f" .value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">近 5 年 {{ printf "%.0f" .percentile }}% 分位 · 中位 {{ printf "%.1f" .median }}%</div>
+    </div>
+    {{ end }}
+
+    {{ with $mc.credit }}
+    <div class="tile">
+      <div class="tile-label">信用脉冲</div>
+      <div class="tile-value">{{ printf "%.2f" .value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">近 5 年 {{ printf "%.0f" .percentile }}% 分位 · 领先增长 2–3 季</div>
+    </div>
+    {{ end }}
+
+    {{ with index (where $lq.indicators "id" "credit_spread") 0 }}
+    <div class="tile">
+      <div class="tile-label">信用利差<span class="tile-sub">AA 5Y</span></div>
+      <div class="tile-value">{{ printf "%.1f" .value }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">近 3 月 {{ printf "%.0f" .percentile }}% 分位 · {{ .tag }}</div>
+    </div>
+    {{ end }}
+
+    {{ with $bond.spread_10y2y }}
+    <div class="tile">
+      <div class="tile-label">期限利差<span class="tile-sub">10Y−2Y</span></div>
+      <div class="tile-value">{{ printf "%.1f" (mul . 100) }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">2Y {{ printf "%.2f%%" (index $bond "cn2y").value }}</div>
+    </div>
+    {{ end }}
+  </div>
+
+  {{ with $lq.regime }}
+  <p class="ov-call"><strong>{{ .name }}</strong>——{{ .asset }}</p>
+  {{ end }}
+</section>
+
+{{/* ===== 04 进出口贸易 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">进出口贸易</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}macro/trade/">海关月度数据 →</a></span>
+  </div>
+
+  {{ with $trade }}
+  <div class="tile-grid">
+    <div class="tile">
+      <div class="tile-label">出口<span class="tile-sub">当月同比</span></div>
+      <div class="tile-value{{ if lt .exports.yoy 0.0 }} down{{ else }} up{{ end }}">{{ printf "%+.1f" .exports.yoy }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">{{ .as_of }} · 累计 {{ printf "%+.1f%%" .exports.cum_yoy }}</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">进口<span class="tile-sub">当月同比</span></div>
+      <div class="tile-value{{ if lt .imports.yoy 0.0 }} down{{ else }} up{{ end }}">{{ printf "%+.1f" .imports.yoy }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">累计 {{ printf "%+.1f%%" .imports.cum_yoy }}</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">当月顺差</div>
+      <div class="tile-value">{{ printf "%.0f" .balance.value }}<span class="tile-unit">亿美元</span></div>
+      <div class="tile-note">环比 {{ printf "%+.0f" .balance.chg }} 亿美元</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">出口额</div>
+      <div class="tile-value">{{ printf "%.0f" .exports.amount }}<span class="tile-unit">亿美元</span></div>
+      <div class="tile-note">进口 {{ printf "%.0f" .imports.amount }} 亿美元</div>
+    </div>
+  </div>
+  <p class="ov-call">{{ .judge }}</p>
+  {{ else }}
+  <p class="notice">进出口数据未生成，运行 <code>python scripts/update.py --trade</code>。</p>
+  {{ end }}
+</section>
+
+{{/* ===== 05 全球汇率 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">全球汇率</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}macro/fx/">中间价与中美利差 →</a></span>
+  </div>
+
+  {{ with $fx }}
+  <div class="tile-grid">
+    <div class="tile">
+      <div class="tile-label">美元兑人民币中间价</div>
+      <div class="tile-value">{{ printf "%.4f" .value }}</div>
+      <div class="tile-note">{{ .as_of }}</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">20 日变动</div>
+      <div class="tile-value{{ if lt .chg_20d 0.0 }} down{{ else }} up{{ end }}">{{ printf "%+.2f" .chg_20d }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">60 日 {{ printf "%+.2f%%" .chg_60d }}</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">年内变动</div>
+      <div class="tile-value{{ if lt .ytd 0.0 }} down{{ else }} up{{ end }}">{{ printf "%+.2f" .ytd }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">负值＝人民币升值</div>
+    </div>
+
+    {{ with index (where $rr.indicators "id" "cn_us_nominal") 0 }}
+    <div class="tile">
+      <div class="tile-label">中美 10Y 名义利差</div>
+      <div class="tile-value{{ if lt .value 0.0 }} down{{ else }} up{{ end }}">{{ printf "%+.0f" .value }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">{{ .tag }} · 近 5 年 {{ printf "%.0f" .percentile }}% 分位</div>
+    </div>
+    {{ end }}
+
+    {{ with index (where $rr.indicators "id" "us_real") 0 }}
+    <div class="tile">
+      <div class="tile-label">美债 10Y 实际利率</div>
+      <div class="tile-value">{{ printf "%.2f" .value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">近 5 年 {{ printf "%.0f" .percentile }}% 分位 · {{ .tag }}</div>
+    </div>
+    {{ end }}
+  </div>
+  <p class="ov-call">
+    汇率定价锚定的是实际利差而非名义利差：名义端仍倒挂，
+    扣除两国通胀差后剩余的实际利差，才是跨境资金的真实持有成本。
+  </p>
+  {{ else }}
+  <p class="notice">汇率数据未生成，运行 <code>python scripts/update.py --macro</code>。</p>
+  {{ end }}
+</section>
+
+{{/* ===== 06 人口趋势 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">人口趋势</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}macro/demographic/">总量、结构与出生率 →</a></span>
+  </div>
+
+  {{ with $pop }}
+  <div class="tile-grid">
+    <div class="tile">
+      <div class="tile-label">总人口</div>
+      <div class="tile-value">{{ printf "%.2f" .total_yi }}<span class="tile-unit">亿</span></div>
+      <div class="tile-note">{{ .as_of }} 年</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">人口增速</div>
+      <div class="tile-value{{ if lt .growth 0.0 }} down{{ else }} up{{ end }}">{{ printf "%+.2f" .growth }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">连续 {{ .neg_years }} 年负增长</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">65 岁以上占比</div>
+      <div class="tile-value">{{ printf "%.1f" .share65 }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">十年提高 {{ printf "%.1f" .share65_10y_chg }}pt</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">出生率</div>
+      <div class="tile-value">{{ printf "%.1f" .birth_rate }}<span class="tile-unit">‰</span></div>
+      <div class="tile-note">每千人</div>
+    </div>
+  </div>
+  <p class="ov-call">{{ .judge }}</p>
+  {{ else }}
+  <p class="notice">人口数据未生成，运行 <code>python scripts/update.py --population</code>。</p>
+  {{ end }}
+</section>
+
+{{ end }}

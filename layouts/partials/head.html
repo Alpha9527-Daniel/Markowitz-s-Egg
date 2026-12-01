@@ -1,0 +1,35 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ if .IsHome }}{{ .Site.Title }}，{{ .Site.Params.brandEN }}{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
+<meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.description }}{{ end }}">
+<meta name="robots" content="index, follow">
+
+<link rel="icon" type="image/x-icon" href="{{ "brand/markowitz-egg.ico" | relURL }}">
+<link rel="apple-touch-icon" href="{{ "brand/markowitz-egg-180.png" | relURL }}">
+<meta name="theme-color" content="#07090c">
+
+{{ $css := resources.Get "css/main.built.css" }}
+{{ if hugo.IsProduction }}
+  {{ $css = $css | minify | fingerprint }}
+{{ end }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}">
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+
+{{ $js := resources.Get "js/charts.js" }}
+<script src="{{ $js.RelPermalink }}" defer></script>
+
+{{ $dashjs := resources.Get "js/dashboard.js" }}
+<script src="{{ $dashjs.RelPermalink }}" defer></script>
+
+{{ $navjs := resources.Get "js/nav.js" }}
+<script src="{{ $navjs.RelPermalink }}" defer></script>
+
+{{ if eq .Section "write" }}
+{{ $writejs := resources.Get "js/write.js" }}
+<script src="{{ $writejs.RelPermalink }}" defer></script>
+{{ end }}
+
+{{ with .Site.Home.OutputFormats.Get "RSS" }}
+<link rel="alternate" type="application/rss+xml" title="{{ $.Site.Title }}" href="{{ .RelPermalink }}">
+{{ end }}

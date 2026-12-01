@@ -1,0 +1,288 @@
+# 马科维兹的鸡蛋 · Markowitz's Egg
+
+以**资产配置**为核心的数据驱动投研博客。技术栈：Hugo + Tailwind CSS + ECharts + Decap CMS，托管于 GitHub Pages。
+
+> 免责声明：本站内容仅供学习研究，不构成任何投资建议。市场有风险，投资需谨慎。
+
+---
+
+## 目录结构
+
+```
+blog/
+├── archetypes/            # 内容模板（default / data-update / thought）
+├── assets/
+│   ├── css/main.css       # Tailwind 入口 + 自定义样式
+│   └── js/charts.js       # ECharts 初始化封装
+├── content/               # 内容（七层栏目）
+│   ├── macro/             # 宏观（周期/流动性/全球/核心/利率/贸易/汇率/人口）
+│   ├── equity/            # 权益（行业洞察/估值定价）
+│   ├── bond/              # 固收（利率研判/信用观察）
+│   ├── commodity/         # 商品（能源/金属/衍生品）
+│   ├── allocation/        # 配置（配置框架/组合回测）
+│   ├── thoughts/          # 随想（手动深度文章）
+│   └── about.md           # 关于
+├── data/                  # 站点读数：market-snapshot（首页 KPI）、cycle-matrix、money-credit、
+│                          #   industrial、macro-indicators、liquidity、real-rates、bond、commodity、
+│                          #   commodity-axis、allocation、sample-portfolios（首页样本组合）、
+│                          #   trade、fx、population、policy-rates、unlock
+├── layouts/               # 主题模板
+│   ├── _default/          # baseof / list / single
+│   ├── thoughts/list.html # 随想列表（带标签云）
+│   └── partials/          # head/nav/hero/data-card/timeline/signal-tag/thought-card/footer/chart-embed
+├── scripts/               # Python 数据管线（骨架，待接入已有脚本）
+├── static/
+│   ├── admin/             # Decap CMS 后台
+│   └── charts/            # 自动生成的图表 JSON
+├── hugo.toml              # 站点配置（栏目/作者/品牌）
+├── tailwind.config.js
+├── package.json
+└── .github/workflows/deploy.yml
+```
+
+---
+
+## 一、本地预览
+
+前置：安装 [Hugo](https://gohugo.io/installation/)（extended 版）、[Node.js](https://nodejs.org/)、[Python 3.11+](https://www.python.org/)。
+
+```bash
+cd blog
+npm install                 # 安装 Tailwind 依赖
+npm run build:css           # 编译 Tailwind CSS
+hugo server -D              # 启动本地预览，打开 http://localhost:1313
+```
+
+> 每次修改 `assets/css/main.css` 或模板里的 Tailwind 类后，需重新 `npm run build:css`。
+
+---
+
+## 二、部署到 GitHub Pages
+
+1. **创建仓库**：在 GitHub 新建仓库，名称为 `alpha9527-daniel.github.io`（与用户名一致，即为站点主域名）。
+2. **推送代码**：
+   ```bash
+   cd blog
+   git init
+   git add .
+   git commit -m "init: 马科维兹的鸡蛋博客骨架"
+   git branch -M main
+   git remote add origin git@github.com:alpha9527-daniel/alpha9527-daniel.github.io.git
+   git push -u origin main
+   ```
+3. **启用 Pages**：仓库 Settings → Pages → Source 选 `gh-pages` 分支 → Save。
+4. **首次构建**：推送后 GitHub Actions 会自动跑 `deploy.yml` 构建并部署。也可在 Actions 页手动点 "Run workflow"。
+5. 访问 `https://alpha9527-daniel.github.io/`。
+
+> 注意：`hugo.toml` 里的 `baseURL` 已设为 `https://alpha9527-daniel.github.io/`。若换仓库名或自定义域名，需同步修改。
+
+---
+
+## 三、后台发文（Decap CMS）
+
+后台入口：`https://alpha9527-daniel.github.io/admin/`
+
+### 3.1 首次登录认证
+
+Decap CMS 通过 GitHub OAuth 认证。你需要自建一个 OAuth 服务（免费，托管于 Netlify/Vercel）：
+
+1. 参考官方指南：<https://decapcms.org/docs/github-backend/>
+2. 用 [netlify-cms-oauth-provider](https://github.com/vencax/netlify-cms-oauth-provider-python) 或 `decap-cms-oauth` 部署一个 OAuth 网关。
+3. 把部署好的 OAuth 地址填入 `static/admin/config.yml` 的 `backend.base_url`（当前为占位符 `decapcms-auth.example.com`）。
+
+登录后即可在浏览器里：
+- **新建/编辑文章**：选择对应栏目（宏观·周期观察、权益·行业洞察……或随想），点「新建」填写标题、日期、标签、正文。
+- **保存发布**：点「发布」后 Decap CMS 会生成 commit 提交到 `main` 分支，触发自动构建部署。
+
+### 3.2 后台里怎么选栏目
+
+后台左侧集合列表与七层栏目一一对应，例如「宏观 · 周期观察」对应 `content/macro/cycle/`。随想文章对应「随想文章」集合。
+
+---
+
+## 四、日常发文
+
+### 方式 A：写作台（本地，推荐）
+
+双击桌面启动按钮，服务起来后点顶栏左手的「写随想」，或直接开 <http://127.0.0.1:1313/write/>。
+
+- 左边是清单（按日期倒序，可搜标题和标签），右边是编辑器：标题、日期、文件名、标签、摘要各一格，正文用 Markdown。
+- 工具栏：`H2` / `H3` 打小标题，粗体、斜体、引用、列表、链接、分隔线；「预览」看渲染结果，「大纲」看全文结构。
+- `⌘/Ctrl + S` 保存，文件写到 `content/thoughts/YYYY-MM-DD-slug.md`，Hugo 热更新，标签自动成链。
+- 保存走本地服务 `scripts/write_server.py`（只监听 `127.0.0.1:1777`，桌面启动器会自动拉起）。服务没开也能写：正文暂存在浏览器里，可复制或下载成 `.md` 再放进 `content/thoughts/`。
+
+> **线上只读**：GitHub Pages 只发静态文件，跑不了这个写服务。所以别人打开线上的 `/write/` 时，页面会显示「本地写作台，线上只读」的提示条；他们在里面敲的字只落在自己浏览器的草稿里，不会进仓库，也不会出现在你的页面上。要多人共写，看下面的方式 C。
+
+### 方式 B：命令行
+
+```bash
+python scripts/new_thought.py --title "为什么我不预测点位" --tags 认知,风险
+```
+
+### 方式 C：线上后台
+
+部署后访问 `/admin/`（Decap CMS，需先配 GitHub OAuth）。
+
+---
+
+## 五、换色与主题
+
+- 页面配色集中在 `assets/css/main.css` 顶部的 `:root`：黑（`--void` / `--surface`）、骨白文字（`--ink`）、金（`--gold`）、红（`--red`），涨跌色 `--up` / `--down`。
+- **线与字分两档**：`--gold` / `--red` 是深底色，只做描边、填充、按钮底；正文和数字用 `--gold-ink`（`#ebcd7c`，12.9:1）和 `--red-ink`（`#f06057`，6.2:1）。想再调对比度，改这两个 `*-ink`，别动 `--gold` / `--red`，否则面积色会跟着一起发白。
+- 图表配色：新图由 `scripts/generators/chart_gen.py` 的常量给；历史 JSON 用 `python scripts/theme_charts.py` 一次性迁移（幂等）。
+- **资产相关性**：`scripts/generators/correlation.py` 读本地 ETF 缓存算 60 日收益相关矩阵，输出 `static/charts/allocation/correlation.json` 与 `data/allocation.json` 的 `correlation` 段；已挂进 `update.py --allocation`，不联网。色阶是手写的（ECharts 的 visualMap 在 heatmap 上按维度索引着色，同值不同格会串色）。
+- **库存（基钦）周期**：两轴定义收在 `scripts/generators/inventory.py`，图和文字共用一套，避免各写一遍后漂移。需求轴是营业收入**单月**同比的 3 个月均值——累计同比自带年内衰减（年初高、年末低），散点会被一条季节性斜带盖住；单月口径由累计值相减得到，先用 3 倍 MAD 缩尾压掉基数修订造成的尖峰。四象限按两轴的历史中位数分割，不用 0：存货同比长期为正，以 0 分割等于永远站在「高库存」一侧。阶段看方向（3 个月变动），位置看水平（相对中位数），两者不一致时以方向为准，页面会把错位写出来。
+- **全球利率层**：美债 10Y 实际利率（FRED `DFII10`）与 10Y 盈亏平衡通胀（`T10YIE`）走 FRED 的 CSV 直出，免 key；中美利差用 akshare 的中美国债收益率配对表，同一张表同一天同一个收盘时点。两个坑：① 这台机器上 `requests` 走系统代理会稳定 ReadTimeout，而 `curl` 走同一条隧道 1 秒返回，所以抓取走子进程 curl；② 带自定义 `-A` UA 的 curl 会被 FRED 限流卡满超时（rc=28，0 字节），必须不带 UA。实际利差要求名义与实际落在**同一个交易日**（inner join，不 ffill），否则读者拿 `名义 = 实际 + 通胀差` 会算不平。中国没有 TIPS，中国实际利率用 10Y − CPI 近似，CPI 按次月中旬生效，避免用当月未公布的数据。
+- **行业观测看板（Industry-Insight）**：整页搬进站点，不再 iframe 嵌别人。页面是 `layouts/equity/industry/list.html`——一个**不带站点外壳的完整 HTML**（没有 `{{ define "main" }}`，所以 `baseof` 不参与），路由在 `/equity/industry/`，侧栏底部有回权益的入口。前端与数据在 `static/equity/industry/`：`app.js`、`style.css`、`local.css`、`data/{latest,dates,etf,news}.json` + `data/daily/YYYYMMDD.json`（86 天）+ `data/history/<code>.json`（31 个行业）。**本站的改动只写 `local.css`**（窄屏折叠侧栏、顶栏折行、回链），不写进 `style.css`——`--ii-code` 会用上游文件整份覆盖 `style.css`，写在里面的补丁会被静默冲掉，手机上立刻横向溢出而且不报错。覆盖后 `_patch_css()` 还会把 Google Fonts 的 `@import` 和字体栈重打一遍。
+  `app.js` 里写死了 `var DATA = 'data/'`，页面在 `/equity/industry/` 时正好解析到 `/equity/industry/data/`——**所以前端代码一行没改**，只动了三处：① 删掉 `@import` 的 Google Fonts（取不到会拖住整份样式表，且本站一直不发外部字体请求），等宽字体补了 Cascadia/Consolas 系统栈；② 窄屏补丁（`@media (max-width: 900px)`：侧栏收起、顶栏折行、表格自己横向滚）写在 `local.css` 里，不碰上游 `style.css`——上游按桌面设计，390px 下整页会横向溢出；③ 侧栏底部加 `← 权益` 回链。桌面端观感与上游一致。
+  数据由 `python scripts/update.py --industry-insight` 同步（读上游 Pages，**daily 只增不改、history 每次覆盖**，`--ii-code` 连前端一起覆盖、`--ii-prune` 清掉归档窗口外的快照）。已挂进 `--all`，拉不到只告警不中断。上游自己的 Actions 每天 06:00 更新，这边跟着搬。
+  **旧的自动报告链路已停**（2026-11-29）：`update.py` 不再生成 `content/equity/industry/YYYY-MM-DD.md` 与那三张图，`--industry` 只留作提示入口：打印停用说明后退出（老脚本跑过来能看到该换成什么，而不是一句 `unrecognized arguments`）。看板自带 86 天日期切换，按日归档的旧文章没有增量价值。历史文章 `/equity/industry/2026-11-22/` 与 `static/charts/equity/` 下三张图已于 2026-11-29 一并下架；旧的抓取脚本 `scripts/fetchers/industry_data.py` 与其缓存 `.cache/data/industry_cache/` 同批删除。权益页那条"历史报告"链接是 `.RegularPages` 动态遍历，没有页面时整段不渲染，将来若再挂文章会自动出现。**`update.py` 现在对 `content/` 只读**：`update_macro` 不再写 `content/macro/dashboard/YYYY-MM-DD.md`（该目录连同两篇旧快照已于 2026-11-29 下架，`/macro/` 自己就是看板），`generators/markdown_gen.py` 已删除。脚本落盘的只有 `data/*.json`（站点读数）与 `static/charts/*.json`（图表 option），文章一律手写——自动产出的按日快照没有增量价值，还会把栏目列表冲成一串同标题的日期。
+- **首页（`layouts/index.html`）**：四块，从上到下——首屏、栏目、概览、随想。首屏（`partials/hero-bar.html`）分左右两栏：左边约 2/3 是一个窗口，按 7 秒轮播四张图——「普林格六阶段」（表）、`/charts/macro/quadrant.json`（增长 × 通胀）、`/charts/macro/money-credit-compact.json`（货币 × 信用）、`/charts/macro/inventory-quadrant-compact.json`（库存周期：营收 × 产成品存货）；日期旁一排气泡指示当前位置，页签和气泡都能点。**结论跟着当前视图走**：轮播到哪张，下面那句就只说那张的结论（六阶段的阶段名 + 逻辑 / 象限的落点 + 占优资产 / 货币-信用两轴读数 + 象限含义 / 库存的点位与方向），四句叠在同一个 grid 格里，高度恒等于最长那句，切换时不跳。右边 1/3 是样本组合同区间回测表（上证综指 / 国债 10Y / 黄金 / 风险平价 / 60-40 / Black-Litterman 占位）。所有视图都叠在同一个 grid 格子里只淡出不隐藏（`visibility` 而非 `display:none`），这样 ECharts 初始化时量得到真实尺寸；四个 pane 的「图 + 图注」高度配平在同一档（341px），轮播时窗口不抖。首屏不再摆四个模型的并列读数——需要分歧细节的去 `/macro/cycle/`。「概览」是四行四栏，`layouts/partials/board-cell.html` 渲染单格：宏观（CPI / PPI / PMI / 信用脉冲）、股权（ERP、ERP 5 年分位、风险平价权重、风险贡献）、债券（10Y、期限利差 10Y−2Y、信用利差 AA、中美 10Y）、商品（金 / 油 / 铜、商品价格指数 6 个月）。数字全部取自现成 JSON 字段，模板里不做派生计算，口径跟着各数据文件走。页面面向专业读者，不放"怎么看这个站"的导览文案。
+- 改完 CSS 要重编译 Tailwind：`npx tailwindcss -i ./assets/css/main.css -o ./assets/css/main.built.css --minify`。
+
+---
+
+## 六、接入自动数据管线
+
+当前 `scripts/` 下是**骨架**，已预留 `update.py` 主入口与 `utils/config.py` 配置。你可复用已有的数据脚本：
+
+- **行业洞察**：整页搬进站点，见上文「行业观测看板」；数据用 `python scripts/update.py --industry-insight` 从上游 Pages 同步（`--all` 也会顺带跑一次）。本站不再自己抓行业数据、不再生成按日归档的报告。
+- **宏观**：`/macro/` 是概览页（周期矩阵 / 利率走廊 / 流动性图谱 / 进出口贸易 / 全球汇率 / 人口趋势 六节），
+  每节一组居中数据方块（`partials/tile.html` + `.tile-grid`）加一句点评，明细在六个专题页：
+  `layouts/macro/{cycle,rate,liquidity,trade,fx,demographic}/list.html`。概览页只放读数不画图，图表都在专题页。
+- **没有独立的 `宏观看板`**：`/macro/` 本身就是看板，方块化的那套样式只定义一次（`.tile` 在 `assets/css/main.css`），
+  专题页的读数区复用同一套。原 `/macro/dashboard/` 已于 2026-11-29 下架，`hugo.toml` 的 `macro.subs` 里也不再保留。
+- **二级页签**：`partials/section-tabs.html` 把栏目根 + `hugo.toml` 里该栏目的 `subs` 渲染成一条横向页签，
+  在 `/macro/` 与全部专题页都出现。加子栏目只改 `hugo.toml`，模板不用动。
+- **定时**：`.github/workflows/deploy.yml` 已配置每个工作日 UTC 10:00（北京时间 18:00）自动跑数 + 构建 + 部署。
+
+### 商品 / 固收 / 周期 / 配置 四个更新器的口径
+
+2026-11-29 重建过（原实现丢失，`--all` 会直接 `NameError`）。几个容易踩的点：
+
+- **商品月涨跌用 21 个交易日**，不用 30 个自然日：商品有周末和假期，自然日口径会把「一个月」算成 1.4 个月，读数系统性偏高。COMEX 铜的单位是**美分/磅**（新浪 HG 原始报价就是美分），别抄成美元。
+- **10Y 分位从 2002 起算**：再往前的序列是中债早期口径，混进来会把现在的历史低位算成「历史中段」，看着像还有下行空间。图仍画全历史。
+- **周期阶段用 M1 作先行指标**（`judge_pringle(pmi, ppi, m1)`）：用 M2 或不给先行指标会得到另一套阶段带。当前配置与页面历史色带一致。
+- **配置回测的夏普是倍数不是百分比**：其它指标（收益、波动、回撤）要 ×100 转成百分数，`sharpe` 不能跟着乘——乘过头会变成 112.57 这种荒谬值。
+- 四个更新器都是「产物即契约」：字段名与 `layouts/{commodity,bond,allocation}/list.html`、`layouts/macro/*/list.html` 的读法一一对应，改字段名等于改模板。
+
+### 首页样本组合（`--portfolios`）
+
+`python scripts/update.py --portfolios` → `data/sample-portfolios.json`。三条腿是**上证综指**（`sh000001`，新浪指数日线）、**十年国债ETF**（`511260`）、**黄金ETF**（`518880`），取共同交易日，近 6 年抓数、近 5 年出指标。
+
+- **和 `/allocation/` 不是一套口径**，别拿两边的风险平价净值互比：那里权益腿是沪深300ETF、债券腿是 5 年国债ETF；这里要的是「拿指数当基准」的名字，所以权益用上证综指、债券用 10 年期。
+- 上证综指是**价格指数，不含股息**，因此权益腿天然比 ETF 全收益低约 2pt/年；页面脚注写明了，不在数字上做补偿。
+- 六个组合共用同一段交易日（策略从 60 日 lookback 之后第一天起算），单资产也走 `performance_metrics`，否则同区间对比是假的。风险平价/60-40 用月度再平衡、5bp 成本，夏普无风险利率取 0。
+- 首页那个窗口只有 632×292，货币-信用与库存周期两张图各另出一版紧凑 JSON（`chart_option(ax, compact=True)` / `inventory_quadrant(df, compact=True)`）：收窄 grid、字号降一档、藏掉中位线文字与纵轴标题（单位与两个中位数交给图下 caption，数字仍从 `data/*.json` 取，不写死）。库存那张的当月标签还加了 `backgroundColor`——轨迹最后一段几乎水平穿过标签位置，不加底会被读成删除线。改坐标轴口径时两版要一起看。
+- **文案口径**：页面上所有点评句（`*.json` 的 `judge` / `asset` / `note`，模板里的 `ov-call` / `section-note`）统一用研究口径，不用口语：说「资质下沉、信用风险重定价」不说「低等级在出事」，说「口径分歧本身即含信息」不说「它们打架」，「以方向为准」不说「先信方向」。这些句子由生成器拼装，改文案要改 `scripts/generators/*.py` 后重跑对应 `--flag`，直接改 `data/*.json` 会在下次更新时被覆盖。
+- 库存图的点位与结论可能不同向：点位落在中位线切出的象限（如「主动补库」），方向由两轴近月变动决定（如「被动补库」）。首页那句结论两个都写出来——「点位仍在 X 区，方向已落到 Y」——只报一个会与图上点位矛盾。
+- Black-Litterman 组合**还没做出来**：`generators/sample_portfolio.py` 里先追加一行 `pending: true` 占位，模板据此显示「待模型上线」和破折号，不编数字。模型做出来后把这一行换成真实回测即可。
+
+### 指标层（P0 五个指标 → 四象限）
+
+`python scripts/update.py --indicators` 会更新 `data/macro-indicators.json` 和 `static/charts/macro/quadrant.json`：
+
+| 指标 | 口径 | 方向 |
+|---|---|---|
+| 信用脉冲 | 新增人民币贷款 12 个月滚动和的同比变化 | 增长 |
+| M1−M2 剪刀差 | M1 同比 − M2 同比 | 增长 |
+| PMI 动能 | 制造业 PMI 三个月变化 | 增长 |
+| PPI−CPI 剪刀差 | 两个同比相减 | 风格（利润分配），不判好坏 |
+| 股权风险溢价 | 1/PE_TTM(沪深300) − 10Y 国债 | 估值 |
+
+增长分 = 40% 信用脉冲 + 30% M1−M2 + 30% PMI 动能；通胀分 = 50% CPI + 50% PPI，全部取近 60 个月滚动分位。
+PPI−CPI **不进**通胀分，否则同一份 PPI 会被计两遍。
+
+三个已知局限写在 `macro-indicators.json` 的 `limitations` 里，别当没看见：
+PMI 分项（新订单/产成品库存）没有月度公开接口；社融存量同比接口已失效（`data.mofcom.gov.cn` SSL 握手失败），
+信用脉冲只能用新增贷款口径；分位是近 5 年滚动，跨越了不同货币环境。
+
+> 口径冲突的教训：`market-snapshot.json` 曾经也存一份 `macro.cycle`，因为快照先写、周期矩阵后算，
+> 两份读数永远差一轮。现在周期判断的唯一可信源是 `data/cycle-matrix.json`。
+
+### 政策利率层（OMO 隔夜 / 7 天逆回购）
+
+`python scripts/update.py --policy` → `data/policy-rates.json`
+
+- 源是**人民银行公开市场业务交易公告原文**：抓 `公开市场业务 > 公开市场业务交易公告` 列表页，
+  取最近若干条详情页，正则提「期限 / 操作利率 / 中标量」。akshare 没有 OMO 接口，
+  chinamoney 那个接口要逆向参数，公告反而是最稳的（格式十几年没变）。
+- **隔夜逆回购**（2024-07 上线）现在比 7 天更常用，利率通常低 15–20bp，是事实上的短端下限；
+  7 天逆回购仍是名义政策利率。看资金面松紧，隔夜比 7 天灵敏。
+- 不画图：OMO 是操作制不是连续行情，画成线会把「没操作」和「利率没变」混成一条直线。
+- 缓存 6 小时（`.cache/data/policy_cache/omo.json`）；抓失败退缓存，缓存也没有就留空，
+  `--all` 不会因为央行改版整条挂掉。
+
+### 流动性层（日频：资金面 + 信用利差）
+
+`python scripts/update.py --liquidity` → `data/liquidity.json` + `static/charts/macro/{dr007,credit-spread}.json`
+
+指标层是月频，最快也要等到次月中旬；流动性层是日频，用来填这一个月的真空期。
+
+| 指标 | 口径 | 作用 |
+|---|---|---|
+| DR001 / DR007 | 银银间回购定盘利率 1 天 / 7 天（FDR001 / FDR007） | 资金面边际：隔夜看当天紧不紧，7 天看一周中枢，日频、近一年分位 |
+| 信用利差 | 中债 AA 中票 5Y − 国债 5Y | 信用收缩信号，20 日变化为主 |
+| AA−AAA 溢价 | 两条中票曲线之差 | 区分「流动性冲击」和「资质恶化」 |
+
+合读：资金紧 + 利差阔 = 最差；资金松 + 利差阔要再看 AA−AAA 溢价，溢价不动多为赎回/跨月，
+溢价同步走阔才是低等级真在出事。
+
+两个硬限制（也写进了 `data/liquidity.json` 的 `limitations`）：
+
+- FDR007 是**定盘利率**，不是 DR007 加权平均。同一批存款类机构，日间差 0–5bp，方向一致但水平不可等同。
+- 信用利差**只有近 3 个月历史**。chinamoney 收盘曲线只开放最近 3 个月；`bond_china_yield` 能给一年，
+  但连续调用几次就返回空表（限流），不能做主源。所以利差分位回答的是「最近是否在恶化」，
+  **不是**「处于历史什么位置」——页面文案也按这个写，不要改成「历史高位」。
+
+> 图表白屏的坑：`json.dumps` 默认会把 `NaN` 写成 `NaN` 字面量，而浏览器 `JSON.parse` 不认，
+> 整张图会安静地不渲染（控制台甚至不一定报错）。滚动均线的前 19 个点必然是 NaN。
+> 现在写盘前统一走 `liquidity.py` 的 `_clean()` 并加 `allow_nan=False`，出问题当场报错。
+
+### 货币-信用周期（M2 × 信用脉冲）
+
+`python scripts/update.py --money-credit` → `data/money-credit.json` + `static/charts/macro/money-credit.json`
+
+- 货币轴用 M2 同比的 3 个月均，信用轴用新增人民币贷款 12 个月滚动和的同比变化（信用脉冲）——前者是「央行给了多少水」，后者是「水有没有流到实体」。
+- 两轴都取水平值，十字线用 2019 年以来各自中位数：M2 同比长期在 8% 上下、信用脉冲长期为正，拿 0 分割等于永远站在同一侧。
+- 象限对应占优资产：宽货币宽信用→权益，宽货币紧信用→债券，紧货币宽信用→商品，紧货币紧信用→现金。这是框架，不是买卖信号。
+- 「紧」指低于自身中位，不是绝对收缩；方向看 3 个月变动。位置与方向不一致时（例如仍在宽区间但 M2 连月回落），页面标「以方向为准」。
+- 局限：社融存量同比接口失效，信用脉冲只有新增贷款口径，比社融窄一档——和指标层是同一个约束。
+
+### 进出口 / 汇率 / 人口
+
+| 命令 | 产物 | 口径 |
+|---|---|---|
+| `--trade` | `data/trade.json` + `charts/macro/trade.json` | 海关总署月度；金额从千美元换算成亿美元，同比直接用海关公布值（自算会差 0.1–0.3pt） |
+| `--macro` | `data/fx.json` | 央行中间价（新浪），含 20/60 日与年内变动、近一年高低 |
+| `--population` | `data/population.json` + `charts/macro/population.json` | 世界银行 WDI 年度：总人口、65+ 占比、出生率、人口增速 |
+
+人口用世界银行而不是统计局：统计局人口没有稳定的 open API，WDI 可复现、口径统一；
+代价是与官方数字差几十万人（2025 年 14.07 亿 vs 14.08 亿），趋势一致，页面注明来源、不做校准。
+
+---
+
+## 七、常见配置修改
+
+| 要改什么 | 改哪里 |
+|---|---|
+| 博客名 / 作者 | `hugo.toml` 的 `title`、`[params] author/brandCN/brandEN` |
+| 增删栏目 | `hugo.toml` 的 `[[params.sections]]`，同时加对应 `content/<slug>/` 目录和 `static/admin/config.yml` 集合 |
+| 换域名 | `hugo.toml` 的 `baseURL`，自定义域名再加 `static/CNAME` 文件 |
+| 后台仓库地址 | `static/admin/config.yml` 的 `backend.repo` |
+| 定时时间 | `.github/workflows/deploy.yml` 的 `schedule.cron` |
+
+---
+
+## 八、路线图
+
+- [x] Hugo 骨架 + 七层栏目 + 深色主题
+- [x] Decap CMS 后台
+- [x] GitHub Actions 自动部署
+- [x] 行业观测看板整页搬进站点（Industry-Insight，前端 + 数据同步）
+- [x] 停掉旧的自动行业报告（`update.py --industry` 及本地三张图）
+- [ ] 接入宏观数据管线（CPI/PPI/PMI/杠杆率）
+- [ ] 债券、商品、配置板块数据管线
+- [ ] 图表自动生成（ECharts option JSON）
+- [ ] 搜索功能（Pagefind）
+- [ ] 暗黑/浅色切换

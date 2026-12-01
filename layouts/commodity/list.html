@@ -1,0 +1,97 @@
+{{ define "main" }}
+
+{{ $cmd := index site.Data "commodity" }}
+{{ $axis := index site.Data "commodity-axis" }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ .Site.Home.RelPermalink }}">首页</a>
+  <span> / </span><span>商品</span>
+</div>
+
+<header class="page-head">
+  <h1 class="page-title">商品与另类</h1>
+  <p class="page-lede">通胀对冲、周期反转、另类资产定价。商品是普林格模型里最晚转向的一条腿，也是判断「通胀走到哪一段」最直接的读数。</p>
+</header>
+
+{{ with $cmd }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">大宗商品，关键点位</h2>
+    <span class="section-aside">新浪外盘期货，截至 {{ .as_of }}</span>
+  </div>
+  <div class="stat-grid stat-grid--auto">
+    {{ range .items }}
+    <div class="stat">
+      <div class="stat-label">{{ .name }}</div>
+      <div class="stat-value">{{ .value }}</div>
+      <div class="stat-note num">
+        {{ with .daily }}日 <span class="{{ if ge . 0 }}up{{ else }}down{{ end }}">{{ printf "%+.2f" . }}%</span>{{ end }}
+        {{ with .monthly }}，月 <span class="{{ if ge . 0 }}up{{ else }}down{{ end }}">{{ printf "%+.2f" . }}%</span>{{ end }}
+      </div>
+      <div class="stat-note">{{ .unit }}</div>
+    </div>
+    {{ end }}
+  </div>
+</section>
+{{ end }}
+
+{{ with $axis }}
+<section class="panel" style="margin-top:var(--s5)">
+  <div class="panel-head">
+    <h2 class="panel-title">国内商品指数，两条口径</h2>
+    <span class="panel-note">只看方向，不比点位，截至 {{ .as_of }}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table" style="min-width:0">
+      <thead><tr><th>指数</th><th>口径</th><th class="num">起始</th><th class="num">最新</th><th class="num">6 个月</th><th>方向</th></tr></thead>
+      <tbody>
+        {{ with .spot }}
+        <tr>
+          <td>{{ .name }}</td><td>现货价格，{{ .source }}</td><td class="num">{{ .since }}</td>
+          <td class="num">{{ .level }}</td><td class="num">{{ if eq .direction "up" }}+{{ end }}{{ .mom6 }}%</td>
+          <td><span class="tag {{ if eq .direction "up" }}tag--up{{ else }}tag--down{{ end }}">{{ if eq .direction "up" }}上行{{ else }}下行{{ end }}</span></td>
+        </tr>
+        {{ end }}
+        {{ with .ccidx }}
+        <tr>
+          <td>{{ .name }}</td><td>期货，{{ .source }}</td><td class="num">{{ .since }}</td>
+          <td class="num">{{ .level }}</td><td class="num">{{ if eq .direction "up" }}+{{ end }}{{ .mom6 }}%</td>
+          <td><span class="tag {{ if eq .direction "up" }}tag--up{{ else }}tag--down{{ end }}">{{ if eq .direction "up" }}上行{{ else }}下行{{ end }}</span></td>
+        </tr>
+        {{ end }}
+      </tbody>
+      <caption>{{ .note }}</caption>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">商品价格指数，月度</h2>
+    <span class="panel-note">2012 年至今，细线为 12 月均线</span>
+  </div>
+  <div id="cmd-axis" data-chart-url="/charts/macro/commodity-index.json" class="chart" style="height:320px"></div>
+  {{ with .divergence_note }}<p class="panel-foot">{{ . }}</p>{{ end }}
+</section>
+{{ end }}
+
+<div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">黄金</h2><span class="panel-note">COMEX，近一年</span></div>
+    <div id="cmd-gold" data-chart-url="/charts/commodity/gold.json" class="chart" style="height:280px"></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">原油</h2><span class="panel-note">WTI，近一年</span></div>
+    <div id="cmd-oil" data-chart-url="/charts/commodity/oil.json" class="chart" style="height:280px"></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">铜</h2><span class="panel-note">COMEX，近一年，美分/磅</span></div>
+    <div id="cmd-metal" data-chart-url="/charts/commodity/copper.json" class="chart" style="height:280px"></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">白银</h2><span class="panel-note">COMEX，近一年</span></div>
+    <div id="cmd-index" data-chart-url="/charts/commodity/silver.json" class="chart" style="height:280px"></div>
+  </section>
+</div>
+
+{{ end }}

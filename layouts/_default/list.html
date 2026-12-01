@@ -1,0 +1,59 @@
+{{ define "main" }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ .Site.Home.RelPermalink }}">首页</a>
+  {{ range .Ancestors.Reverse }}
+    {{ if not .IsHome }}<span> / </span><a class="link-muted" href="{{ .RelPermalink }}">{{ .Title | default (humanize .Name) }}</a>{{ end }}
+  {{ end }}
+</div>
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}</h1>
+  <p class="page-lede">{{ .Params.description | default .Site.Params.description }}</p>
+</header>
+
+{{ $childSections := .Sections }}
+
+{{/* 子栏目：按目录行列出，不做卡片墙 */}}
+{{ if $childSections }}
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">子栏目</h2>
+      <span class="section-aside">{{ len $childSections }} 个</span>
+    </div>
+    <div class="ledger">
+      {{ range $childSections }}
+      <a class="ledger-row" href="{{ .RelPermalink }}">
+        <div class="ledger-cat">{{ .Title }}<small>{{ .Params.nameEN }}</small></div>
+        <div class="ledger-what">{{ .Params.description | default "—" }}</div>
+        <div class="ledger-meta"><span>{{ len .RegularPages }} 篇</span></div>
+      </a>
+      {{ end }}
+    </div>
+  </section>
+{{ end }}
+
+{{/* 聚合当前页 + 所有子孙栏目的文章，按时间倒序 */}}
+{{ $allPages := .RegularPages }}
+{{ range .Sections }}
+  {{ $allPages = $allPages | append .RegularPagesRecursive }}
+{{ end }}
+{{ $allPages = sort $allPages "Date" "desc" }}
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">{{ if $childSections }}全部文章{{ else }}文章{{ end }}</h2>
+    <span class="section-aside">{{ len $allPages }} 篇，按日期倒序</span>
+  </div>
+  {{ if $allPages }}
+  <div class="entries">
+    {{ range $allPages }}
+      {{ partial "timeline-item.html" . }}
+    {{ end }}
+  </div>
+  {{ else }}
+  <div class="chart-empty">该栏目暂无内容。</div>
+  {{ end }}
+</section>
+
+{{ end }}

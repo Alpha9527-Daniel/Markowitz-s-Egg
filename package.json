@@ -1,0 +1,25 @@
+{
+  "name": "markowitz-egg-blog",
+  "version": "1.0.0",
+  "description": "马科维兹的鸡蛋 · Markowitz's Egg — 资产配置投研博客",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./assets/css/main.css -o ./assets/css/main.built.css --minify",
+    "watch:css": "tailwindcss -i ./assets/css/main.css -o ./assets/css/main.built.css --watch",
+    "cms": "npx decap-server",
+    "thought": "python scripts/new_thought.py"
+  },
+  "devDependencies": {
+    "@tailwindcss/typography": "^0.5.10",
+    "autoprefixer": "^10.4.16",
+    "postcss": "^8.4.32",
+    "puppeteer-core": "^25.19.0",
+    "tailwindcss": "^3.4.0"
+  },
+  "browserslist": [
+    "chrome >= 111",
+    "edge >= 111",
+    "firefox >= 113",
+    "safari >= 16.4"
+  ]
+}

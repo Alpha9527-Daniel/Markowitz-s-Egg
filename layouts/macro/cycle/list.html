@@ -1,0 +1,383 @@
+{{ define "main" }}
+
+{{ $cycle := index site.Data "cycle-matrix" }}
+{{ $models := index site.Data "cycle-models" }}
+{{ $ind := index site.Data "industrial" }}
+{{ $axis := index site.Data "commodity-axis" }}
+{{ $mi := index site.Data "macro-indicators" }}
+{{ $mc := index site.Data "money-credit" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ $base }}">首页</a>
+  <span> / </span><a class="link-muted" href="{{ $base }}macro/">宏观</a>
+</div>
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{/* ===== 四个模型的结论 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">四个模型，各回答一个问题</h2>
+    <span class="section-aside">{{ with $cycle }}{{ .date }}{{ end }}</span>
+  </div>
+  {{ partial "model-cards.html" . }}
+  <p class="section-note">
+    结论不一致是常态，不是故障。普林格把周期切成六段、看的是顶底次序；美林用增长与通胀的<em>水平</em>定象限；
+    工业与库存用需求和存货的<em>方向</em>；货币-信用看的是 M2 与信用脉冲<em>在历史上的位置</em>。
+    四个口径叠在一起，能分辨「趋势没变但水平已经极端」和「水平还没动但方向已经拐」这两种完全不同的处境。
+  </p>
+</section>
+
+{{/* ===== 普林格六阶段速查 ===== */}}
+{{ with $cycle }}
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">普林格六阶段，资产配置速查</h2>
+    <span class="panel-note">当前落在阶段 {{ .current_stage }}，该行加底纹</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>阶段</th><th>先行</th><th>同步</th><th>滞后</th><th>最优资产</th><th>逻辑</th></tr>
+      </thead>
+      <tbody>
+        {{ partial "stage-matrix.html" . }}
+      </tbody>
+      <caption>
+        口径：先行用 M1 三月均线方向（缺 M1 时退化为 PMI 三月均线），同步看 PMI 相对荣枯线 50，滞后用 PPI 三月均线方向；
+        新阶段需连续 2 个月出现才生效，落在六种组合之外的月份沿用上一阶段。Pring 原始口径以「债券—股票—商品」顶底次序划分，
+        与本法在阶段 4–6 上有差异（原始口径下阶段 5 商品仍占优）。本站采用前者，与上表矩阵一致。
+      </caption>
+    </table>
+  </div>
+</section>
+{{ end }}
+
+{{/* ===== 宏观因子：增长 × 通胀 ===== */}}
+{{ with $mi }}
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">宏观因子 · 增长 × 通胀</h2>
+    <span class="panel-note">分位窗口近 {{ .window }} 个月 · 月度指标至 {{ substr .as_of_monthly 0 7 }} · 估值至 {{ .as_of_daily }}</span>
+  </div>
+
+  <div class="quad-head">
+    <div>
+      <span class="quad-name">{{ .composite.quadrant }}</span>
+      <span class="quad-note">{{ .composite.quadrant_note }}</span>
+    </div>
+    <div class="quad-scores">
+      <span>增长分 <b>{{ .composite.growth }}</b></span>
+      <span>通胀分 <b>{{ .composite.inflation }}</b></span>
+    </div>
+  </div>
+
+  <div class="w-full chart" data-chart-url="/charts/macro/quadrant.json" style="height:330px"></div>
+
+  <div class="ind-grid">
+    {{ range .indicators }}
+    <div class="ind" title="{{ .note }}｜来源：{{ .source }}">
+      <div class="ind-label">{{ .label }}</div>
+      <div class="ind-value">{{ .value }}<span class="ind-unit">{{ .unit }}</span></div>
+      <div class="ind-bar"><span style="width:{{ .percentile }}%"></span></div>
+      <div class="ind-meta">分位 {{ .percentile }} · {{ .as_of }}</div>
+      {{ with .caveat }}<div class="ind-caveat">{{ . }}</div>{{ end }}
+    </div>
+    {{ end }}
+  </div>
+
+  <p class="panel-note" style="margin-top:var(--s4); line-height:1.8">
+    增长分 = 40% 信用脉冲 + 30% M1−M2 + 30% PMI 动能；通胀分 = 50% CPI + 50% PPI，均为近五年滚动分位。
+    PPI−CPI 只作风格信号，不进通胀分——否则 PPI 会被算两遍。
+    象限给出的是「哪类资产占优」，不是买卖信号：{{ .composite.quadrant_asset }}。
+  </p>
+</section>
+{{ end }}
+
+{{/* ===== 货币-信用 ===== */}}
+{{ with $mc }}
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">货币-信用 · 水给了多少，有没有流到实体</h2>
+    <span class="panel-note">月度 · 截至 {{ .as_of }}</span>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat">
+      <div class="stat-label">象限</div>
+      <div class="stat-value" style="font-size:20px">{{ .quadrant.name }}</div>
+      <div class="stat-note">占优 {{ .quadrant.asset }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">{{ .money.label }}</div>
+      <div class="stat-value">{{ printf "%.2f%%" .money.value }}</div>
+      <div class="stat-note">
+        中位 {{ printf "%.2f%%" .money.median }} · 分位 {{ .money.percentile }}
+        <span class="{{ .money.direction }}">{{ if eq .money.direction "up" }}↑{{ else }}↓{{ end }}{{ printf "%.2f" .money.delta3 }}</span>
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">{{ .credit.label }}</div>
+      <div class="stat-value">{{ printf "%.2f%%" .credit.value }}</div>
+      <div class="stat-note">
+        中位 {{ printf "%.2f%%" .credit.median }} · 分位 {{ .credit.percentile }}
+        <span class="{{ .credit.direction }}">{{ if eq .credit.direction "up" }}↑{{ else }}↓{{ end }}{{ printf "%.2f" .credit.delta3 }}</span>
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">位置</div>
+      <div class="stat-value" style="font-size:20px">{{ .quadrant.position }}</div>
+      <div class="stat-note">方向看 3 个月变动</div>
+    </div>
+  </div>
+
+  <div class="chart" data-chart-url="/charts/macro/money-credit.json" style="height:400px;margin-top:var(--s4)"></div>
+
+  <p class="panel-note" style="margin-top:var(--s4); line-height:1.8">{{ .note }}</p>
+  <p class="panel-note" style="line-height:1.8">{{ .quadrant.note }}</p>
+  {{ with .quadrant.shift }}<p class="panel-note" style="line-height:1.8;color:var(--warn)">{{ . }}</p>{{ end }}
+  <ul class="panel-foot" style="padding-left:1.1em">
+    {{ range .limitations }}<li>{{ . }}</li>{{ end }}
+  </ul>
+</section>
+{{ end }}
+
+{{/* ===== 工业与库存 ===== */}}
+{{ with $ind }}
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">工业与库存，增长和库存的两条轴</h2>
+    <span class="panel-note">国家统计局，月度 · 增加值至 {{ .value_added.as_of }}，库存至 {{ .inventory.as_of }}</span>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat">
+      <div class="stat-label">工业增加值，当月同比</div>
+      <div class="stat-value">{{ .value_added.yoy }}%</div>
+      <div class="stat-note">{{ .value_added.as_of }}，累计 {{ .value_added.cumulative }}%</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">营业收入，单月同比</div>
+      <div class="stat-value">{{ .inventory.revenue_month_yoy }}%</div>
+      <div class="stat-note">{{ with .kitchin }}需求轴取 3 月均 {{ printf "%.1f" .demand.value }}% · {{ end }}累计 {{ .inventory.revenue_yoy }}%</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">产成品存货，同比</div>
+      <div class="stat-value">{{ .inventory.yoy }}%</div>
+      <div class="stat-note">{{ .inventory.as_of }}，库存轴</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">产成品存货，余额</div>
+      <div class="stat-value">{{ lang.FormatNumber 0 .inventory.finished_goods }}<span style="font-size:13px;color:var(--muted)"> 亿元</span></div>
+      <div class="stat-note">{{ .inventory.as_of }}</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s4);margin-top:var(--s4)">
+    {{ with .kitchin }}
+    <div class="sheet">
+      <div class="readout-head"><span>库存（基钦）周期</span><span>{{ .tag }}</span></div>
+      <div class="readout-phase" style="font-size:var(--text-xl)">{{ .phase }}</div>
+      <p class="readout-lede">{{ .note }}</p>
+      <dl class="readout-rows">
+        <div class="readout-row"><dt>需求（营收单月同比 3 月均）</dt><dd>{{ printf "%.1f" .demand.value }}% <span class="{{ if eq .demand.direction "up" }}up{{ else }}down{{ end }}">{{ if eq .demand.direction "up" }}↑{{ else }}↓{{ end }}{{ .delta }}</span></dd></div>
+        <div class="readout-row"><dt>库存（产成品存货同比）</dt><dd>{{ printf "%.1f" .stock.value }}% <span class="{{ if eq .stock.direction "up" }}up{{ else }}down{{ end }}">{{ if eq .stock.direction "up" }}↑{{ else }}↓{{ end }}{{ .delta }}</span></dd></div>
+        {{ with .position }}
+        <div class="readout-row"><dt>水平位置</dt><dd>{{ .zone }} · {{ .zone_tag }}</dd></div>
+        <div class="readout-row"><dt>相对中位</dt><dd>需求{{ if eq .demand.side "high" }}高于{{ else }}低于{{ end }} {{ .demand.median }}% · 库存{{ if eq .stock.side "high" }}高于{{ else }}低于{{ end }} {{ .stock.median }}%</dd></div>
+        {{ end }}
+      </dl>
+      {{ with .position }}<p class="sheet-foot">{{ .zone_note }}</p>{{ end }}
+      {{ with .shift }}<p class="sheet-foot" style="color:var(--warn)">{{ . }}</p>{{ end }}
+    </div>
+    {{ end }}
+
+    {{ with .clock }}
+    <div class="sheet">
+      <div class="readout-head"><span>美林投资时钟</span><span>占优，{{ .asset }}</span></div>
+      <div class="readout-phase" style="font-size:var(--text-xl)">{{ .phase }}</div>
+      <p class="readout-lede">{{ .note }}</p>
+      <dl class="readout-rows">
+        <div class="readout-row"><dt>增长（工业增加值）</dt><dd>{{ .growth.value }}% <span class="{{ if eq .growth.direction "up" }}up{{ else }}down{{ end }}">{{ if eq .growth.direction "up" }}↑{{ else }}↓{{ end }}{{ .growth.delta }}</dd></div>
+        <div class="readout-row"><dt>通胀（CPI 同比）</dt><dd>{{ .inflation.value }}% <span class="{{ if eq .inflation.direction "up" }}up{{ else }}down{{ end }}">{{ if eq .inflation.direction "up" }}↑{{ else }}↓{{ end }}{{ .inflation.delta }}</dd></div>
+        {{ with .ppi }}<div class="readout-row"><dt>PPI 同比</dt><dd>{{ .value }}%</dd></div>{{ end }}
+      </dl>
+      {{ with .caveat }}<p class="sheet-foot" style="color:var(--warn)">{{ . }}</p>{{ end }}
+    </div>
+    {{ end }}
+  </div>
+
+  <p class="panel-foot">{{ .note }}</p>
+</section>
+{{ end }}
+
+{{/* ===== 商品轴 ===== */}}
+{{ with $axis }}
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">商品轴，普林格的第三条腿</h2>
+    <span class="panel-note">只看方向，不比点位，数据截至 {{ .as_of }}</span>
+  </div>
+
+  <div class="stat-grid">
+    {{ with .spot }}
+    <div class="stat">
+      <div class="stat-label">{{ .name }}</div>
+      <div class="stat-value">{{ .level }}</div>
+      <div class="stat-note">6 个月
+        {{ with .mom6 }}<span class="{{ if ge . 0 }}up{{ else }}down{{ end }}">{{ printf "%+.1f" . }}%</span>{{ end }}
+        {{ with .mom3 }}· 3 个月 <span class="{{ if ge . 0 }}up{{ else }}down{{ end }}">{{ printf "%+.1f" . }}%</span>{{ end }}
+      </div>
+    </div>
+    {{ end }}
+    {{ with .ccidx }}
+    <div class="stat">
+      <div class="stat-label">{{ .name }}</div>
+      <div class="stat-value">{{ .level }}</div>
+      <div class="stat-note">6 个月
+        {{ with .mom6 }}<span class="{{ if ge . 0 }}up{{ else }}down{{ end }}">{{ printf "%+.1f" . }}%</span>{{ end }}
+        {{ with .mom3 }}· 3 个月 <span class="{{ if ge . 0 }}up{{ else }}down{{ end }}">{{ printf "%+.1f" . }}%</span>{{ end }}</div>
+    </div>
+    {{ end }}
+    {{ with .ppi }}
+    <div class="stat">
+      <div class="stat-label">PPI 同比</div>
+      <div class="stat-value">{{ .yoy }}%</div>
+      <div class="stat-note">生产端价格，用于对照</div>
+    </div>
+    {{ end }}
+    <div class="stat">
+      <div class="stat-label">商品轴方向</div>
+      {{ with .spot }}
+      <div class="stat-value {{ if eq .direction "up" }}up{{ else }}down{{ end }}">{{ if eq .direction "up" }}上行{{ else }}下行{{ end }}</div>
+      {{ end }}
+      <div class="stat-note">{{ if .divergence }}与 PPI 背离{{ else }}与 PPI 同向{{ end }}</div>
+    </div>
+  </div>
+
+  <div style="margin-top:var(--s4)">
+    <div id="axis-commodity" data-chart-url="/charts/macro/commodity-index.json" class="chart" style="height:320px"></div>
+  </div>
+
+  <p class="panel-foot">
+    {{ .note }}
+    {{ with .divergence_note }}<strong style="color:var(--warn)">{{ . }}</strong>{{ end }}
+  </p>
+</section>
+{{ end }}
+
+{{/* ===== 三张工业与库存图 ===== */}}
+{{ with $ind }}
+<div class="grid grid-cols-1 xl:grid-cols-2" style="gap:var(--s5)">
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">工业增加值同比</h2>
+      <span class="panel-note">当月 vs 累计，近十年</span>
+    </div>
+    <div id="ind-va" data-chart-url="/charts/macro/industrial-value-added.json" class="chart" style="height:290px"></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">库存周期：营收 vs 存货</h2>
+      <span class="panel-note">营收单月同比 vs 存货同比，近七年</span>
+    </div>
+    <div id="ind-inv" data-chart-url="/charts/macro/inventory-cycle.json" class="chart" style="height:290px"></div>
+  </section>
+  <section class="panel" style="grid-column:1/-1">
+    <div class="panel-head">
+      <h2 class="panel-title">库存周期四象限</h2>
+      <span class="panel-note">营收同比 × 产成品存货同比，中位数分割</span>
+    </div>
+    <div id="ind-quad" data-chart-url="/charts/macro/inventory-quadrant.json" class="chart" style="height:380px"></div>
+    <p class="panel-foot">
+      横轴是营业收入单月同比的 3 个月均值，纵轴是产成品存货同比——两轴都是水平值，不是变动值。
+      十字虚线是各自 2019 年以来的中位数（单月营收口径从 2019 年才有）：存货同比长期为正，
+      拿 0 分割等于永远站在「高库存」一侧。淡点是全历史，金线只连最近 36 个月，用来看方向；红点是当月。
+    </p>
+  </section>
+</div>
+{{ end }}
+
+{{/* ===== 数据就绪度 ===== */}}
+{{ with $models }}
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">数据就绪度</h2>
+    <span class="panel-note">截至 {{ .as_of }}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>指标</th><th>来源</th><th>状态</th><th>说明</th></tr></thead>
+      <tbody>
+        {{ range .data_status }}
+        <tr>
+          <td style="white-space:nowrap">{{ .item }}</td>
+          <td>{{ .source }}</td>
+          <td style="white-space:nowrap">
+            {{ if eq .state "ok" }}<span class="tag tag--ok">已接入</span>
+            {{ else }}<span class="tag tag--gap">缺失</span>{{ end }}
+          </td>
+          <td>{{ .note }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  {{ with .reading }}
+  <ul class="panel-foot" style="padding-left:1.1em">
+    {{ range . }}<li>{{ . }}</li>{{ end }}
+  </ul>
+  {{ end }}
+</section>
+{{ end }}
+
+{{/* ===== 近 24 个月阶段轨迹 ===== */}}
+{{ with $cycle }}
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">近 24 个月周期阶段轨迹</h2>
+    <span class="panel-note">普林格六阶段</span>
+  </div>
+  <div class="table-wrap" style="padding:var(--s3)">
+    <div style="display:flex;flex-wrap:wrap;gap:2px">
+      {{ range .recent_stages }}
+      <div style="flex:1 1 0;min-width:38px;text-align:center">
+        <div class="stat-note num" style="font-size:10px">{{ .date }}</div>
+        <div style="margin-top:2px;padding:4px 2px;font-size:11px;font-family:var(--font-display);text-align:center;
+          {{ if eq .阶段号 1 }}background:var(--paper-3);color:var(--ink){{ end }}
+          {{ if eq .阶段号 2 }}background:color-mix(in oklab, var(--down) 25%, var(--sheet));color:var(--ink){{ end }}
+          {{ if eq .阶段号 3 }}background:color-mix(in oklab, var(--down) 45%, var(--sheet));color:var(--sheet){{ end }}
+          {{ if eq .阶段号 4 }}background:color-mix(in oklab, var(--up) 45%, var(--sheet));color:var(--sheet){{ end }}
+          {{ if eq .阶段号 5 }}background:color-mix(in oklab, var(--up) 28%, var(--sheet));color:var(--ink){{ end }}
+          {{ if eq .阶段号 6 }}background:var(--rule);color:var(--ink){{ end }}">
+          {{ .阶段名 }}
+        </div>
+      </div>
+      {{ end }}
+    </div>
+  </div>
+  <p class="panel-foot">色带只表示阶段编号，不表示强弱：阶段 1–3 用绿阶（复苏侧），4–5 用红阶（过热与滞胀），6 用灰。</p>
+</section>
+{{ end }}
+
+{{/* ===== 本栏目文章 ===== */}}
+{{ $pages := .RegularPages.ByDate.Reverse }}
+{{ if $pages }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">文章</h2>
+    <span class="section-aside">{{ len $pages }} 篇</span>
+  </div>
+  <div class="entries">
+    {{ range $pages }}{{ partial "timeline-item.html" . }}{{ end }}
+  </div>
+</section>
+{{ end }}
+
+{{ end }}

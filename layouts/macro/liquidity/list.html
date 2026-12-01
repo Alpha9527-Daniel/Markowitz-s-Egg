@@ -1,0 +1,100 @@
+{{ define "main" }}
+
+{{ $lq := index site.Data "liquidity" }}
+{{ $mc := index site.Data "money-credit" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ $base }}">首页</a>
+  <span> / </span><a class="link-muted" href="{{ $base }}macro/">宏观</a>
+</div>
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{/* ===== 资金面与信用（日频） ===== */}}
+{{ with $lq }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">资金面与信用</h2>
+    <span class="section-aside">日频 · 截至 {{ .as_of }} · 月度指标还没出时，先看这里</span>
+  </div>
+
+  {{ with .regime }}
+  <div class="lq-regime lq-regime--{{ .tone }}">
+    <span class="lq-regime-name">{{ .name }}</span>
+    <span class="lq-regime-asset">{{ .asset }}</span>
+  </div>
+  {{ end }}
+
+  <div class="lq-grid">
+    {{ range .indicators }}
+    <div class="lq-card">
+      <div class="lq-head">
+        <span class="lq-label">{{ .label }}</span>
+        <span class="lq-tag lq-tag--{{ .tone }}">{{ .tag }}</span>
+      </div>
+      <div class="lq-value">{{ .value }}<span class="lq-unit">{{ .unit }}</span></div>
+      <div class="w-full chart" data-chart-url="/charts/macro/{{ if eq .id "fdr007" }}dr007{{ else }}credit-spread{{ end }}.json" style="height:168px"></div>
+      <div class="lq-meta">
+        {{ if eq .id "fdr007" }}
+          <span>20 日偏离 <b>{{ if gt .dev_20d_bp 0.0 }}+{{ end }}{{ .dev_20d_bp }}bp</b></span>
+          <span>5 日 <b>{{ if gt .chg_5d_bp 0.0 }}+{{ end }}{{ .chg_5d_bp }}bp</b></span>
+          <span>分位 {{ .percentile }}（近 1 年）</span>
+        {{ else }}
+          <span>20 日 <b>{{ if gt .chg_20d_bp 0.0 }}+{{ end }}{{ .chg_20d_bp }}bp</b></span>
+          {{ with .premium_bp }}<span>AA−AAA <b>{{ . }}bp</b></span>{{ end }}
+          <span>中位 {{ .median_bp }}bp</span>
+          <span>分位 {{ .percentile }}（近 3 月）</span>
+        {{ end }}
+      </div>
+      <div class="lq-judge">{{ .judge }}</div>
+    </div>
+    {{ end }}
+  </div>
+
+  <p class="panel-note" style="margin-top:var(--s4); line-height:1.8">
+    FDR007 是 DR007 的定盘替代口径（同一批存款类机构，日间差 0–5bp），用于判断资金面边际；
+    信用利差取 AA 中票 5Y − 国债 5Y，AA 档对信用风险的重定价更敏感，AAA 档的变动更多来自流动性溢价。
+    两层的交叉含义：资金紧而利差未走阔，通常属短端流动性扰动，不必下调仓位；资金松而利差走阔，则指向信用传导受阻、资金未流入实体。
+  </p>
+  {{ with .limitations }}
+  <ul class="panel-foot" style="padding-left:1.1em">
+    {{ range . }}<li>{{ . }}</li>{{ end }}
+  </ul>
+  {{ end }}
+</section>
+{{ end }}
+
+{{/* ===== 货币供应 ===== */}}
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">M2 同比增长</h2>
+    <span class="panel-note">货币供应量，月度{{ with $mc }} · 截至 {{ .as_of }}{{ end }}</span>
+  </div>
+  <div id="liq-m2" data-chart-url="/charts/macro/m2.json" class="chart" style="height:320px"></div>
+  {{ with $mc }}
+  <p class="panel-foot">
+    M2 同比 3 月均 {{ printf "%.2f%%" .money.value }}，中位 {{ printf "%.2f%%" .money.median }}，分位 {{ .money.percentile }}；
+    货币-信用周期当前落在「{{ .quadrant.name }}」。M2 只看央行给了多少水，水有没有流到实体要配合信用脉冲一起看——见周期矩阵页。
+  </p>
+  {{ end }}
+</section>
+
+{{/* ===== 价格层 ===== */}}
+<div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">CPI 同比</h2><span class="panel-note">通胀</span></div>
+    <div id="liq-cpi" data-chart-url="/charts/macro/cpi-yoy.json" class="chart" style="height:280px"></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">PPI 同比</h2><span class="panel-note">生产端通胀</span></div>
+    <div id="liq-ppi" data-chart-url="/charts/macro/ppi-yoy.json" class="chart" style="height:280px"></div>
+  </section>
+</div>
+
+{{ end }}

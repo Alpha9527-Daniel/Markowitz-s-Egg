@@ -1,0 +1,124 @@
+{
+  "window": {
+    "start": "2021-09-13",
+    "end": "2026-11-27",
+    "years": 5,
+    "observations": 1260,
+    "cost_bps": 5.0,
+    "lookback_days": 60
+  },
+  "best": {
+    "sharpe": "bond10y"
+  },
+  "rows": [
+    {
+      "key": "sh000001",
+      "name": "上证综指",
+      "tag": "100% 权益",
+      "annual_return": -0.5,
+      "volatility": 15.8,
+      "sharpe": 0.05,
+      "max_drawdown": -27.3
+    },
+    {
+      "key": "bond10y",
+      "name": "国债 10Y",
+      "tag": "100% 债券",
+      "annual_return": 4.4,
+      "volatility": 2.2,
+      "sharpe": 1.99,
+      "max_drawdown": -2.3
+    },
+    {
+      "key": "gold",
+      "name": "黄金",
+      "tag": "100% 商品",
+      "annual_return": 15.2,
+      "volatility": 18.1,
+      "sharpe": 0.87,
+      "max_drawdown": -39.8
+    },
+    {
+      "key": "rp",
+      "name": "风险平价",
+      "tag": "三资产 · 月度再平衡",
+      "annual_return": 5.9,
+      "volatility": 3.9,
+      "sharpe": 1.5,
+      "max_drawdown": -5.9
+    },
+    {
+      "key": "p6040",
+      "name": "60/40",
+      "tag": "股 60 / 债 40",
+      "annual_return": 1.7,
+      "volatility": 9.3,
+      "sharpe": 0.23,
+      "max_drawdown": -13.4
+    },
+    {
+      "key": "bl",
+      "name": "Black-Litterman",
+      "tag": "待模型上线",
+      "annual_return": null,
+      "volatility": null,
+      "sharpe": null,
+      "max_drawdown": null,
+      "pending": true
+    }
+  ],
+  "rp_weights": [
+    {
+      "name": "上证综指",
+      "short": "股",
+      "weight": 17.9
+    },
+    {
+      "name": "国债 10Y",
+      "short": "债",
+      "weight": 70.0
+    },
+    {
+      "name": "黄金",
+      "short": "金",
+      "weight": 12.1
+    }
+  ],
+  "status": "ok",
+  "generated_at": "2026-11-30T22:44:34+08:00",
+  "sources": [
+    {
+      "key": "equity",
+      "name": "上证综指",
+      "symbol": "sh000001",
+      "tag": "100% 权益",
+      "source": "新浪指数日线",
+      "cache": true,
+      "stale": false,
+      "last_date": "2026-11-30",
+      "rows": 1455
+    },
+    {
+      "key": "bond",
+      "name": "十年国债ETF",
+      "symbol": "511260",
+      "tag": "100% 债券",
+      "source": "腾讯 ETF 前复权 K 线（备用源）",
+      "cache": true,
+      "stale": false,
+      "last_date": "2026-11-30",
+      "rows": 1455
+    },
+    {
+      "key": "gold",
+      "name": "黄金ETF",
+      "symbol": "518880",
+      "tag": "100% 商品",
+      "source": "腾讯 ETF 前复权 K 线（备用源）",
+      "cache": true,
+      "stale": false,
+      "last_date": "2026-11-27",
+      "rows": 1454
+    }
+  ]
+}

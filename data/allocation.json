@@ -1,0 +1,130 @@
+{
+  "status": "ok",
+  "generated_at": "2026-11-30T19:58:46+08:00",
+  "start_date": "2021-09-13",
+  "end_date": "2026-11-27",
+  "observations": 1260,
+  "metrics": {
+    "strategy": {
+      "total_return": 26.65,
+      "annual_return": 4.84,
+      "volatility": 4.2,
+      "sharpe": 1.15,
+      "max_drawdown": -6.4
+    },
+    "benchmark": {
+      "total_return": 1.85,
+      "annual_return": 0.37,
+      "volatility": 11.25,
+      "sharpe": 0.09,
+      "max_drawdown": -21.4
+    }
+  },
+  "weights": [
+    {
+      "symbol": "510300",
+      "name": "沪深300ETF",
+      "asset_class": "权益",
+      "color": "#d33a30",
+      "weight": 17.08,
+      "risk_contribution": 46.46
+    },
+    {
+      "symbol": "511010",
+      "name": "5年期国债ETF",
+      "asset_class": "固收",
+      "color": "#b8912f",
+      "weight": 70.0,
+      "risk_contribution": 1.17
+    },
+    {
+      "symbol": "518880",
+      "name": "黄金ETF",
+      "asset_class": "黄金",
+      "color": "#f0d68e",
+      "weight": 12.92,
+      "risk_contribution": 52.36
+    }
+  ],
+  "sources": [
+    {
+      "key": "equity",
+      "symbol": "510300",
+      "name": "沪深300ETF",
+      "asset_class": "权益",
+      "color": "#c2181f",
+      "source": "东方财富 ETF 历史行情（AKShare，前复权）",
+      "cache": true,
+      "stale": false,
+      "last_date": "2026-11-27",
+      "rows": 1696
+    },
+    {
+      "key": "bond",
+      "symbol": "511010",
+      "name": "5年期国债ETF",
+      "asset_class": "固收",
+      "color": "#a8801f",
+      "source": "东方财富 ETF 历史行情（AKShare，前复权）",
+      "cache": true,
+      "stale": false,
+      "last_date": "2026-11-27",
+      "rows": 1696
+    },
+    {
+      "key": "gold",
+      "symbol": "518880",
+      "name": "黄金ETF",
+      "asset_class": "黄金",
+      "color": "#e7c96a",
+      "source": "东方财富 ETF 历史行情（AKShare，前复权）",
+      "cache": true,
+      "stale": false,
+      "last_date": "2026-11-27",
+      "rows": 1696
+    }
+  ],
+  "parameters": {
+    "strategy": "60 日滚动协方差风险平价",
+    "rebalance": "月度再平衡，权重在区间内自然漂移",
+    "lookback_days": 60,
+    "cost_bps": 5.0,
+    "weight_bounds": "单资产 5%–70%，不加杠杆",
+    "sharpe_rf": "0%",
+    "benchmark": "沪深300ETF 60% + 5年期国债ETF 40%，同频率与成本"
+  },
+  "correlation": {
+    "status": "ok",
+    "window": 60,
+    "as_of": "2026-11-27",
+    "observations": 60,
+    "labels": [
+      "沪深300",
+      "5年国债",
+      "黄金"
+    ],
+    "matrix": [
+      [
+        1.0,
+        -0.06,
+        0.49
+      ],
+      [
+        -0.06,
+        1.0,
+        0.13
+      ],
+      [
+        0.49,
+        0.13,
+        1.0
+      ]
+    ],
+    "pairs": {
+      "equity_bond": -0.06,
+      "equity_gold": 0.49,
+      "bond_gold": 0.13
+    },
+    "diversification_ratio": 1.17
+  }
+}

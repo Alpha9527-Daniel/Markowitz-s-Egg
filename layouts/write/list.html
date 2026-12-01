@@ -1,0 +1,109 @@
+{{ define "main" }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ .Site.Home.RelPermalink }}">首页</a>
+  <span> / </span><a class="link-muted" href="{{ .Site.Home.RelPermalink }}thoughts/">随想</a>
+  <span> / </span><span>写作台</span>
+</div>
+
+<header class="page-head" style="padding-block: var(--s5) var(--s3); border-bottom: 0">
+  <h1 class="page-title">写作台</h1>
+  <p class="page-lede">左边挑一篇，或者直接开新的。标题、日期、标签、摘要各归各位，正文用 Markdown；按 <span class="kbd">⌘/Ctrl + S</span> 保存，Hugo 自动热更新。</p>
+</header>
+
+<div class="write-notice" data-offline hidden>
+  <strong>这是本地写作台，线上只读。</strong>
+  保存依赖作者电脑上的 <code>python scripts/write_server.py</code>，GitHub Pages 上跑不了。
+  你在这里写的字只会存进你自己浏览器的草稿，不会进仓库，也不会出现在别人的页面上。
+  想看已发布的随想，去 <a class="link" href="{{ .Site.Home.RelPermalink }}thoughts/">随想列表</a>。
+</div>
+
+<div class="write-app" data-write>
+  <aside class="write-rail">
+    <div class="write-rail-head">
+      <span class="write-rail-title">随想 · <span data-count>0</span> 篇</span>
+      <button type="button" class="btn btn--gold btn--sm" data-new>新建</button>
+    </div>
+    <div class="write-search">
+      <input type="search" placeholder="搜标题或标签" data-search aria-label="搜索随想">
+    </div>
+    <div class="write-list" data-list>
+      <div class="write-empty">正在读取本地随想……</div>
+    </div>
+    <div class="write-rail-foot">
+      <span class="sync-dot" data-sync></span>
+      <span data-sync-text>检查写作服务</span>
+    </div>
+  </aside>
+
+  <section class="write-main" style="position: relative">
+    <div class="write-bar">
+      <button type="button" class="md-btn" data-md="h2" title="小标题（正文一级）">H2</button>
+      <button type="button" class="md-btn" data-md="h3" title="次级标题">H3</button>
+      <span class="write-bar-sep"></span>
+      <button type="button" class="md-btn" data-md="bold" title="加粗">粗体</button>
+      <button type="button" class="md-btn" data-md="italic" title="斜体">斜体</button>
+      <button type="button" class="md-btn" data-md="quote" title="引用">引用</button>
+      <button type="button" class="md-btn" data-md="list" title="列表">列表</button>
+      <button type="button" class="md-btn" data-md="link" title="链接">链接</button>
+      <button type="button" class="md-btn" data-md="hr" title="分隔线">分隔线</button>
+      <span class="write-bar-spacer"></span>
+      <button type="button" class="md-btn" data-outline-toggle title="本文标题结构">大纲</button>
+      <span class="write-bar-sep"></span>
+      <button type="button" class="md-btn" data-mode="write" data-on="true">写作</button>
+      <button type="button" class="md-btn" data-mode="preview">预览</button>
+    </div>
+
+    <div class="write-outline" data-outline hidden></div>
+
+    <div class="write-sheet">
+      <input class="write-title" data-title placeholder="标题：这篇随想想说清哪件事" aria-label="标题">
+
+      <div class="write-meta-grid">
+        <div class="field">
+          <label for="w-date">日期</label>
+          <input id="w-date" type="date" data-date>
+        </div>
+        <div class="field">
+          <label for="w-slug">文件名（英文，决定链接）</label>
+          <input id="w-slug" type="text" data-slug spellcheck="false" placeholder="note-20261128-1706">
+        </div>
+        <div class="field">
+          <label for="w-tags">标签（逗号分隔）</label>
+          <input id="w-tags" type="text" data-tags placeholder="认知, 复盘">
+        </div>
+        <div class="field">
+          <label for="w-summary">摘要（列表页那行字）</label>
+          <input id="w-summary" type="text" data-summary placeholder="一句话说清在问什么">
+        </div>
+      </div>
+
+      <label class="field--check" style="display:flex;align-items:center;gap:8px;padding:10px 0 0">
+        <input type="checkbox" data-draft>
+        <span>草稿：不参与构建，只有本地看得见</span>
+      </label>
+
+      <textarea class="write-body" data-body spellcheck="false"
+        placeholder="从一句话开始。&#10;&#10;## 起因&#10;&#10;## 想法&#10;&#10;## 结论"></textarea>
+
+      <div class="write-preview prose" data-preview hidden></div>
+    </div>
+
+    <div class="write-foot">
+      <span class="write-status" data-status>未保存</span>
+      <span class="kbd">⌘/Ctrl + S</span>
+      <button type="button" class="md-btn" data-remove hidden>移入回收</button>
+      <button type="button" class="btn btn--sm" data-copy>复制 Markdown</button>
+      <button type="button" class="btn btn--sm" data-download>下载 .md</button>
+      <button type="button" class="btn btn--primary btn--sm" data-save>保存</button>
+    </div>
+  </section>
+</div>
+
+<p class="write-hint">
+  保存走本地服务 <code>python scripts/write_server.py</code>（监听 127.0.0.1:1777，桌面启动按钮会自动拉起它）。
+  这个服务只在你自己的电脑上跑，所以线上访客只能写成本机草稿：可以复制或下载成 .md，再放进 <code>content/thoughts/</code> 提交。
+  标签写两到四个短词就够；文件名只能用英文小写、数字和连字符，它决定文章链接。
+</p>
+
+{{ end }}

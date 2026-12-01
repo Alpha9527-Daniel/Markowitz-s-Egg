@@ -1,0 +1,7 @@
+{{/* 单个数据方块：标签 / 数值 / 口径。内容由 CSS 居中，模板只管字段 */}}
+{{ $tone := .tone | default "" }}
+<div class="tile">
+  <div class="tile-label">{{ .label }}</div>
+  <div class="tile-value{{ if $tone }} {{ $tone }}{{ end }}">{{ .value }}{{ with .unit }}<span class="tile-unit">{{ . }}</span>{{ end }}</div>
+  {{ with .note }}<div class="tile-note">{{ . }}</div>{{ end }}
+</div>

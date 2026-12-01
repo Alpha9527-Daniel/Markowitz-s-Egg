@@ -1,0 +1,1083 @@
+#!/usr/bin/env python3
+"""
+马科维兹的鸡蛋 · 数据更新主入口
+
+串联完整数据管线：
+  1. 采集数据（宏观 / 工业 / 商品 / 固收 / 流动性 / 全球利率 / 政策利率 / 货币-信用 / 进出口 / 人口）
+  2. 生成 ECharts option JSON → static/charts/
+  3. 同步外部数据（行业看板 Industry-Insight）
+  4. 更新首页 Hero 栏市场摘要
+
+**不写 content/**：脚本对 content/ 只读，一篇文章都不生成。文章是手写的，
+自动产出的按日快照没有增量价值，还会把栏目列表冲成一串同标题的日期。
+落到磁盘的只有 data/*.json（站点读数）与 static/charts/*.json（图表 option）。
+
+行业（申万一级）不再由本站生成报告，改由独立看板承担，
+数据用 --industry-insight 从上游 Pages 搬过来。
+
+用法：
+  python scripts/update.py --all                 # 全量更新
+  python scripts/update.py --macro               # 仅宏观
+  python scripts/update.py --industry-insight    # 仅同步行业看板
+  python scripts/update.py --skip-network        # 用本地缓存（离线调试）
+"""
+import argparse
+import json
+import math
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from utils.config import (
+    CHARTS_DIR, SNAPSHOT_DIR,
+    MACRO_CACHE, COMMODITY_CACHE, ALLOCATION_CACHE, INDUSTRIAL_CACHE,
+    CREDIT_CACHE, LIQUIDITY_CACHE, RATES_CACHE, POLICY_CACHE, TRADE_CACHE, POPULATION_CACHE,
+    UNLOCK_CACHE, SAMPLE_CACHE,
+)
+
+TODAY = datetime.now().strftime("%Y-%m-%d")
+
+
+def _notna(v):
+    return v is not None and not (isinstance(v, float) and math.isnan(v))
+
+
+def update_macro(use_cache: bool = True):
+    """宏观：采集核心宏观指标 + 利率走廊 → 图表 JSON + KPI 卡片数据（不写 content/）"""
+    print("\n[宏观] 开始更新...")
+    from fetchers.macro_data import fetch_all
+    from generators.chart_gen import ChartGenerator
+
+    data = fetch_all(cache_dir=str(MACRO_CACHE))
+
+    cg = ChartGenerator(CHARTS_DIR / "macro")
+
+    charts = {}
+    # 核心宏观指标图
+    if "cpi" in data and not data["cpi"].empty:
+        charts["cpi"] = cg.save("cpi-yoy", cg.cpi_line(data["cpi"]))
+        cg.save("cpi-mom", cg.cpi_mom_food(data["cpi"]))
+    if "ppi" in data and not data["ppi"].empty:
+        charts["ppi"] = cg.save("ppi-yoy", cg.ppi_line(data["ppi"]))
+    if "pmi" in data and not data["pmi"].empty:
+        charts["pmi"] = cg.save("pmi", cg.pmi_line(data["pmi"]))
+    if "m2" in data and not data["m2"].empty:
+        m2 = data["m2"]
+        if "日期" in m2.columns:
+            dates = m2["日期"].dt.strftime("%Y-%m").tolist()
+        else:
+            dates = [str(i) for i in range(len(m2))]
+        val_col = None
+        for c in m2.columns:
+            if "M2" in c and "同比" in c:
+                val_col = c
+                break
+        if val_col is None:
+            val_col = [c for c in m2.columns if c not in ("日期", "月份", "date", "统计时间")][-1]
+        charts["m2"] = cg.save("m2", cg.line_chart(
+            dates,
+            [{"name": "M2 同比", "data": [round(float(v), 2) if _notna(v) else None for v in m2[val_col]]}],
+            "M2 同比增长 (%)",
+        ))
+    if "cgpi" in data and not data["cgpi"].empty:
+        charts["cgpi"] = cg.save("cgpi", cg.cgpi_line(data["cgpi"]))
+    if "leverage" in data and not data["leverage"].empty:
+        charts["leverage"] = cg.save("leverage", cg.leverage_line(data["leverage"]))
+
+    # 利率走廊系列图表
+    rate_charts = {}
+    if "lpr" in data and not data["lpr"].empty:
+        rate_charts["lpr"] = cg.save("lpr-step", cg.lpr_step(data["lpr"]))
+    if "shibor" in data and not data["shibor"].empty:
+        rate_charts["shibor"] = cg.save("shibor", cg.shibor_term_structure(data["shibor"]))
+    if "cn_us_yield" in data and not data["cn_us_yield"].empty:
+        rate_charts["cn_us_yield"] = cg.save("cn-us-yield", cg.cn_us_yield(data["cn_us_yield"]))
+        rate_charts["yield_curve"] = cg.save("yield-curve", cg.yield_curve(data["cn_us_yield"]))
+
+    # 汇率图表 + 首页/宏观概览要用的读数（data/fx.json）
+    if "usd_cny" in data and not data["usd_cny"].empty:
+        fx = data["usd_cny"]
+        dates = fx["日期"].dt.strftime("%Y-%m-%d").tolist()
+        if "央行中间价" in fx.columns:
+            rate_charts["usd_cny"] = cg.save("usd-cny", cg.line_chart(
+                dates,
+                [{"name": "美元兑人民币(中间价)", "data": [
+                    round(float(v) / 100, 4) if _notna(v) else None for v in fx["央行中间价"]]}],
+                "美元兑人民币汇率",
+            ))
+            _update_fx_snapshot(fx)
+
+    # 更新首页 KPI 卡片数据（写入 market-snapshot.json）
+    _update_kpi_snapshot(data)
+
+    print(f"[宏观] 完成 → {len(charts)} 张指标图、{len(rate_charts)} 张利率/汇率图，"
+          f"KPI 卡片数据已更新（不生成文章）")
+
+
+def _update_kpi_snapshot(data: dict):
+    """把宏观 KPI 卡片数据写入 market-snapshot.json"""
+    kpi = []
+
+    def _fmt(v, suffix="%"):
+        try:
+            if v is None or (isinstance(v, float) and math.isnan(v)):
+                return "—"
+            return f"{float(v):.2f}{suffix}"
+        except (ValueError, TypeError):
+            return "—"
+
+    def _col(df, col_pattern):
+        for c in df.columns:
+            if col_pattern in c:
+                return df[c]
+        return pd.Series(dtype=float)
+
+    def _pct_label(series, window: int = 60, tag: str = "近5年") -> str:
+        """把「历史低位」这类定性词换成可核验的分位。"""
+        s = pd.to_numeric(series, errors="coerce").dropna()
+        if len(s) < 12:
+            return "—"
+        tail = s.tail(window)
+        pct = float((tail <= tail.iloc[-1]).mean() * 100)
+        return f"{tag} {pct:.0f}% 分位"
+
+    # LPR
+    if "lpr" in data and not data["lpr"].empty:
+        lpr = data["lpr"].dropna(subset=["1年期LPR"])
+        if len(lpr):
+            latest = lpr.iloc[-1]
+            prev = lpr.iloc[-2] if len(lpr) > 1 else latest
+            d1 = float(latest["1年期LPR"]) - float(prev["1年期LPR"]) if _notna(prev.get("1年期LPR")) else 0
+            kpi.append({"label": "LPR 1Y", "value": _fmt(latest["1年期LPR"]),
+                        "daily": f"{'+' if d1>=0 else ''}{d1*100:.0f}bp", "monthly": "见阶梯图",
+                        "percentile": _pct_label(lpr["1年期LPR"], window=len(lpr), tag="历史")})
+        if "5年期以上LPR" in lpr.columns:
+            l5 = lpr.dropna(subset=["5年期以上LPR"])
+            if len(l5):
+                latest5 = l5.iloc[-1]
+                kpi.append({"label": "LPR 5Y", "value": _fmt(latest5["5年期以上LPR"]),
+                            "daily": "0bp", "monthly": "见阶梯图",
+                            "percentile": _pct_label(l5["5年期以上LPR"], window=len(l5), tag="历史")})
+
+    # CPI / PPI / PMI / M2
+    def _last_val(df, col_pattern):
+        for c in df.columns:
+            if col_pattern in c:
+                s = df[c].dropna()
+                if len(s):
+                    return s.iloc[-1]
+        return None
+
+    if "cpi" in data and not data["cpi"].empty:
+        v = _last_val(data["cpi"], "同比")
+        kpi.append({"label": "CPI 同比", "value": _fmt(v), "daily": "—", "monthly": "月度",
+                    "percentile": _pct_label(_col(data["cpi"], "同比"))})
+    if "ppi" in data and not data["ppi"].empty:
+        v = _last_val(data["ppi"], "同比")
+        kpi.append({"label": "PPI 同比", "value": _fmt(v), "daily": "—", "monthly": "月度",
+                    "percentile": _pct_label(_col(data["ppi"], "同比"))})
+    if "pmi" in data and not data["pmi"].empty:
+        v = _last_val(data["pmi"], "制造业")
+        kpi.append({"label": "制造业 PMI", "value": _fmt(v, ""), "daily": "—", "monthly": "月度",
+                    "percentile": _pct_label(_col(data["pmi"], "制造业"))})
+
+    # 读取现有 snapshot，更新 macro.kpi 字段
+    snapshot_path = SNAPSHOT_DIR / "market-snapshot.json"
+    try:
+        if snapshot_path.exists():
+            snap = json.loads(snapshot_path.read_text(encoding="utf-8"))
+        else:
+            snap = {}
+    except Exception:
+        snap = {}
+
+    snap["date"] = TODAY
+    snap.setdefault("summary", f"马科维兹的鸡蛋 · {TODAY} 数据已更新。")
+    snap.setdefault("tags", ["资产配置", "宏观"])
+    snap.setdefault("macro", {})
+    snap["macro"]["kpi"] = kpi
+    # 周期定位不进快照：唯一可信源是 data/cycle-matrix.json。
+    # 之前这里也写一份，结果快照先写、矩阵后算，两份读数永远差一轮（滞胀/衰退各说各话）。
+
+    SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    snapshot_path.write_text(json.dumps(snap, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[KPI卡片] 已更新 {len(kpi)} 个指标")
+
+
+def _update_fx_snapshot(fx: pd.DataFrame):
+    """美元兑人民币中间价的读数：最新值、20/60 日与年内变动、近一年高低。
+
+    中间价原始列是「分」为单位（708.3 表示 7.083），统一换成元。
+    """
+    d = fx.dropna(subset=["央行中间价"]).sort_values("日期")
+    rate = pd.to_numeric(d["央行中间价"], errors="coerce") / 100
+    rate = rate.dropna()
+    if len(rate) < 21:
+        return
+
+    last = float(rate.iloc[-1])
+    last_date = d["日期"].iloc[-1]
+
+    def _chg(n: int):
+        if len(rate) <= n:
+            return None
+        base = float(rate.iloc[-1 - n])
+        return round((last / base - 1) * 100, 2) if base else None
+
+    ytd_base = rate[d["日期"] <= f"{last_date.year - 1}-12-31"]
+    one_year = rate[d["日期"] >= last_date - pd.Timedelta(days=365)]
+
+    payload = {
+        "as_of": last_date.strftime("%Y-%m-%d"),
+        "value": round(last, 4),
+        "chg_20d": _chg(20),
+        "chg_60d": _chg(60),
+        "ytd": round((last / float(ytd_base.iloc[-1]) - 1) * 100, 2) if len(ytd_base) else None,
+        "high_1y": round(float(one_year.max()), 4) if len(one_year) else None,
+        "low_1y": round(float(one_year.min()), 4) if len(one_year) else None,
+        "source": "央行中间价（新浪）",
+        "note": "中间价是政策意图，不是成交价；日内实际波动以在岸即期为参考。",
+    }
+    path = SNAPSHOT_DIR / "fx.json"
+    SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[汇率] 已完成 → {path}（{payload['value']}，截至 {payload['as_of']}）")
+
+
+def update_industrial(use_cache: bool = True):
+    """工业与库存：工业增加值同比、产成品存货与库存周期四象限"""
+    print("\n[工业库存] 开始更新...")
+    from fetchers.industrial_data import fetch_all
+    from generators.chart_gen import ChartGenerator
+    from generators.industrial_cycle import build_payload, write_payload
+
+    data = fetch_all(cache_dir=str(INDUSTRIAL_CACHE), use_cache=use_cache)
+    value_added = data.get("value_added", pd.DataFrame())
+    enterprise = data.get("enterprise", pd.DataFrame())
+
+    if value_added.empty and enterprise.empty:
+        print("[工业库存] 无有效数据，跳过")
+        return
+
+    cg = ChartGenerator(CHARTS_DIR / "macro")
+    if not value_added.empty:
+        path = cg.save("industrial-value-added", cg.industrial_value_added(value_added))
+        print(f"  图表: {path}")
+    if not enterprise.empty:
+        p1 = cg.save("inventory-cycle", cg.inventory_cycle(enterprise))
+        p2 = cg.save("inventory-quadrant", cg.inventory_quadrant(enterprise))
+        # 首页首屏窗口只有 632×292，另出一版紧凑图（标签与内边距收小、去掉纵轴标题）
+        p3 = cg.save("inventory-quadrant-compact",
+                     cg.inventory_quadrant(enterprise, compact=True))
+        print(f"  图表: {p1}, {p2}, {p3}")
+
+    # 美林时钟需要 CPI：优先读宏观缓存，缺失时静默跳过象限判断
+    def _read_cache(name):
+        path = MACRO_CACHE / f"{name}.csv"
+        if not path.exists():
+            return None
+        try:
+            return pd.read_csv(path, parse_dates=["日期"])
+        except Exception:
+            return None
+
+    cpi = _read_cache("cpi")
+    ppi = _read_cache("ppi")
+
+    payload = build_payload(value_added, enterprise, cpi, updated=TODAY, ppi=ppi)
+    path = write_payload(payload, SNAPSHOT_DIR / "industrial.json")
+    kitchin = payload.get("kitchin", {})
+    clock = payload.get("clock", {})
+    print(f"  状态: 库存周期 {kitchin.get('phase', '—')} / 美林时钟 {clock.get('phase', '—')}")
+    print(f"[工业库存] 完成 → {path}")
+
+
+def update_commodity_axis(use_cache: bool = True):
+    """商品轴：给普林格模型补上商品腿（现货长序列 + 期货短序列）"""
+    print("\n[商品轴] 开始更新...")
+    from fetchers.commodity_index import fetch_all
+    from generators.commodity_axis import build_payload, axis_chart, write_json
+
+    data = fetch_all(use_cache=use_cache)
+    ccidx = data.get("ccidx", pd.DataFrame())
+    spot = data.get("spot", pd.DataFrame())
+    if ccidx.empty and spot.empty:
+        print("[商品轴] 无有效数据，跳过")
+        return
+
+    ppi_yoy = None
+    ppi_path = MACRO_CACHE / "ppi.csv"
+    if ppi_path.exists():
+        try:
+            ppi_df = pd.read_csv(ppi_path, parse_dates=["日期"])
+            col = next((c for c in ppi_df.columns if "同比" in c), None)
+            if col:
+                s = ppi_df[["日期", col]].dropna().sort_values("日期")
+                if not s.empty:
+                    ppi_yoy = float(s[col].iloc[-1])
+        except Exception:
+            pass
+
+    payload = build_payload(ccidx, spot, ppi_yoy=ppi_yoy, updated=TODAY)
+    path = write_json(payload, SNAPSHOT_DIR / "commodity-axis.json")
+    chart = axis_chart(spot)
+    if chart:
+        write_json(chart, CHARTS_DIR / "macro" / "commodity-index.json")
+    spot6 = payload.get("spot", {}).get("mom6")
+    print(f"  商品 6M 动量: {spot6}% → 方向 {payload.get('spot', {}).get('direction')}")
+    print(f"[商品轴] 完成 → {path}")
+
+
+
+# 商品页配色：按资产语义固定，不跟着调色板索引漂移
+COMMODITY_COLORS = {
+    "gold": "#d33a30",
+    "oil": "#f0d68e",
+    "copper": "#f06057",
+    "silver": "#a8a090",
+    "ng": "#46bf88",
+}
+
+
+def update_commodity(use_cache: bool = True):
+    """商品：五类外盘期货 → data/commodity.json + static/charts/commodity/"""
+    print("\n[商品] 开始更新...")
+    from fetchers.commodity_data import COMMODITIES, fetch_all
+    from generators.chart_gen import ChartGenerator
+
+    data = fetch_all(cache_dir=str(COMMODITY_CACHE))
+    if not data:
+        print("[商品] 无有效数据，跳过")
+        return
+
+    cg = ChartGenerator(CHARTS_DIR / "commodity")
+    items = []
+    for key in COMMODITIES:  # 按固定顺序输出，首页卡片的位置才稳定
+        df = data.get(key)
+        if df is None or df.empty:
+            continue
+        cfg = COMMODITIES[key]
+        d = df.dropna(subset=["收盘"]).sort_values("日期")
+        if d.empty:
+            continue
+        cg.save(key, cg.commodity_price(
+            d, cfg["name"], cfg["unit"], color=COMMODITY_COLORS.get(key)))
+
+        last = float(d["收盘"].iloc[-1])
+
+        def _chg(n: int):
+            # 月涨跌取 21 个交易日，不用 30 个自然日：商品有周末和假期，
+            # 自然日口径会把「一个月」算成 1.4 个月，读数偏高。
+            if len(d) <= n:
+                return None
+            base = float(d["收盘"].iloc[-1 - n])
+            return round((last / base - 1) * 100, 2) if base else None
+
+        items.append({
+            "key": key,
+            "name": cfg["name"],
+            "unit": cfg["unit"],
+            "as_of": d["日期"].iloc[-1].strftime("%Y-%m-%d"),
+            "value": round(last, 2),
+            "daily": _chg(1),
+            "monthly": _chg(21),
+        })
+
+    payload = {"as_of": max(i["as_of"] for i in items), "items": items}
+    SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    path = SNAPSHOT_DIR / "commodity.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[商品] 完成 → {path}（{len(items)} 项，截至 {payload['as_of']}）")
+
+
+def _yield_chart(dates: list, values: list, name: str, color: str) -> dict:
+    """单序列收益率曲线图：与 charts/bond 下既有图保持同一套视觉"""
+    from generators.chart_gen import (
+        COLOR_AXIS, COLOR_SPLIT, COLOR_TEXT, COLOR_SURFACE, COLOR_INK_2, _base_option,
+    )
+
+    opt = _base_option()
+    opt.update({
+        "tooltip": {"trigger": "axis", "backgroundColor": COLOR_SURFACE,
+                    "borderColor": "#414a55", "borderWidth": 1,
+                    "textStyle": {"color": COLOR_INK_2}},
+        "grid": {"top": 50, "right": 30, "bottom": 40, "left": 60},
+        "legend": {"data": [name], "textStyle": {"color": COLOR_TEXT}, "top": 10},
+        "xAxis": {"type": "category", "data": dates,
+                  "axisLine": {"lineStyle": {"color": COLOR_AXIS}},
+                  "axisLabel": {"color": COLOR_TEXT, "hideOverlap": True}},
+        "yAxis": {"type": "value", "scale": True,
+                  "splitLine": {"lineStyle": {"color": COLOR_SPLIT}},
+                  "axisLine": {"lineStyle": {"color": COLOR_AXIS}},
+                  "axisLabel": {"color": COLOR_TEXT}},
+        "series": [{
+            "name": name, "type": "line", "data": values, "smooth": True,
+            "showSymbol": False, "lineStyle": {"width": 2, "color": color},
+            "itemStyle": {"color": color},
+        }],
+        "dataZoom": [
+            {"type": "inside", "start": 0, "end": 100},
+            {"type": "slider", "start": 0, "end": 100, "bottom": 5, "height": 16,
+             "borderColor": COLOR_AXIS, "textStyle": {"color": COLOR_TEXT}},
+        ],
+    })
+    return opt
+
+
+def update_bond(use_cache: bool = True):
+    """固收：中国 10Y 国债与期限利差 → data/bond.json + static/charts/bond/"""
+    print("\n[固收] 开始更新...")
+    from fetchers.macro_data import FETCHERS
+    from generators.chart_gen import ChartGenerator
+
+    cache_path = MACRO_CACHE / "cn_us_yield.csv"
+    df = None
+    if use_cache and cache_path.exists():
+        try:
+            cached = pd.read_csv(cache_path, parse_dates=["日期"])
+            # 3 个自然日内的缓存够用：中债收益率不是日更刚需，少发一次请求
+            if not cached.empty and (pd.Timestamp.now().normalize() - cached["日期"].max()).days <= 3:
+                df = cached
+                print("  [固收] 命中本地缓存")
+        except Exception:
+            df = None
+    if df is None:
+        try:
+            df = FETCHERS["cn_us_yield"]()
+            MACRO_CACHE.mkdir(parents=True, exist_ok=True)
+            df.to_csv(cache_path, index=False, encoding="utf-8-sig")
+        except Exception as exc:  # noqa: BLE001
+            if not cache_path.exists():
+                raise
+            print(f"  ⚠️ 固收抓取失败，沿用本地缓存：{exc}")
+            df = pd.read_csv(cache_path, parse_dates=["日期"])
+
+    d = df.dropna(subset=["中国国债收益率10年"]).sort_values("日期")
+    if len(d) < 30:
+        print("[固收] 有效样本不足，跳过")
+        return
+
+    cg = ChartGenerator(CHARTS_DIR / "bond")
+    dates = d["日期"].dt.strftime("%Y-%m").tolist()
+    y10 = [round(float(v), 3) for v in d["中国国债收益率10年"]]
+    cg.save("cn-10y", _yield_chart(dates, y10, "中国10Y国债", "#ddba4e"))
+
+    last = d.iloc[-1]
+    spread_col = "中国国债收益率10年-2年"
+    payload = {
+        "as_of": last["日期"].strftime("%Y-%m-%d"),
+        "cn10y": {
+            "value": round(float(last["中国国债收益率10年"]), 2),
+            "daily_bp": round(float(last["中国国债收益率10年"] - d["中国国债收益率10年"].iloc[-2]) * 100, 1),
+            "monthly_bp": round(float(last["中国国债收益率10年"] - d["中国国债收益率10年"].iloc[-22]) * 100, 1),
+            # 分位从 2002 起算：再往前的 10Y 序列是中债早期口径，混进来会把
+            # 现在的低利率算成「历史中段」，看着像还有下行空间。
+            "percentile": round(float(
+                (d.loc[d["日期"] >= "2002-01-01", "中国国债收益率10年"]
+                 < last["中国国债收益率10年"]).mean() * 100), 1),
+            "from": "2002-01",
+        },
+        "cn2y": {"value": round(float(last["中国国债收益率2年"]), 2)},
+    }
+
+    if spread_col in d.columns and pd.notna(last.get(spread_col)):
+        spreads = d[spread_col].dropna()
+        sdates = d.loc[spreads.index, "日期"].dt.strftime("%Y-%m").tolist()
+        cg.save("cn-term-spread", _yield_chart(
+            sdates, [round(float(v), 3) for v in spreads], "期限利差10Y-2Y", "#ddba4e"))
+        payload["spread_10y2y"] = round(float(last[spread_col]), 3)
+
+    path = SNAPSHOT_DIR / "bond.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[固收] 完成 → {path}（10Y {payload['cn10y']['value']}%，截至 {payload['as_of']}）")
+
+
+def _macro_month_series(filename: str, value_col: str) -> pd.Series:
+    """从宏观缓存读一条月度序列，index 用月初日期。
+
+    统计局表的「月份」是「2026年10月份」这种中文串，且部分表的「日期」列是空的
+    （m2/money_supply 就是这样），所以统一从「月份」解析，不依赖「日期」。
+    """
+    path = MACRO_CACHE / filename
+    if not path.exists():
+        return pd.Series(dtype="float64")
+    try:
+        df = pd.read_csv(path)
+    except Exception:
+        return pd.Series(dtype="float64")
+    if value_col not in df.columns or "月份" not in df.columns:
+        return pd.Series(dtype="float64")
+
+    ym = df["月份"].astype(str).str.extract(r"(\d{4})\D+(\d{1,2})")
+    idx = pd.to_datetime(
+        {"year": pd.to_numeric(ym[0], errors="coerce"),
+         "month": pd.to_numeric(ym[1], errors="coerce"),
+         "day": 1}, errors="coerce")
+    out = pd.Series(pd.to_numeric(df[value_col], errors="coerce").values, index=idx)
+    out = out[out.index.notna()].sort_index()
+    return out[~out.index.duplicated(keep="last")]
+
+
+def update_cycle_matrix():
+    """周期矩阵：普林格六阶段 → data/cycle-matrix.json（不联网，读宏观缓存）"""
+    print("\n[周期矩阵] 开始更新...")
+    from generators.cycle_matrix import ASSET_PHASE_SUGGESTION, judge_pringle
+
+    pmi = _macro_month_series("pmi.csv", "制造业-指数")
+    ppi = _macro_month_series("ppi.csv", "当月同比增长")
+    m1 = _macro_month_series("money_supply.csv", "货币(M1)-同比增长")
+    if m1.empty:
+        m1 = _macro_month_series("m2.csv", "货币(M1)-同比增长")
+
+    if pmi.empty or ppi.empty:
+        print("[周期矩阵] 缺少 PMI / PPI 缓存，跳过")
+        return
+
+    df = judge_pringle(pmi, ppi, m1 if not m1.empty else None)
+    if df.empty:
+        print("[周期矩阵] 阶段划分失败，跳过")
+        return
+
+    last = df.iloc[-1]
+    stage = int(last["阶段号"])
+    info = ASSET_PHASE_SUGGESTION.get(stage, ASSET_PHASE_SUGGESTION[6])
+
+    # 近 24 个月足够看清一次切换；给太长会把首页那条色带压成一条缝
+    recent = [
+        {
+            "date": idx.strftime("%Y-%m"),
+            "阶段号": int(row["阶段号"]),
+            "阶段名": row["阶段名"],
+        }
+        for idx, row in df.tail(24).iterrows()
+    ]
+
+    payload = {
+        "date": TODAY,
+        "current_stage": stage,
+        "current_phase": info["name"],
+        "best_asset": info["best"],
+        "logic": info["logic"],
+        "recent_stages": recent,
+    }
+    path = SNAPSHOT_DIR / "cycle-matrix.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[周期矩阵] 完成 → {path}（阶段 {stage} {info['name']}，"
+          f"基于 {df.index[-1].strftime('%Y-%m')} 的 PMI/PPI/M1）")
+
+
+# 配置页资产色：与 chart_gen.PALETTE 的亮色一档对齐（ETF 原始配置里的
+# #c2181f / #a8801f / #e7c96a 是深底版，落在近黑印张上发闷）
+ALLOC_COLORS = {"equity": "#d33a30", "bond": "#b8912f", "gold": "#f0d68e"}
+
+
+def _alloc_line_chart(dates: list, series: list, ymin=None) -> dict:
+    """净值 / 回撤用的双线图"""
+    from generators.chart_gen import (
+        COLOR_ACCENT, COLOR_AXIS, COLOR_SPLIT, COLOR_TEXT, COLOR_INK_2, COLOR_SURFACE,
+        _base_option,
+    )
+
+    opt = _base_option()
+    opt.update({
+        "tooltip": {"trigger": "axis", "backgroundColor": COLOR_SURFACE,
+                    "borderColor": "#414a55", "borderWidth": 1,
+                    "textStyle": {"color": COLOR_INK_2}},
+        "grid": {"top": 50, "right": 30, "bottom": 40, "left": 60},
+        "legend": {"data": [s["name"] for s in series], "textStyle": {"color": COLOR_TEXT}, "top": 10},
+        "xAxis": {"type": "category", "data": dates,
+                  "axisLine": {"lineStyle": {"color": COLOR_AXIS}},
+                  "axisLabel": {"color": COLOR_TEXT, "hideOverlap": True}},
+        "yAxis": {"type": "value", "scale": True,
+                  "splitLine": {"lineStyle": {"color": COLOR_SPLIT}},
+                  "axisLine": {"lineStyle": {"color": COLOR_AXIS}},
+                  "axisLabel": {"color": COLOR_TEXT}},
+        "series": series,
+        "dataZoom": [
+            {"type": "inside", "start": 0, "end": 100, "backgroundColor": "transparent",
+             "borderColor": COLOR_AXIS, "fillerColor": "rgba(221,186,78,0.09)",
+             "handleStyle": {"color": COLOR_ACCENT}},
+            {"type": "slider", "start": 0, "end": 100, "bottom": 5, "height": 16,
+             "borderColor": COLOR_AXIS, "fillerColor": "rgba(221,186,78,0.09)",
+             "handleStyle": {"color": COLOR_ACCENT},
+             "textStyle": {"color": COLOR_TEXT}},
+        ],
+    })
+    if ymin is not None:
+        opt["yAxis"]["min"] = ymin
+    return opt
+
+
+def _alloc_bar_chart(names: list, values: list, colors: list) -> dict:
+    """权重 / 风险贡献的水平条形图"""
+    from generators.chart_gen import (
+        COLOR_AXIS, COLOR_SPLIT, COLOR_INK_2, COLOR_SURFACE, _base_option,
+    )
+
+    opt = _base_option()
+    opt.update({
+        "tooltip": {"trigger": "item", "backgroundColor": COLOR_SURFACE,
+                    "borderColor": "#414a55", "textStyle": {"color": COLOR_INK_2},
+                    "formatter": "{b}：{c}%"},
+        "grid": {"left": 8, "right": 46, "top": 8, "bottom": 8, "containLabel": True},
+        "xAxis": {"type": "value", "max": 100, "axisLine": {"show": False},
+                  "axisTick": {"show": False},
+                  "axisLabel": {"color": COLOR_INK_2, "fontSize": 10, "hideOverlap": True},
+                  "splitLine": {"lineStyle": {"color": COLOR_SPLIT, "width": 1}}},
+        "yAxis": {"type": "category", "data": names,
+                  "axisLine": {"lineStyle": {"color": COLOR_AXIS}},
+                  "axisTick": {"show": False},
+                  "axisLabel": {"color": COLOR_INK_2, "fontSize": 12}},
+        "series": [{
+            "type": "bar", "barWidth": 16,
+            "data": [{"name": n, "value": v, "itemStyle": {"color": c}}
+                     for n, v, c in zip(names, values, colors)],
+            "itemStyle": {"borderRadius": 0},
+            "label": {"show": True, "position": "right", "color": COLOR_INK_2,
+                      "fontSize": 12, "formatter": "{c}%"},
+        }],
+    })
+    return opt
+
+
+def update_allocation(use_cache: bool = True, offline: bool = False):
+    """资产配置：60 日滚动协方差风险平价回测 → data/allocation.json + 4 张图"""
+    print("\n[配置] 开始更新...")
+    from fetchers.allocation_data import fetch_price_panel
+    from generators import correlation
+    from generators.chart_gen import ChartGenerator
+    from generators.portfolio import run_backtest
+
+    prices, sources = fetch_price_panel(
+        str(ALLOCATION_CACHE), years=7, use_cache=use_cache, offline=offline)
+    result = run_backtest(prices, lookback=60, years=5, cost_bps=5.0)
+
+    cg = ChartGenerator(CHARTS_DIR / "allocation")
+
+    # 净值：起始点用 lookback-1 那天（nav 里补的 1.0）
+    nav_s, nav_b = result["strategy"]["nav"], result["benchmark"]["nav"]
+    dates = [d.strftime("%Y-%m-%d") for d in nav_s.index]
+    cg.save("nav", _alloc_line_chart(dates, [
+        {"name": "风险平价", "type": "line", "smooth": True, "showSymbol": False,
+         "data": [round(float(v), 4) for v in nav_s.values],
+         "lineStyle": {"width": 2, "color": "#ddba4e"}, "itemStyle": {"color": "#ddba4e"}},
+        {"name": "60/40 基准", "type": "line", "smooth": True, "showSymbol": False,
+         "data": [round(float(v), 4) for v in nav_b.values],
+         "lineStyle": {"width": 2, "color": "#d33a30"}, "itemStyle": {"color": "#d33a30"}},
+    ]))
+
+    dd = result["drawdown"]
+    cg.save("drawdown", _alloc_line_chart(
+        [d.strftime("%Y-%m-%d") for d in dd.index],
+        [
+            {"name": "风险平价", "type": "line", "smooth": True, "showSymbol": False,
+             "data": [round(float(v) * 100, 2) for v in dd["strategy"]],
+             "lineStyle": {"width": 2, "color": "#ddba4e"}, "itemStyle": {"color": "#ddba4e"}},
+            {"name": "60/40 基准", "type": "line", "smooth": True, "showSymbol": False,
+             "data": [round(float(v) * 100, 2) for v in dd["benchmark"]],
+             "lineStyle": {"width": 2, "color": "#d33a30"}, "itemStyle": {"color": "#d33a30"}},
+        ],
+        ymin=-100,
+    ))
+
+    w = result["current_weights"]
+    r = result["current_risk"]
+    # 条形图按「黄金 / 固收 / 权益」从上到下，和正文里的资产顺序反着，
+    # 是为了让权重最大的固收落在中间，视觉重心稳定
+    order = ["gold", "bond", "equity"]
+    labels = [f"{sources[[x['key'] for x in sources].index(k)]['asset_class']}"
+              for k in order]
+    cg.save("weights", _alloc_bar_chart(
+        labels, [round(float(w.get(k, 0)) * 100, 2) for k in order],
+        [ALLOC_COLORS[k] for k in order]))
+    cg.save("risk-contribution", _alloc_bar_chart(
+        labels, [round(float(r.get(k, 0)) * 100, 2) for k in order],
+        [ALLOC_COLORS[k] for k in order]))
+
+    corr = correlation.build(ALLOCATION_CACHE, CHARTS_DIR / "allocation" / "correlation.json")
+
+    def _pct(v, digits=2):
+        return None if v is None else round(float(v) * 100, digits)
+
+    # 夏普是倍数不是百分比，别跟着 ×100——乘过头会变成 112.57
+    def _num(v, digits=2):
+        return None if v is None else round(float(v), digits)
+
+    def _metrics(m: dict) -> dict:
+        return {
+            "total_return": _pct(m.get("total_return")),
+            "annual_return": _pct(m.get("annual_return")),
+            "volatility": _pct(m.get("volatility")),
+            "sharpe": _num(m.get("sharpe")),
+            "max_drawdown": _pct(m.get("max_drawdown")),
+        }
+
+    payload = {
+        "status": "ok",
+        "generated_at": datetime.now().astimezone().replace(microsecond=0).isoformat(),
+        "start_date": result["start_date"].strftime("%Y-%m-%d"),
+        "end_date": result["end_date"].strftime("%Y-%m-%d"),
+        "observations": int(result["observations"]),
+        "metrics": {
+            key: _metrics(result["metrics"][key])
+            for key in ("strategy", "benchmark")
+        },
+        "weights": [
+            {
+                "symbol": info["symbol"],
+                "name": info["name"],
+                "asset_class": info["asset_class"],
+                "color": ALLOC_COLORS[info["key"]],
+                "weight": round(float(w.get(info["key"], 0)) * 100, 2),
+                "risk_contribution": round(float(r.get(info["key"], 0)) * 100, 2),
+            }
+            for info in sources
+        ],
+        "sources": sources,
+        "parameters": {
+            "strategy": "60 日滚动协方差风险平价",
+            "rebalance": "月度再平衡，权重在区间内自然漂移",
+            "lookback_days": int(result["lookback"]),
+            "cost_bps": float(result["cost_bps"]),
+            "weight_bounds": "单资产 5%–70%，不加杠杆",
+            "sharpe_rf": "0%",
+            "benchmark": "沪深300ETF 60% + 5年期国债ETF 40%，同频率与成本",
+        },
+        "correlation": corr,
+    }
+
+    path = SNAPSHOT_DIR / "allocation.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[配置] 完成 → {path}（{payload['start_date']} ~ {payload['end_date']}，"
+          f"{payload['observations']} 个交易日）")
+
+
+def update_sample_portfolios(use_cache: bool = True, offline: bool = False):
+    """首页样本组合：上证综指 / 国债 10Y / 黄金 / 风险平价 / 60-40 → data/sample-portfolios.json"""
+    print("\n[样本组合] 开始更新...")
+    from fetchers.sample_data import fetch_panel
+    from generators.sample_portfolio import build
+
+    prices, sources = fetch_panel(
+        str(SAMPLE_CACHE), years=6, use_cache=use_cache, offline=offline)
+    payload = build(prices, lookback=60, years=5, cost_bps=5.0)
+    payload["status"] = "ok"
+    payload["generated_at"] = datetime.now().astimezone().replace(microsecond=0).isoformat()
+    payload["sources"] = sources
+
+    path = SNAPSHOT_DIR / "sample-portfolios.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    w = payload["window"]
+    print(f"[样本组合] 完成 → {path}（{w['start']} ~ {w['end']}，{w['observations']} 个交易日）")
+
+
+def update_macro_indicators(use_cache: bool = True, offline: bool = False):
+    """P0 指标层：信用脉冲 / M1-M2 / PMI 动能 / PPI-CPI / ERP，合成四象限。"""
+    from generators.macro_indicators import build
+
+    print("\n[指标层] 信用、货币、PMI、通胀与估值")
+    payload = build(
+        CREDIT_CACHE,
+        SNAPSHOT_DIR / "macro-indicators.json",
+        CHARTS_DIR / "macro" / "quadrant.json",
+        use_cache=use_cache,
+        offline=offline,
+    )
+    c = payload["composite"]
+    print(f"  增长分 {c['growth']} / 通胀分 {c['inflation']} → {c['quadrant']}")
+    for ind in payload["indicators"]:
+        print(f"  {ind['label']:14s} {ind['value']:>8} {ind['unit']:4s} 分位 {ind['percentile']}")
+
+
+
+
+def update_liquidity(use_cache: bool = True, offline: bool = False):
+    """流动性层：FDR007 资金面 + AA 中票信用利差（日频）。"""
+    from generators.liquidity import build as build_liquidity
+
+    print("\n[流动性层] 资金面与信用利差")
+    payload = build_liquidity(
+        LIQUIDITY_CACHE,
+        SNAPSHOT_DIR / "liquidity.json",
+        CHARTS_DIR / "macro",
+        use_cache=use_cache,
+        offline=offline,
+    )
+    for ind in payload["indicators"]:
+        print(f"  {ind['label']:10s} {ind['value']:>8} {ind['unit']:3s} "
+              f"分位 {ind['percentile']:>5}  {ind['tag']}")
+    if payload.get("regime"):
+        print(f"  合读：{payload['regime']['name']} —— {payload['regime']['asset']}")
+
+
+def update_rates(use_cache: bool = True, offline: bool = False):
+    """全球利率层：美债 10Y 实际利率（TIPS）+ 中美名义/实际利差（日频）。"""
+    from generators.real_rates import build as build_rates
+
+    print("\n[全球利率层] 美债实际利率与中美利差")
+    payload = build_rates(
+        RATES_CACHE,
+        SNAPSHOT_DIR / "real-rates.json",
+        CHARTS_DIR / "macro",
+        use_cache=use_cache,
+        offline=offline,
+    )
+    for ind in payload.get("indicators", []):
+        print(f"  {ind['label']:16s} {ind['value']:>8} {ind['unit']:3s} "
+              f"分位 {ind['percentile']:>5}  {ind['tag']}")
+    if payload.get("regime"):
+        print(f"  合读：{payload['regime']['name']} —— {payload['regime']['asset']}")
+
+
+def update_policy(offline: bool = False):
+    """政策利率层：央行公开市场操作（隔夜 / 7 天逆回购）操作利率。"""
+    from fetchers.policy_rate import fetch_omo
+    from generators.policy import build as build_policy
+
+    print("\n[政策利率层] OMO 隔夜与 7 天逆回购")
+    payload = build_policy(fetch_omo(POLICY_CACHE, offline=offline),
+                           SNAPSHOT_DIR / "policy-rates.json")
+    for key in ("omo_1d", "omo_7d"):
+        card = payload.get(key)
+        if not card:
+            print(f"  {key:8s} 无近期操作")
+            continue
+        chg = card.get("chg_bp")
+        chg_txt = f"{chg:+.0f}bp" if chg is not None else "—"
+        amt = f"{card['amount']:.0f} 亿" if card.get("amount") else ""
+        print(f"  {card['label']:8s} {card['value']:.2f}%  {card['date']}  "
+              f"较上次 {chg_txt}  {amt}")
+
+
+def update_money_credit():
+    """货币-信用周期：M2 同比 × 信用脉冲 → data/money-credit.json + 四象限图"""
+    print("\n[货币-信用] 开始更新...")
+    from generators.money_credit import axes, build, chart_option, credit_impulse
+
+    m2 = _macro_month_series("money_supply.csv", "货币和准货币(M2)-同比增长")
+    if m2.empty:
+        m2 = _macro_month_series("m2.csv", "货币和准货币(M2)-同比增长")
+    loans_path = CREDIT_CACHE / "new_loans.csv"
+    if m2.empty or not loans_path.exists():
+        print("[货币-信用] 缺少 M2 或新增贷款缓存，跳过")
+        return
+
+    loans = pd.read_csv(loans_path, parse_dates=["date"]).set_index("date")["value"]
+    payload = build(m2, loans, updated=TODAY)
+    path = SNAPSHOT_DIR / "money-credit.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    ax = axes(m2, credit_impulse(loans))
+    chart_path = CHARTS_DIR / "macro" / "money-credit.json"
+    chart_path.parent.mkdir(parents=True, exist_ok=True)
+    chart_path.write_text(json.dumps(chart_option(ax), ensure_ascii=False, indent=2),
+                          encoding="utf-8")
+    # 首页首屏那个窗口只有 632×340，另出一版紧凑图（标签拆两行、藏中位线文字）
+    compact_path = CHARTS_DIR / "macro" / "money-credit-compact.json"
+    compact_path.write_text(json.dumps(chart_option(ax, compact=True), ensure_ascii=False, indent=2),
+                            encoding="utf-8")
+
+    q = payload["quadrant"]
+    print(f"[货币-信用] 完成 → {path}（{q['name']}，占优 {q['asset']}；"
+          f"M2 {payload['money']['value']}%，信用脉冲 {payload['credit']['value']}%）")
+
+
+def update_unlock(use_cache: bool = True, offline: bool = False):
+    """解禁速览：月度解禁 × 大盘月度收益 + 未来个股解禁表 → data/unlock.json"""
+    print("\n[解禁速览] 限售股解禁")
+    from fetchers.unlock_data import (
+        detail_window, fetch_indexes, fetch_unlock_detail, fetch_unlock_summary,
+    )
+    from generators.unlock import build, chart_option
+
+    summary, _ = fetch_unlock_summary(UNLOCK_CACHE, use_cache=use_cache, offline=offline)
+    if summary is None or summary.empty:
+        print("[解禁速览] 汇总数据为空，跳过")
+        return
+
+    start, end = detail_window()
+    detail, _ = fetch_unlock_detail(UNLOCK_CACHE, start, end,
+                                    use_cache=use_cache, offline=offline)
+    indexes, _ = fetch_indexes(UNLOCK_CACHE, use_cache=use_cache, offline=offline)
+
+    payload = build(summary, detail, indexes, today=datetime.now(), updated=TODAY)
+    path = SNAPSHOT_DIR / "unlock.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    chart_path = CHARTS_DIR / "equity" / "unlock-monthly.json"
+    chart_path.parent.mkdir(parents=True, exist_ok=True)
+    chart_path.write_text(json.dumps(chart_option(payload), ensure_ascii=False, indent=2),
+                          encoding="utf-8")
+
+    st = payload["stats"]
+    print(f"[解禁速览] 完成 → {path}（未来 30 天 {st['next30']['n']} 只 / "
+          f"{st['next30']['mv']:.0f} 亿元；表格 {len(payload['upcoming'])} 只）")
+
+
+def update_trade(use_cache: bool = True, offline: bool = False):
+    """进出口：海关月度 → data/trade.json + 同比图"""
+    print("\n[进出口] 开始更新...")
+    from fetchers.trade_data import fetch
+    from generators.trade import build, chart_option
+
+    df, meta = fetch(TRADE_CACHE, use_cache=use_cache, offline=offline)
+    if df is None or df.empty:
+        print("[进出口] 无有效数据，跳过")
+        return
+    payload = build(df, updated=TODAY)
+    path = SNAPSHOT_DIR / "trade.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    chart_path = CHARTS_DIR / "macro" / "trade.json"
+    chart_path.parent.mkdir(parents=True, exist_ok=True)
+    chart_path.write_text(json.dumps(chart_option(payload), ensure_ascii=False, indent=2),
+                          encoding="utf-8")
+    print(f"[进出口] 完成 → {path}（{payload['as_of']}，出口 "
+          f"{payload['exports']['yoy']}% / 进口 {payload['imports']['yoy']}%）")
+
+
+def update_population(use_cache: bool = True, offline: bool = False):
+    """人口趋势：世界银行 WDI 年度 → data/population.json + 双轴图"""
+    print("\n[人口] 开始更新...")
+    from fetchers.population_data import fetch
+    from generators.population import build, chart_option
+
+    raw = fetch(POPULATION_CACHE, use_cache=use_cache, offline=offline)
+    try:
+        payload = build(raw, updated=TODAY)
+    except (ValueError, KeyError) as exc:
+        print(f"[人口] 数据不足，跳过：{exc}")
+        return
+
+    path = SNAPSHOT_DIR / "population.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    chart_path = CHARTS_DIR / "macro" / "population.json"
+    chart_path.parent.mkdir(parents=True, exist_ok=True)
+    chart_path.write_text(json.dumps(chart_option(payload), ensure_ascii=False, indent=2),
+                          encoding="utf-8")
+    print(f"[人口] 完成 → {path}（{payload['as_of']}，总人口 "
+          f"{payload['total_yi']} 亿，65+ {payload['share65']}%）")
+
+
+def update_industry_insight(code: bool = False, prune: bool = False):
+    """同步独立看板 Industry-Insight 的数据到 static/equity/industry/data/。
+
+    这不是「生成」而是「搬运」：看板前端与归档都在另一个仓库（GitHub Actions 每日 06:00
+    跑数），这里只把结果拉到本站，页面才能在自己的域名下打开而不是 iframe 嵌别人。
+    拉不到就跳过，别让整条 --all 挂掉。
+    """
+    from fetchers.industry_insight import sync
+
+    try:
+        return sync(code=code, prune=prune)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ⚠️ 行业看板同步失败，沿用本地已有数据：{exc}")
+        return None
+
+
+def main():
+    # allow_abbrev=False：argparse 默认允许前缀缩写，--industry 会被当成
+    # --industry-insight 的缩写悄悄跑起来，看着像「旧命令还活着」。
+    parser = argparse.ArgumentParser(description="马科维兹的鸡蛋 · 数据更新", allow_abbrev=False)
+    parser.add_argument("--all", action="store_true", help="更新全部板块")
+    parser.add_argument("--macro", action="store_true", help="仅宏观")
+    parser.add_argument("--commodity", action="store_true", help="仅商品")
+    parser.add_argument("--bond", action="store_true", help="仅固收")
+    parser.add_argument("--cycle", action="store_true", help="仅周期矩阵")
+    parser.add_argument("--allocation", action="store_true", help="仅资产配置回测")
+    parser.add_argument("--industrial", action="store_true", help="仅工业增加值与库存周期")
+    parser.add_argument("--axis", action="store_true", help="仅商品轴（普林格商品腿）")
+    parser.add_argument("--indicators", action="store_true", help="仅 P0 宏观指标层")
+    parser.add_argument("--liquidity", action="store_true", help="仅流动性层（DR007 / 信用利差）")
+    parser.add_argument("--rates", action="store_true", help="仅全球利率层（美债实际利率 / 中美利差）")
+    parser.add_argument("--money-credit", action="store_true", help="仅货币-信用周期（M2 × 信用脉冲）")
+    parser.add_argument("--policy", action="store_true", help="仅政策利率层（OMO 隔夜 / 7 天逆回购）")
+    parser.add_argument("--unlock", action="store_true", help="仅解禁速览（月度解禁 × 大盘收益）")
+    parser.add_argument("--portfolios", action="store_true", help="仅首页样本组合回测")
+    parser.add_argument("--trade", action="store_true", help="仅进出口贸易（海关月度）")
+    parser.add_argument("--population", action="store_true", help="仅人口趋势（世界银行 WDI）")
+    parser.add_argument("--industry-insight", action="store_true", help="同步行业看板 Industry-Insight 数据")
+    parser.add_argument("--ii-code", action="store_true", help="同步时连前端代码一起覆盖")
+    parser.add_argument("--ii-prune", action="store_true", help="同步时清理归档窗口外的日快照")
+    parser.add_argument("--industry", action="store_true", help="（已停用）不再生成本地行业报告")
+    parser.add_argument("--skip-network", action="store_true", help="配置回测仅使用本地缓存（离线）")
+    args = parser.parse_args()
+
+    if args.industry:
+        # 留着这个参数只为把话说清楚：直接删掉的话，老脚本跑过来会得到一句
+        # "unrecognized arguments"，看不出该换成什么。
+        print("--industry 已停用：行业报告不再由本站生成，改由 /equity/industry/ 看板承担。")
+        print("如需同步看板数据：python scripts/update.py --industry-insight")
+        sys.exit(2)
+
+    use_cache = not args.skip_network
+    has_flag = any([args.macro, args.commodity, args.bond,
+                    args.cycle, args.allocation, args.industrial, args.axis,
+                    args.indicators, args.liquidity, args.rates, args.industry_insight,
+                    args.money_credit, args.trade, args.population, args.policy, args.unlock,
+                    args.portfolios])
+
+    if args.all or not has_flag:
+        update_macro(use_cache=use_cache)
+        update_industrial(use_cache=use_cache)
+        update_commodity_axis(use_cache=use_cache)
+        update_commodity(use_cache=use_cache)
+        update_bond(use_cache=use_cache)
+        update_cycle_matrix()
+        update_macro_indicators(use_cache=use_cache, offline=args.skip_network)
+        update_liquidity(use_cache=use_cache, offline=args.skip_network)
+        update_rates(use_cache=use_cache, offline=args.skip_network)
+        update_policy(offline=args.skip_network)
+        update_money_credit()
+        update_trade(use_cache=use_cache, offline=args.skip_network)
+        update_population(use_cache=use_cache, offline=args.skip_network)
+        update_unlock(use_cache=use_cache, offline=args.skip_network)
+        update_sample_portfolios(use_cache=use_cache, offline=args.skip_network)
+        update_industry_insight(code=args.ii_code, prune=args.ii_prune)
+        update_allocation(use_cache=use_cache, offline=args.skip_network)
+    else:
+        if args.macro:
+            update_macro(use_cache=use_cache)
+        if args.industrial:
+            update_industrial(use_cache=use_cache)
+        if args.axis:
+            update_commodity_axis(use_cache=use_cache)
+        if args.commodity:
+            update_commodity(use_cache=use_cache)
+        if args.bond:
+            update_bond(use_cache=use_cache)
+        if args.cycle:
+            update_cycle_matrix()
+        if args.indicators:
+            update_macro_indicators(use_cache=use_cache, offline=args.skip_network)
+        if args.liquidity:
+            update_liquidity(use_cache=use_cache, offline=args.skip_network)
+        if args.rates:
+            update_rates(use_cache=use_cache, offline=args.skip_network)
+        if args.policy:
+            update_policy(offline=args.skip_network)
+        if args.money_credit:
+            update_money_credit()
+        if args.trade:
+            update_trade(use_cache=use_cache, offline=args.skip_network)
+        if args.population:
+            update_population(use_cache=use_cache, offline=args.skip_network)
+        if args.unlock:
+            update_unlock(use_cache=use_cache, offline=args.skip_network)
+        if args.portfolios:
+            update_sample_portfolios(use_cache=use_cache, offline=args.skip_network)
+        if args.industry_insight:
+            update_industry_insight(code=args.ii_code, prune=args.ii_prune)
+        if args.allocation:
+            update_allocation(use_cache=use_cache, offline=args.skip_network)
+
+    print("\n✅ 数据更新完成")
+
+
+if __name__ == "__main__":
+    main()

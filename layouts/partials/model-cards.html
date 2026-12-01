@@ -1,0 +1,53 @@
+{{/* 周期模型四张卡：宏观概览与周期矩阵页共用，口径只在这里定义一次 */}}
+{{ $cycle := index site.Data "cycle-matrix" }}
+{{ $ind := index site.Data "industrial" }}
+{{ $mc := index site.Data "money-credit" }}
+{{ $items := slice }}
+
+{{ with $cycle }}
+  {{ $items = $items | append (dict
+    "name" "普林格六阶段" "en" "Pringle Cycle"
+    "value" .current_phase
+    "sub" (printf "阶段 %v · 占优 %s" .current_stage .best_asset)
+    "note" .logic
+    "foot" "PMI / PPI / M1") }}
+{{ end }}
+
+{{ with $ind }}{{ with .clock }}
+  {{ $items = $items | append (dict
+    "name" "美林投资时钟" "en" "Merrill Clock"
+    "value" .phase
+    "sub" (printf "占优 %s" .asset)
+    "note" .note
+    "foot" "工业增加值 / CPI") }}
+{{ end }}{{ end }}
+
+{{ with $ind }}{{ with .kitchin }}
+  {{ $items = $items | append (dict
+    "name" "工业与库存" "en" "Kitchin Cycle"
+    "value" .phase
+    "sub" (printf "%s · 截至 %s" .tag .as_of)
+    "note" .note
+    "foot" "营收单月同比 / 产成品存货") }}
+{{ end }}{{ end }}
+
+{{ with $mc }}
+  {{ $items = $items | append (dict
+    "name" "货币-信用" "en" "Money-Credit"
+    "value" .quadrant.name
+    "sub" (printf "占优 %s · 截至 %s" .quadrant.asset .as_of)
+    "note" .quadrant.note
+    "foot" "M2 同比 / 信用脉冲") }}
+{{ end }}
+
+<div class="model-grid">
+  {{ range $items }}
+  <div class="model">
+    <div class="model-name">{{ .name }}<small>{{ .en }}</small></div>
+    <div class="model-value">{{ .value }}</div>
+    <div class="model-sub">{{ .sub }}</div>
+    <p class="model-note">{{ .note }}</p>
+    <div class="model-foot">{{ .foot }}</div>
+  </div>
+  {{ end }}
+</div>

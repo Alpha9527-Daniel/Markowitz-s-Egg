@@ -1,0 +1,93 @@
+{{ define "main" }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ .Site.Home.RelPermalink }}">首页</a>
+  <span> / </span><span>权益</span>
+</div>
+
+<header class="page-head">
+  <h1 class="page-title">权益</h1>
+  <p class="page-lede">自上而下看权益：先定风格与估值水位，再看行业景气与拥挤度，最后落到具体仓位。行业这一层用一个独立的观测看板，31 个申万一级行业逐日跟踪。</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{/* ===== 行业观测：看板在自己的一页上，这里只做入口 ===== */}}
+{{ $board := "/equity/industry/" }}
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">行业观测，31 个申万一级行业</h2>
+    <span class="section-aside">每日 06:00 更新</span>
+  </div>
+
+  <p class="section-lede">
+    估值、拥挤、景气、动量四类指标收在同一张表里，点任意行业进详情页看走势，右上角可切回已归档的历史交易日。
+    看板是独立的一页，不挤在栏目里。
+  </p>
+
+  <div class="write-cta">
+    <div class="write-cta-copy">
+      <h3 class="write-cta-title">Industry-Insight · 申万一级行业看板</h3>
+      <p class="write-cta-text">
+        PE（TTM）及其近五年分位、近十日换手率分位、ROE 与市值加权 ROE 的同比、1 周 / 1 月 / 1 年涨跌幅，
+        再加一个把四项合成起来的得分列。数据经 AKShare 取自东方财富、同花顺等公开源，行业分类参考申万宏源；
+        每日北京时间 06:00 更新并归档当日快照。
+      </p>
+    </div>
+    <div class="write-cta-actions">
+      <a class="btn btn--gold" href="{{ $board }}">打开行业看板 →</a>
+    </div>
+  </div>
+
+  <p class="panel-foot">
+    看板来源 <a class="link" href="https://github.com/Alpha9527-Daniel/Industry-Insight" target="_blank" rel="noopener">Alpha9527-Daniel/Industry-Insight</a>，
+    数据由 <code>python scripts/update.py --industry-insight</code> 同步到本站；口径与免责声明见看板页脚。仅供研究参考。
+    {{ with (site.GetPage "equity/industry").RegularPages.ByDate.Reverse }}
+    <span style="color:var(--muted)">历史报告（2026-11 起停止自动生成）：</span>{{ range first 6 . }}<a class="link" href="{{ .RelPermalink }}">{{ .Date.Format "2006-01-02" }}</a> {{ end }}
+    {{ end }}
+  </p>
+</section>
+
+{{/* ===== 子栏目 ===== */}}
+{{ $childSections := .Sections }}
+{{ if $childSections }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">权益怎么拆</h2>
+    <span class="section-aside">{{ len $childSections }} 个子栏目</span>
+  </div>
+  <div class="ledger">
+    {{ range $childSections }}
+    <a class="ledger-row" href="{{ .RelPermalink }}">
+      <div class="ledger-cat">{{ .Title }}<small>{{ .Params.nameEN }}</small></div>
+      <div class="ledger-what">{{ .Params.description }}</div>
+      <div class="ledger-meta"><span>{{ len .RegularPagesRecursive }} 篇更新</span></div>
+    </a>
+    {{ end }}
+  </div>
+</section>
+{{ end }}
+
+{{/* ===== 最新文章 ===== */}}
+{{ $allPages := .RegularPages }}
+{{ range .Sections }}
+  {{ $allPages = $allPages | append .RegularPagesRecursive }}
+{{ end }}
+{{ $allPages = sort $allPages "Date" "desc" }}
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">最新更新</h2>
+    <span class="section-aside">{{ len $allPages }} 篇</span>
+  </div>
+  <div class="entries">
+    {{ range first 8 $allPages }}
+      {{ partial "timeline-item.html" . }}
+    {{ else }}
+      <div class="chart-empty">暂无内容。</div>
+    {{ end }}
+  </div>
+</section>
+
+{{ end }}

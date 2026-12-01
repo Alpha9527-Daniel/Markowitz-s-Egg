@@ -1,0 +1,5 @@
+<div class="cell">
+  <div class="cell-label">{{ .label }}</div>
+  <div class="cell-value">{{ .value | safeHTML }}</div>
+  {{ with .note }}<div class="cell-note">{{ . | safeHTML }}</div>{{ end }}
+</div>

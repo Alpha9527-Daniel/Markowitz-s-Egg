@@ -1,0 +1,201 @@
+{
+  "backgroundColor": "transparent",
+  "animation": false,
+  "title": {
+    "show": false
+  },
+  "tooltip": {
+    "trigger": "axis",
+    "backgroundColor": "#141a21",
+    "borderColor": "#414a55",
+    "borderWidth": 1,
+    "textStyle": {
+      "color": "#d8d3c6"
+    }
+  },
+  "textStyle": {
+    "color": "#a8a090",
+    "fontFamily": "Consolas, ui-monospace, monospace"
+  },
+  "grid": {
+    "top": 44,
+    "right": 54,
+    "bottom": 40,
+    "left": 54
+  },
+  "legend": {
+    "data": [
+      "总人口（亿人）",
+      "65 岁以上占比"
+    ],
+    "textStyle": {
+      "color": "#a8a090"
+    },
+    "top": 6
+  },
+  "xAxis": {
+    "type": "category",
+    "data": [
+      "2000",
+      "2001",
+      "2002",
+      "2003",
+      "2004",
+      "2005",
+      "2006",
+      "2007",
+      "2008",
+      "2009",
+      "2010",
+      "2011",
+      "2012",
+      "2013",
+      "2014",
+      "2015",
+      "2016",
+      "2017",
+      "2018",
+      "2019",
+      "2020",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2025"
+    ],
+    "axisLine": {
+      "lineStyle": {
+        "color": "#2a3038"
+      }
+    },
+    "axisLabel": {
+      "color": "#a8a090"
+    }
+  },
+  "yAxis": [
+    {
+      "type": "value",
+      "scale": true,
+      "name": "亿人",
+      "nameTextStyle": {
+        "color": "#a8a090"
+      },
+      "splitLine": {
+        "lineStyle": {
+          "color": "#1c222a"
+        }
+      },
+      "axisLine": {
+        "lineStyle": {
+          "color": "#2a3038"
+        }
+      },
+      "axisLabel": {
+        "color": "#a8a090"
+      }
+    },
+    {
+      "type": "value",
+      "name": "%",
+      "nameTextStyle": {
+        "color": "#a8a090"
+      },
+      "splitLine": {
+        "show": false
+      },
+      "axisLine": {
+        "lineStyle": {
+          "color": "#2a3038"
+        }
+      },
+      "axisLabel": {
+        "color": "#a8a090"
+      }
+    }
+  ],
+  "series": [
+    {
+      "name": "总人口（亿人）",
+      "type": "line",
+      "smooth": true,
+      "showSymbol": false,
+      "data": [
+        12.63,
+        12.72,
+        12.8,
+        12.88,
+        12.96,
+        13.04,
+        13.11,
+        13.18,
+        13.25,
+        13.31,
+        13.38,
+        13.45,
+        13.54,
+        13.63,
+        13.72,
+        13.8,
+        13.88,
+        13.96,
+        14.03,
+        14.08,
+        14.11,
+        14.12,
+        14.12,
+        14.11,
+        14.09,
+        14.07
+      ],
+      "lineStyle": {
+        "width": 2,
+        "color": "#f06057"
+      },
+      "itemStyle": {
+        "color": "#f06057"
+      }
+    },
+    {
+      "name": "65 岁以上占比",
+      "type": "line",
+      "yAxisIndex": 1,
+      "smooth": true,
+      "showSymbol": false,
+      "data": [
+        7.02,
+        7.21,
+        7.4,
+        7.58,
+        7.74,
+        7.89,
+        8.05,
+        8.21,
+        8.36,
+        8.5,
+        8.66,
+        8.86,
+        9.09,
+        9.36,
+        9.67,
+        10.05,
+        10.49,
+        10.98,
+        11.52,
+        12.06,
+        12.64,
+        13.21,
+        13.78,
+        14.32,
+        14.66,
+        14.91
+      ],
+      "lineStyle": {
+        "width": 2,
+        "color": "#ddba4e"
+      },
+      "itemStyle": {
+        "color": "#ddba4e"
+      }
+    }
+  ]
+}

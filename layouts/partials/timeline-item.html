@@ -1,0 +1,20 @@
+{{ $date := .Date.Format "2006-01-02" }}
+<article class="entry">
+  <div class="entry-date">{{ $date }}</div>
+  <div>
+    <h3 class="entry-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+    {{ with (.Params.summary | default .Summary) }}
+    <p class="entry-sum">{{ . | plainify | truncate 120 }}</p>
+    {{ end }}
+    {{ if or .Params.signals .Params.tags }}
+    <div class="entry-tags">
+      {{ with .Params.signals }}
+        {{ range . }}{{ partial "signal-tag.html" . }}{{ end }}
+      {{ end }}
+      {{ range .Params.tags }}
+        <span class="tag">#{{ . }}</span>
+      {{ end }}
+    </div>
+    {{ end }}
+  </div>
+</article>

@@ -1,0 +1,37 @@
+# Hugo 构建产物
+/public/
+/resources/
+.hugo_build.lock
+
+# Node
+node_modules/
+assets/css/main.built.css
+assets/js/vendor/echarts.min.js
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+.venv/
+venv/
+
+# 本地数据缓存（可重建，不进版本库）
+.cache/
+data/*_cache/
+static/charts/*.csv
+
+# 本地敏感文件
+.env
+分析师意见*.xlsx
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 本地临时产物（截图、巡检脚本等）
+/tmp_*
+/chk_*
+/k_*.png
+/m_*.png
+/c[0-9]*.png

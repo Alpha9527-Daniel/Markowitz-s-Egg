@@ -1,0 +1,160 @@
+{{ define "main" }}
+
+{{ $alloc := index site.Data "allocation" }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ .Site.Home.RelPermalink }}">首页</a>
+  <span> / </span><span>配置</span>
+</div>
+
+<header class="page-head">
+  <h1 class="page-title">资产配置</h1>
+  <p class="page-lede">从单资产研究落地到组合构建、再平衡与风控。下面是真实 ETF 历史回测，不使用演示净值。</p>
+</header>
+
+{{ if $alloc }}
+{{ $s := $alloc.metrics.strategy }}
+{{ $b := $alloc.metrics.benchmark }}
+{{ $p := $alloc.parameters }}
+
+<p class="page-meta">风险平价模型，{{ $alloc.start_date }} 至 {{ $alloc.end_date }}，{{ $alloc.observations }} 个交易日，数据截止 {{ $alloc.end_date }}</p>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">回测核心指标</h2>
+    <span class="section-aside">组合 vs 60/40 基准</span>
+  </div>
+  <div class="stat-grid">
+    <div class="stat">
+      <div class="stat-label">组合年化收益</div>
+      <div class="stat-value">{{ printf "%.2f%%" $s.annual_return }}</div>
+      {{ $delta := sub $s.annual_return $b.annual_return }}
+      <div class="stat-note">较基准 <span class="{{ if ge $delta 0 }}up{{ else }}down{{ end }}">{{ printf "%+.2f" $delta }} 个百分点</span></div>
+      <div class="stat-note">累计 {{ printf "%.2f%%" $s.total_return }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">年化波动率</div>
+      <div class="stat-value">{{ printf "%.2f%%" $s.volatility }}</div>
+      {{ $volDelta := sub $s.volatility $b.volatility }}
+      <div class="stat-note">较基准 <span class="{{ if le $volDelta 0 }}down{{ else }}up{{ end }}">{{ printf "%+.2f" $volDelta }} 个百分点</span></div>
+      <div class="stat-note">基准 {{ printf "%.2f%%" $b.volatility }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">夏普比率</div>
+      <div class="stat-value">{{ printf "%.2f" $s.sharpe }}</div>
+      <div class="stat-note">基准 {{ printf "%.2f" $b.sharpe }}</div>
+      <div class="stat-note">无风险利率假设 {{ $p.sharpe_rf }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">最大回撤</div>
+      <div class="stat-value">{{ printf "%.2f%%" $s.max_drawdown }}</div>
+      {{ $ddDelta := sub $s.max_drawdown $b.max_drawdown }}
+      <div class="stat-note">较基准 <span class="{{ if ge $ddDelta 0 }}down{{ else }}up{{ end }}">{{ printf "%+.2f" $ddDelta }} 个百分点</span></div>
+      <div class="stat-note">基准 {{ printf "%.2f%%" $b.max_drawdown }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" style="margin-top:var(--s5)">
+  <div class="panel-head">
+    <h2 class="panel-title">组合净值曲线</h2>
+    <span class="panel-note">风险平价 vs 60/40 基准，已扣假设交易成本</span>
+  </div>
+  <div class="w-full chart" data-chart-url="/charts/allocation/nav.json" style="height:340px"></div>
+</section>
+
+<div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">最新模型资金权重</h2><span class="panel-note">截至 {{ $alloc.end_date }}</span></div>
+    <div class="w-full chart" data-chart-url="/charts/allocation/weights.json" style="height:190px"></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">最新风险贡献分解</h2><span class="panel-note">60 日协方差口径</span></div>
+    <div class="w-full chart" data-chart-url="/charts/allocation/risk-contribution.json" style="height:190px"></div>
+  </section>
+  <section class="panel" style="grid-column:1/-1">
+    <div class="panel-head">
+      <h2 class="panel-title">资产相关性</h2>
+      <span class="panel-note">近 {{ $alloc.correlation.window }} 个交易日 · 截至 {{ $alloc.correlation.as_of }}</span>
+    </div>
+    <div class="w-full chart" data-chart-url="/charts/allocation/correlation.json" style="height:230px"></div>
+    <div class="corr-legend">
+      <span>反向（分散有效）</span>
+      <span class="corr-legend-bar"></span>
+      <span>同涨同跌（分散失效）</span>
+    </div>
+    {{ $eb := $alloc.correlation.pairs.equity_bond }}
+    <p class="panel-note" style="margin-top:var(--s3); line-height:1.75">
+      股债 {{ printf "%.2f" $eb }}（{{ if lt $eb 0.2 }}对冲仍有效{{ else if lt $eb 0.5 }}开始同向，对冲打折{{ else }}同涨同跌，债券挡不住股票回撤{{ end }}），
+      股金 {{ printf "%.2f" $alloc.correlation.pairs.equity_gold }}，
+      债金 {{ printf "%.2f" $alloc.correlation.pairs.bond_gold }}。
+      等权组合分散化比率 {{ printf "%.2f" $alloc.correlation.diversification_ratio }}——大于 1 表示资产没一起走，分散确实压低了组合波动；
+      这个数字掉到 1.05 附近，风险平价就该降杠杆了。
+    </p>
+  </section>
+  <section class="panel" style="grid-column:1/-1">
+    <div class="panel-head"><h2 class="panel-title">历史回撤</h2><span class="panel-note">净值距历史高点的跌幅</span></div>
+    <div class="w-full chart" data-chart-url="/charts/allocation/drawdown.json" style="height:300px"></div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">最新权重明细</h2>
+    <span class="panel-note">模型输出，不构成个性化配置建议</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>资产类别</th><th>代理 ETF</th><th>代码</th><th class="num">资金权重</th><th class="num">风险贡献</th></tr>
+      </thead>
+      <tbody>
+        {{ range $alloc.weights }}
+        <tr>
+          <td>{{ .asset_class }}</td>
+          <td>{{ .name }}</td>
+          <td class="num">{{ .symbol }}</td>
+          <td class="num">{{ printf "%.2f%%" .weight }}</td>
+          <td class="num">{{ printf "%.2f%%" .risk_contribution }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">回测方法与约束</h2></div>
+    <ul class="prose" style="font-size:var(--text-sm);padding-left:1.1em">
+      <li>{{ $p.strategy }}；{{ $p.rebalance }}。</li>
+      <li>{{ $p.weight_bounds }}；交易额成本假设 {{ $p.cost_bps }}bp。</li>
+      <li>{{ $p.benchmark }}。</li>
+      <li>使用共同交易日和前复权价格；首月权重只使用此前数据，避免前视偏差。</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">数据来源与口径</h2></div>
+    <div class="table-wrap">
+      <table class="table" style="min-width:0">
+        <tbody>
+          {{ range $alloc.sources }}
+          <tr>
+            <td>{{ .name }} <span class="num">{{ .symbol }}</span></td>
+            <td>{{ .source }}{{ if .cache }}，本地缓存{{ end }}{{ if .stale }}，可能滞后{{ end }}</td>
+            <td class="num">{{ .last_date }}</td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+{{ else }}
+<div class="chart-empty" style="margin-top:var(--s5)">
+  配置回测尚未生成。运行 <code>python scripts/update.py --allocation</code> 后展示真实结果；不使用示例数据替代。
+</div>
+{{ end }}
+
+{{ end }}

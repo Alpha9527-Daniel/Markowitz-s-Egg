@@ -1,0 +1,24 @@
+<footer class="mast">
+  <div class="shell mast-grid">
+    <div>
+      <p class="mast-title">{{ .Site.Params.brandCN }}</p>
+      <p class="mast-text">{{ .Site.Params.description }}</p>
+      <p class="mast-text">本站内容仅供学习研究，不构成投资建议。数据来自国家统计局、中国人民银行、中证指数公司、东方财富等公开渠道，每条图表下标注口径。</p>
+    </div>
+
+    <div>
+      <p class="mast-col-title">栏目</p>
+      {{ range .Site.Params.sections }}
+      <a class="mast-link" href="{{ $.Site.Home.RelPermalink }}{{ .slug }}/">{{ .name }}，{{ .nameEN }}</a>
+      {{ end }}
+    </div>
+
+    <div>
+      <p class="mast-col-title">维护</p>
+      <a class="mast-link" href="{{ .Site.Home.RelPermalink }}about/">关于这个站</a>
+      <a class="mast-link" href="{{ .Site.Home.RelPermalink }}thoughts/">随想</a>
+      <a class="mast-link" href="{{ .Site.Home.RelPermalink }}index.xml">订阅（RSS）</a>
+      <p class="mast-text num">© {{ now.Format "2006" }} {{ .Site.Params.author }}</p>
+    </div>
+  </div>
+</footer>

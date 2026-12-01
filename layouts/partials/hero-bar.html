@@ -1,0 +1,227 @@
+{{/* 首屏：左边一个窗口轮播「普林格六阶段 / 增长×通胀 / 货币×信用 / 库存周期」＋跟着当前视图走的结论，
+     右边一张样本组合同区间回测表。两边都是读数，不放口号。 */}}
+{{ $cycle := index site.Data "cycle-matrix" }}
+{{ $mi := index site.Data "macro-indicators" }}
+{{ $mc := index site.Data "money-credit" }}
+{{ $ind := index site.Data "industrial" }}
+{{ $pf := index site.Data "sample-portfolios" }}
+{{ $base := .Site.Home.RelPermalink }}
+{{ $quad := dict }}
+{{ with $mi }}{{ with .composite }}{{ $quad = . }}{{ end }}{{ end }}
+
+<section class="lead">
+  <h1 class="sr-only">{{ site.Title }} · 周期位置与样本组合</h1>
+
+  <div class="lead-main">
+    <div class="lead-window" data-rotator>
+      <div class="lead-bar">
+        <div class="lead-tabs" role="tablist" aria-label="周期视图">
+          <button type="button" class="lead-tab is-active" data-target="stage" role="tab" aria-selected="true">普林格六阶段</button>
+          <button type="button" class="lead-tab" data-target="quad" role="tab" aria-selected="false">增长 × 通胀</button>
+          <button type="button" class="lead-tab" data-target="mcredit" role="tab" aria-selected="false">货币 × 信用</button>
+          <button type="button" class="lead-tab" data-target="kitchin" role="tab" aria-selected="false">库存周期</button>
+        </div>
+        <div class="lead-bar-right">
+          <span class="lead-stamp">{{ with $mi }}{{ .as_of_daily }}{{ end }}</span>
+          <div class="lead-dots" aria-label="轮播切换">
+            <button type="button" class="lead-dot is-active" data-target="stage" aria-label="普林格六阶段"></button>
+            <button type="button" class="lead-dot" data-target="quad" aria-label="增长 × 通胀"></button>
+            <button type="button" class="lead-dot" data-target="mcredit" aria-label="货币 × 信用"></button>
+            <button type="button" class="lead-dot" data-target="kitchin" aria-label="库存周期"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lead-stage">
+        <div class="lead-pane is-active" data-pane="stage" role="tabpanel">
+          <table class="table lead-table">
+            <thead>
+              <tr>
+                <th>阶段</th><th>先行</th><th>同步</th><th>滞后</th><th>最优</th>
+                <th class="lead-logic">逻辑</th>
+              </tr>
+            </thead>
+            <tbody>{{ with $cycle }}{{ partial "stage-matrix.html" . }}{{ end }}</tbody>
+          </table>
+          <p class="lead-method">
+            先行 = M1 三月均线方向（缺 M1 退化为 PMI），同步 = PMI 相对荣枯线 50，滞后 = PPI 三月均线方向；
+            连续 2 个月同向才换阶段，落在六种组合之外的月份沿用上一阶段。
+          </p>
+        </div>
+
+        <div class="lead-pane" data-pane="quad" role="tabpanel">
+          <div class="chart lead-quad" data-chart-url="/charts/macro/quadrant.json"></div>
+          <p class="lead-method">
+            增长分 = 40% 信用脉冲 + 30% M1−M2 + 30% PMI 动能；通胀分 = 50% CPI + 50% PPI，
+            均为近五年滚动分位。红点是当月，金色折线是过去 18 个月的位置变化。
+          </p>
+        </div>
+
+        <div class="lead-pane" data-pane="mcredit" role="tabpanel">
+          <div class="chart lead-quad" data-chart-url="/charts/macro/money-credit-compact.json"></div>
+          <p class="lead-method">
+            横轴 M2 同比三月均（%）、纵轴信用脉冲（%），十字虚线是 2019 年以来各自中位；「紧」指低于中位，
+            不是绝对收缩。红点是当月，金色折线是近 36 个月轨迹。
+          </p>
+        </div>
+
+        <div class="lead-pane" data-pane="kitchin" role="tabpanel">
+          <div class="chart lead-quad" data-chart-url="/charts/macro/inventory-quadrant-compact.json"></div>
+          {{ with $ind }}{{ with .kitchin }}{{ with .position }}
+          <p class="lead-method">
+            横轴营业收入单月同比三月均（%）、纵轴产成品存货同比（%），十字虚线是两轴历史中位
+            {{ printf "%.1f" .demand.median }}% / {{ printf "%.1f" .stock.median }}%；
+            营收取 3 月均并做 3 倍 MAD 缩尾。红点是当月，金色折线是近 36 个月轨迹。
+          </p>
+          {{ end }}{{ end }}{{ end }}
+        </div>
+      </div>
+    </div>
+
+    {{/* 四句结论跟着当前视图换：轮播到哪一张，下面就只说那一张的结论 */}}
+    <div class="lead-calls">
+      <p class="lead-call is-active" data-call="stage">
+        {{ with $cycle }}
+        <strong>阶段 {{ .current_stage }} · {{ .current_phase }}</strong>，{{ .logic }}。
+        <a class="link" href="{{ $base }}macro/cycle/">六阶段口径 →</a>
+        {{ end }}
+      </p>
+
+      <p class="lead-call" data-call="quad">
+        {{ with $quad }}
+        <strong>{{ .quadrant }} · 增长分 {{ .growth }} / 通胀分 {{ .inflation }}</strong>
+        ——{{ .quadrant_asset }}。
+        <a class="link" href="{{ $base }}macro/cycle/">象限口径 →</a>
+        {{ end }}
+      </p>
+
+      <p class="lead-call" data-call="mcredit">
+        {{ with $mc }}
+        <strong>{{ .quadrant.name }}</strong>，M2 同比 {{ printf "%.2f%%" .money.value }}、信用脉冲 {{ printf "%.1f%%" .credit.value }}——{{ .quadrant.note }}
+        <a class="link" href="{{ $base }}macro/cycle/">货币-信用口径 →</a>
+        {{ end }}
+      </p>
+
+      <p class="lead-call" data-call="kitchin">
+        {{ with $ind }}{{ with .kitchin }}
+        <strong>{{ .phase }} · {{ .tag }}</strong>，营收 {{ printf "%.2f%%" .demand.value }}（3 月均，{{ printf "%+.2f" .demand.delta }}）、存货 {{ printf "%.1f%%" .stock.value }}（{{ printf "%+.1f" .stock.delta }}）——点位仍在{{ .position.zone }}区，方向已落到{{ .phase }}，拐点前后以方向为准。
+        <a class="link" href="{{ $base }}macro/cycle/">库存口径 →</a>
+        {{ end }}{{ end }}
+      </p>
+    </div>
+  </div>
+
+  <aside class="lead-side">
+    {{ with $pf }}
+    <div class="sheet lead-sheet">
+      <div class="readout-head">
+        <span>样本组合</span>
+        <span>近 {{ .window.years }} 年 · 月度再平衡</span>
+      </div>
+
+      <table class="pf-table">
+        <thead>
+          <tr>
+            <th>组合</th>
+            <th>年化</th>
+            <th>波动</th>
+            <th>夏普</th>
+            <th>回撤</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .rows }}
+          <tr{{ if .pending }} class="is-pending"{{ end }}>
+            <th scope="row">
+              <span class="pf-name">{{ .name }}</span>
+              <span class="pf-tag">{{ .tag }}</span>
+            </th>
+            {{ if .pending }}
+            <td>—</td><td>—</td><td>—</td><td>—</td>
+            {{ else }}
+            {{ $cls := "up" }}{{ $sign := "+" }}
+            {{ if lt .annual_return 0 }}{{ $cls = "down" }}{{ $sign = "" }}{{ end }}
+            <td><span class="{{ $cls }}">{{ printf "%s%.1f%%" $sign .annual_return }}</span></td>
+            <td>{{ printf "%.1f%%" .volatility }}</td>
+            <td>{{ if eq .key $pf.best.sharpe }}<span class="is-best">{{ printf "%.2f" .sharpe }}</span>{{ else }}{{ printf "%.2f" .sharpe }}{{ end }}</td>
+            <td>{{ printf "%.1f%%" .max_drawdown }}</td>
+            {{ end }}
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+
+      <p class="lead-foot">
+        {{ .window.start }} ~ {{ .window.end }} · {{ .window.observations }} 个交易日 · {{ printf "%.0f" .window.cost_bps }}bp 成本<br>
+        上证综指为价格指数，不含股息；夏普最高的一行标金<br>
+        {{ with .rp_weights }}{{ $ws := slice }}
+        {{ range sort . "weight" "desc" }}{{ $ws = $ws | append (printf "%s %.0f%%" .short .weight) }}{{ end }}
+        风险平价权重：{{ delimit $ws " · " }}{{ end }}
+      </p>
+    </div>
+    {{ else }}
+    <div class="chart-empty">样本组合数据未生成，运行 <code>python scripts/update.py --portfolios</code>。</div>
+    {{ end }}
+  </aside>
+</section>
+
+<script>
+(function () {
+  var root = document.querySelector('[data-rotator]');
+  if (!root) return;
+  var panes = Array.prototype.slice.call(root.querySelectorAll('.lead-pane'));
+  var order = panes.map(function (p) { return p.dataset.pane; });
+  var calls = Array.prototype.slice.call(document.querySelectorAll('.lead-call'));
+  // 页签和气泡都带 data-target，一套逻辑管两种入口
+  var switchers = Array.prototype.slice.call(
+    document.querySelectorAll('.lead-tab, .lead-dot'));
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var current = order[0], timer = null, stopped = false;
+
+  function show(name) {
+    if (order.indexOf(name) < 0) return;
+    current = name;
+    panes.forEach(function (p) { p.classList.toggle('is-active', p.dataset.pane === name); });
+    calls.forEach(function (c) { c.classList.toggle('is-active', c.dataset.call === name); });
+    switchers.forEach(function (s) {
+      var on = s.dataset.target === name;
+      s.classList.toggle('is-active', on);
+      if (s.classList.contains('lead-tab')) s.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    // 切回来时按当前尺寸重算，否则 ECharts 会留着上次的空白边
+    var box = root.querySelector('[data-pane="' + name + '"] [data-chart-url]');
+    if (box && window.echarts) {
+      var inst = window.echarts.getInstanceByDom(box);
+      if (inst) inst.resize();
+    }
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function start() {
+    stop();
+    if (reduce || stopped) return;
+    timer = setInterval(function () {
+      show(order[(order.indexOf(current) + 1) % order.length]);
+    }, 7000);
+  }
+
+  switchers.forEach(function (el) {
+    el.addEventListener('click', function () {
+      stopped = true;  // 手动点过就停，别再抢用户的视线
+      stop();
+      show(el.dataset.target);
+    });
+  });
+
+  root.addEventListener('mouseenter', stop);
+  root.addEventListener('mouseleave', function () { if (!stopped) start(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { stop(); } else if (!stopped) { start(); }
+  });
+
+  start();
+})();
+</script>

@@ -1,0 +1,12 @@
+<a href="{{ .RelPermalink }}" class="entry">
+  <div class="entry-date">{{ .Date.Format "2006-01-02" }}</div>
+  <div>
+    <h3 class="entry-title">{{ .Title }}</h3>
+    <p class="entry-sum">{{ .Summary | plainify | truncate 80 }}</p>
+    {{ with .Params.tags }}
+    <div class="entry-tags">
+      {{ range . }}<span class="tag">#{{ . }}</span>{{ end }}
+    </div>
+    {{ end }}
+  </div>
+</a>

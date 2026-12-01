@@ -1,0 +1,81 @@
+{
+  "updated": "2026-12-01",
+  "source": "国家统计局",
+  "unit": "同比 %",
+  "value_added": {
+    "as_of": "2026-10",
+    "yoy": 4.8,
+    "cumulative": 5.3,
+    "prev": 5.5
+  },
+  "inventory": {
+    "as_of": "2026-09",
+    "finished_goods": 73725.5,
+    "yoy": 11.6,
+    "revenue_yoy": 6.6,
+    "revenue_month_yoy": 6.9
+  },
+  "kitchin": {
+    "phase": "被动补库",
+    "tag": "见顶",
+    "note": "需求转弱而库存被动累积，是周期见顶的典型信号；久期与防御资产占优。",
+    "as_of": "2026-09",
+    "demand": {
+      "value": 6.78,
+      "delta": -1.18,
+      "direction": "down",
+      "label": "营业收入单月同比（3 月均）"
+    },
+    "stock": {
+      "value": 11.6,
+      "delta": 2.1,
+      "direction": "up",
+      "label": "产成品存货同比"
+    },
+    "position": {
+      "zone": "主动补库",
+      "zone_tag": "扩张区",
+      "zone_note": "需求与库存均高于历史中位，企业处于主动补库阶段；该阶段营收弹性最大，后续取决于库存能否被需求消化。",
+      "as_of": "2026-09",
+      "demand": {
+        "value": 6.8,
+        "median": 3.6,
+        "gap": 3.2,
+        "percentile": 75.0,
+        "side": "high"
+      },
+      "stock": {
+        "value": 11.6,
+        "median": 6.2,
+        "gap": 5.4,
+        "percentile": 79.8,
+        "side": "high"
+      }
+    },
+    "shift": "位置还在主动补库区，方向已经落到被动补库：该错位多见于周期拐点前后，此时以方向为准。",
+    "finished_goods": 73725.5,
+    "revenue_cum": 1062066.0
+  },
+  "clock": {
+    "phase": "复苏",
+    "asset": "股票",
+    "note": "增长回升、通胀回落，盈利改善而成本压力小。",
+    "growth": {
+      "value": 4.8,
+      "delta": 0.4,
+      "direction": "up"
+    },
+    "inflation": {
+      "value": 0.7,
+      "delta": -0.1,
+      "direction": "down",
+      "as_of": "2026-10"
+    },
+    "ppi": {
+      "value": 5.7,
+      "direction": "up"
+    },
+    "caveat": "PPI 同比 5.7% 与 CPI 0.7% 明显背离：通胀轴用的是 CPI，若改用 PPI，象限会偏向过热或滞胀。"
+  },
+  "note": "需求轴取营业收入单月同比的 3 个月均值，先按 3 倍 MAD 缩尾——单月同比由累计值相减得到，统计局每年修订上年基数，不缩尾的话修订会变成尖峰，把 3 个月均值一起带偏。库存轴是产成品存货同比，本身为时点口径，没有累计口径的年内季节性。四象限按两轴的历史中位数分割，不用 0：存货同比长期为正，以 0 分割等于永远站在「高库存」一侧。"
+}

@@ -1,0 +1,50 @@
+{
+  "as_of": "2026-11-30",
+  "items": [
+    {
+      "key": "gold",
+      "name": "COMEX黄金",
+      "unit": "美元/盎司",
+      "as_of": "2026-11-30",
+      "value": 3655.91,
+      "daily": 0.05,
+      "monthly": -5.7
+    },
+    {
+      "key": "oil",
+      "name": "WTI原油",
+      "unit": "美元/桶",
+      "as_of": "2026-11-30",
+      "value": 83.67,
+      "daily": 0.42,
+      "monthly": -18.72
+    },
+    {
+      "key": "copper",
+      "name": "COMEX铜",
+      "unit": "美分/磅",
+      "as_of": "2026-11-30",
+      "value": 559.1,
+      "daily": -0.37,
+      "monthly": -14.1
+    },
+    {
+      "key": "silver",
+      "name": "COMEX白银",
+      "unit": "美元/盎司",
+      "as_of": "2026-11-30",
+      "value": 44.13,
+      "daily": 0.34,
+      "monthly": -10.18
+    },
+    {
+      "key": "ng",
+      "name": "天然气",
+      "unit": "美元/百万英热",
+      "as_of": "2026-11-30",
+      "value": 3.45,
+      "daily": -1.06,
+      "monthly": 2.5
+    }
+  ]
+}
