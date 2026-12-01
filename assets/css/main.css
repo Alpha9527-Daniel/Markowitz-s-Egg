@@ -982,7 +982,6 @@ a { color: inherit; text-decoration: none; }
   font-size: var(--text-xs);
   line-height: 1.85;
   color: var(--muted);
-  max-width: 76em;
 }
 
 @media (max-width: 1020px) {
@@ -1082,7 +1081,7 @@ a { color: inherit; text-decoration: none; }
 
 .panel-title { font-family: var(--font-display); font-size: var(--text-base); font-weight: 600; color: var(--ink); margin: 0; }
 .panel-note { font-family: var(--font-display); font-size: var(--text-xs); color: var(--muted); }
-.panel-foot { font-size: var(--text-xs); color: var(--muted); line-height: 1.65; margin: var(--s3) 0 0; max-width: 66em; }
+.panel-foot { font-size: var(--text-xs); color: var(--muted); line-height: 1.65; margin: var(--s3) 0 0; }
 
 .chart { width: 100%; background: var(--surface); border: var(--rule-hair) solid var(--rule); }
 
@@ -1842,7 +1841,6 @@ a { color: inherit; text-decoration: none; }
   font-size: var(--text-xs);
   line-height: 1.75;
   color: var(--muted);
-  max-width: 66em;
 }
 .t-g1 { --tone: var(--down); }
 .t-g2 { --tone: color-mix(in oklab, var(--down) 55%, var(--rule)); }
