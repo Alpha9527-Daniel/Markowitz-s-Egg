@@ -1,10 +1,10 @@
 {{/* 首屏：左边一个窗口轮播「普林格六阶段 / 增长×通胀 / 货币×信用 / 库存周期」＋跟着当前视图走的结论，
      右边一张样本组合同区间回测表。两边都是读数，不放口号。 */}}
-{{ $cycle := index site.Data "cycle-matrix" }}
-{{ $mi := index site.Data "macro-indicators" }}
-{{ $mc := index site.Data "money-credit" }}
-{{ $ind := index site.Data "industrial" }}
-{{ $pf := index site.Data "sample-portfolios" }}
+{{ $cycle := index hugo.Data "cycle-matrix" }}
+{{ $mi := index hugo.Data "macro-indicators" }}
+{{ $mc := index hugo.Data "money-credit" }}
+{{ $ind := index hugo.Data "industrial" }}
+{{ $pf := index hugo.Data "sample-portfolios" }}
 {{ $base := .Site.Home.RelPermalink }}
 {{ $quad := dict }}
 {{ with $mi }}{{ with .composite }}{{ $quad = . }}{{ end }}{{ end }}

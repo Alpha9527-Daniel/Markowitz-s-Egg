@@ -1,11 +1,11 @@
 {{ define "main" }}
 
-{{ $cycle := index site.Data "cycle-matrix" }}
-{{ $models := index site.Data "cycle-models" }}
-{{ $ind := index site.Data "industrial" }}
-{{ $axis := index site.Data "commodity-axis" }}
-{{ $mi := index site.Data "macro-indicators" }}
-{{ $mc := index site.Data "money-credit" }}
+{{ $cycle := index hugo.Data "cycle-matrix" }}
+{{ $models := index hugo.Data "cycle-models" }}
+{{ $ind := index hugo.Data "industrial" }}
+{{ $axis := index hugo.Data "commodity-axis" }}
+{{ $mi := index hugo.Data "macro-indicators" }}
+{{ $mc := index hugo.Data "money-credit" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <div class="page-meta">

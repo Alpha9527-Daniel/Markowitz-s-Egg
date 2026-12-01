@@ -1,7 +1,7 @@
 {{ define "main" }}
 
-{{ $fx := index site.Data "fx" }}
-{{ $rr := index site.Data "real-rates" }}
+{{ $fx := index hugo.Data "fx" }}
+{{ $rr := index hugo.Data "real-rates" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <div class="page-meta">

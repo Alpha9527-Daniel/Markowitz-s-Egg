@@ -1,7 +1,7 @@
 {{/* 周期模型四张卡：宏观概览与周期矩阵页共用，口径只在这里定义一次 */}}
-{{ $cycle := index site.Data "cycle-matrix" }}
-{{ $ind := index site.Data "industrial" }}
-{{ $mc := index site.Data "money-credit" }}
+{{ $cycle := index hugo.Data "cycle-matrix" }}
+{{ $ind := index hugo.Data "industrial" }}
+{{ $mc := index hugo.Data "money-credit" }}
 {{ $items := slice }}
 
 {{ with $cycle }}

@@ -2,7 +2,7 @@
 
 {{/* 解禁速览：月度解禁规模 × 大盘月度收益，加未来 30 天逐只解禁表。
      数据全部取 data/unlock.json 的现成字段，模板不做派生计算。 */}}
-{{ $u := index site.Data "unlock" }}
+{{ $u := index hugo.Data "unlock" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <div class="page-meta">

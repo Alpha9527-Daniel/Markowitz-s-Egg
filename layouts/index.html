@@ -2,16 +2,16 @@
 
 {{ partial "hero-bar.html" . }}
 
-{{ $snap := index site.Data "market-snapshot" }}
+{{ $snap := index hugo.Data "market-snapshot" }}
 {{ $kpi := slice }}
 {{ with $snap.macro }}{{ with .kpi }}{{ $kpi = . }}{{ end }}{{ end }}
-{{ $mi := index site.Data "macro-indicators" }}
-{{ $bond := index site.Data "bond" }}
-{{ $comm := index site.Data "commodity" }}
-{{ $liq := index site.Data "liquidity" }}
-{{ $rates := index site.Data "real-rates" }}
-{{ $alloc := index site.Data "allocation" }}
-{{ $axis := index site.Data "commodity-axis" }}
+{{ $mi := index hugo.Data "macro-indicators" }}
+{{ $bond := index hugo.Data "bond" }}
+{{ $comm := index hugo.Data "commodity" }}
+{{ $liq := index hugo.Data "liquidity" }}
+{{ $rates := index hugo.Data "real-rates" }}
+{{ $alloc := index hugo.Data "allocation" }}
+{{ $axis := index hugo.Data "commodity-axis" }}
 
 {{/* ===== 栏目 ===== */}}
 <section class="section">

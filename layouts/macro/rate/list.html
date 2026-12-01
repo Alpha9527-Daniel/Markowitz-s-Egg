@@ -1,10 +1,10 @@
 {{ define "main" }}
 
-{{ $snapshot := index site.Data "market-snapshot" }}
-{{ $rr := index site.Data "real-rates" }}
-{{ $pol := index site.Data "policy-rates" }}
-{{ $lq := index site.Data "liquidity" }}
-{{ $bond := index site.Data "bond" }}
+{{ $snapshot := index hugo.Data "market-snapshot" }}
+{{ $rr := index hugo.Data "real-rates" }}
+{{ $pol := index hugo.Data "policy-rates" }}
+{{ $lq := index hugo.Data "liquidity" }}
+{{ $bond := index hugo.Data "bond" }}
 {{ $kpi := slice }}{{ with $snapshot.macro }}{{ with .kpi }}{{ $kpi = . }}{{ end }}{{ end }}
 {{ $base := .Site.Home.RelPermalink }}
 

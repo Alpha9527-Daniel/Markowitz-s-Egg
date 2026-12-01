@@ -1,6 +1,6 @@
 {{ define "main" }}
 
-{{ $trade := index site.Data "trade" }}
+{{ $trade := index hugo.Data "trade" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <div class="page-meta">

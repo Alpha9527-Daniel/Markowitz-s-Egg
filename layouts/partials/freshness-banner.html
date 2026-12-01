@@ -1,7 +1,7 @@
 {{/* 跨模块数据新鲜度：只在真正「超出」容忍窗口时出现。
      「接近窗口上限」（aging）几乎每月都成立——月频数据在下次发布前的这段区间里必然命中，
      对读者是噪音，因此只在 data/freshness.json 里保留字段供 --freshness 排查，不上页面。 */}}
-{{ with site.Data.freshness }}
+{{ with hugo.Data.freshness }}
 {{ $stale := .stale }}
 {{ if $stale }}
 <aside class="freshness freshness--alert" aria-label="数据新鲜度提示">

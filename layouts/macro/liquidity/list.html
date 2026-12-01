@@ -1,7 +1,7 @@
 {{ define "main" }}
 
-{{ $lq := index site.Data "liquidity" }}
-{{ $mc := index site.Data "money-credit" }}
+{{ $lq := index hugo.Data "liquidity" }}
+{{ $mc := index hugo.Data "money-credit" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <div class="page-meta">

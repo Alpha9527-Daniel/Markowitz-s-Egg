@@ -1,15 +1,15 @@
 {{ define "main" }}
 
 {{/* 宏观概览 = 宏观看板：每节一组方块 + 一句点评，明细在各专题页。数据全部取现成 JSON 字段，模板不做派生计算 */}}
-{{ $lq := index site.Data "liquidity" }}
-{{ $bond := index site.Data "bond" }}
-{{ $rr := index site.Data "real-rates" }}
-{{ $mc := index site.Data "money-credit" }}
-{{ $pol := index site.Data "policy-rates" }}
-{{ $trade := index site.Data "trade" }}
-{{ $fx := index site.Data "fx" }}
-{{ $pop := index site.Data "population" }}
-{{ $snap := index site.Data "market-snapshot" }}
+{{ $lq := index hugo.Data "liquidity" }}
+{{ $bond := index hugo.Data "bond" }}
+{{ $rr := index hugo.Data "real-rates" }}
+{{ $mc := index hugo.Data "money-credit" }}
+{{ $pol := index hugo.Data "policy-rates" }}
+{{ $trade := index hugo.Data "trade" }}
+{{ $fx := index hugo.Data "fx" }}
+{{ $pop := index hugo.Data "population" }}
+{{ $snap := index hugo.Data "market-snapshot" }}
 {{ $kpi := slice }}{{ with $snap.macro }}{{ with .kpi }}{{ $kpi = . }}{{ end }}{{ end }}
 {{ $base := .Site.Home.RelPermalink }}
 

@@ -1,6 +1,6 @@
 {{ define "main" }}
 
-{{ $pop := index site.Data "population" }}
+{{ $pop := index hugo.Data "population" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <div class="page-meta">
