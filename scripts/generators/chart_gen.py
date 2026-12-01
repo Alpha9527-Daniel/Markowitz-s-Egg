@@ -524,7 +524,8 @@ class ChartGenerator:
         y_max = float(-int(-max(float(yq.iloc[1]) + pad_y, my + 1.0) // 1))
 
         last = points[-1]
-        trail = [[p["value"][0], p["value"][1]] for p in points[-36:]]
+        # 轨迹点带月份名：金线只给方向，悬停才看得出哪个月走到哪
+        trail = [{"name": p["name"], "value": [p["value"][0], p["value"][1]]} for p in points[-36:]]
         def zone(name, x0, y0, x1, y1, color, pos):
             return [
                 {"name": name, "xAxis": x0, "yAxis": y0,

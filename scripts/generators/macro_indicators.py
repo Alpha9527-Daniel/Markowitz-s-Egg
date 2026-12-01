@@ -199,7 +199,9 @@ def quadrant_option(history: List[Dict[str, Any]], growth: float, inflation: flo
             {
                 "type": "line",
                 "name": "状态轨迹",
-                "data": [[h["growth"], h["inflation"]] for h in history[-18:]],
+                # 每个点带月份名，悬停能看到是哪个月；图下另有逐月列示
+                "data": [{"name": h["date"], "value": [h["growth"], h["inflation"]]}
+                         for h in history[-36:]],
                 "showSymbol": True,
                 "symbolSize": 3,
                 "itemStyle": {"color": "#ddba4e", "opacity": 0.5},
@@ -365,6 +367,11 @@ def build(
 
     monthly = [x["as_of"] for x in indicators if x["id"] != "erp"]
     daily = [x["as_of"] for x in indicators if x["id"] == "erp"]
+    # 逐月象限：与图表轨迹同源，页面上按月列示，避免「有点无线索」
+    quadrant_history = [
+        {"date": h["date"], "quadrant": _quadrant(h["growth"], h["inflation"])[0]}
+        for h in history
+    ]
     payload = {
         "as_of": max(x["as_of"] for x in indicators),
         "as_of_monthly": max(monthly) if monthly else None,
@@ -382,6 +389,7 @@ def build(
                         "inflation": {"cpi": 0.5, "ppi": 0.5}},
         },
         "history": history,
+        "quadrant_history": quadrant_history,
         "limitations": [
             "PMI 分项（新订单、产成品库存）无月度公开接口，PMI 动能用总指数替代",
             "社融存量同比接口已失效，信用脉冲用新增人民币贷款口径，比社融窄",

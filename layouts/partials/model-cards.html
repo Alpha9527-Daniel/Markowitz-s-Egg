@@ -2,6 +2,7 @@
 {{ $cycle := index hugo.Data "cycle-matrix" }}
 {{ $ind := index hugo.Data "industrial" }}
 {{ $mc := index hugo.Data "money-credit" }}
+{{ $mi := index hugo.Data "macro-indicators" }}
 {{ $items := slice }}
 
 {{ with $cycle }}
@@ -13,19 +14,21 @@
     "foot" "PMI / PPI / M1") }}
 {{ end }}
 
-{{ with $ind }}{{ with .clock }}
-  {{ $clock_note := .note }}{{ with .divergence }}{{ $clock_note = . }}{{ end }}
+{{/* 美林投资时钟已从模型矩阵撤下：增长轴只有工业增加值一条，
+     与本页的库存模型（营收 × 存货）重复，且 CPI / PPI 双口径并列会给出两个象限。
+     增长与通胀的水平改由宏观因子模型承担（分位数，口径唯一）。 */}}
+{{ with $mi }}
   {{ $items = $items | append (dict
-    "name" "美林投资时钟" "en" "Merrill Clock"
-    "value" .phase
-    "sub" (printf "占优 %s · %s" .asset .basis)
-    "note" $clock_note
-    "foot" "工业增加值 / CPI·PPI 双口径") }}
-{{ end }}{{ end }}
+    "name" "宏观因子模型" "en" "Macro Factor"
+    "value" .composite.quadrant
+    "sub" (printf "增长分 %.1f · 通胀分 %.1f" .composite.growth .composite.inflation)
+    "note" .composite.quadrant_note
+    "foot" "信用脉冲 / M1−M2 / PMI / CPI / PPI 分位") }}
+{{ end }}
 
 {{ with $ind }}{{ with .kitchin }}
   {{ $items = $items | append (dict
-    "name" "工业与库存" "en" "Kitchin Cycle"
+    "name" "工业与库存模型" "en" "Kitchin Cycle"
     "value" .phase
     "sub" (printf "%s · 截至 %s" .tag .as_of)
     "note" .note
@@ -34,7 +37,7 @@
 
 {{ with $mc }}
   {{ $items = $items | append (dict
-    "name" "货币-信用" "en" "Money-Credit"
+    "name" "货币-信用模型" "en" "Money-Credit"
     "value" .quadrant.name
     "sub" (printf "占优 %s · 截至 %s" .quadrant.asset .as_of)
     "note" .quadrant.note

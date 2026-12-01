@@ -193,6 +193,8 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 - **商品月涨跌用 21 个交易日**，不用 30 个自然日：商品有周末和假期，自然日口径会把「一个月」算成 1.4 个月，读数系统性偏高。COMEX 铜的单位是**美分/磅**（新浪 HG 原始报价就是美分），别抄成美元。
 - **10Y 分位从 2002 起算**：再往前的序列是中债早期口径，混进来会把现在的历史低位算成「历史中段」，看着像还有下行空间。图仍画全历史。
 - **周期阶段用 M1 作先行指标**（`judge_pringle(pmi, ppi, m1)`）：用 M2 或不给先行指标会得到另一套阶段带。当前配置与页面历史色带一致。
+- **周期矩阵页已撤下美林时钟**（2026-12-01）：它的增长轴（工业增加值）与库存模型的营收轴重复，CPI / PPI 双口径还会给出两个象限。模型矩阵第四格改由宏观因子模型（分位数口径）承担，`industrial.json` 不再写 `clock`，`clock_state` / `CLOCK_PHASES` / `_inflation_series` 一并删除，工业增加值同比那张图同时下线（读数仍留在 `value_added` 作数据源凭证）。
+- **四个模型各带一张逐月列示**（`partials/trail-strip.html`，12 列 × 3 行）：象限图的金线只给方向，读者看不出哪个点对应哪个月，列示把「哪个月落在哪一格」按日历排开。数据侧同源产出——`cycle-matrix.recent_stages`（24→36 个月）、`macro-indicators.quadrant_history`、`money-credit.quadrant_history`、`industrial.kitchin.zone_history`；三张象限图的轨迹点改成带 `name` 的对象，悬停能看到月份。库存那张会缺 1 月：统计局不发布 1 月的工业企业效益数据，图注里写明。
 - **配置回测的夏普是倍数不是百分比**：其它指标（收益、波动、回撤）要 ×100 转成百分数，`sharpe` 不能跟着乘——乘过头会变成 112.57 这种荒谬值。
 - 四个更新器都是「产物即契约」：字段名与 `layouts/{commodity,bond,allocation}/list.html`、`layouts/macro/*/list.html` 的读法一一对应，改字段名等于改模板。
 

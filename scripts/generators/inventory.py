@@ -119,3 +119,30 @@ def quadrant_position(axes: pd.DataFrame,
         "demand": block("需求", x, mx),
         "stock": block("库存", y, my),
     }
+
+
+def zone_history(axes: pd.DataFrame, months: int = 36) -> list:
+    """近 N 个月逐月落在哪一格
+
+    象限图上的点只说位置，不说是哪个月、属于哪一格；这张列示把两者补上。
+    分割用全样本中位数，与 quadrant_position 同一口径——换口径两边会对不上。
+    """
+    if axes is None or axes.empty:
+        return []
+    d = axes.dropna(subset=["需求", "库存"]).reset_index(drop=True)
+    if len(d) < 24:
+        return []
+    mx = round(float(d["需求"].median()), 1)
+    my = round(float(d["库存"].median()), 1)
+    rows = []
+    for _, r in d.tail(months).iterrows():
+        x, y = float(r["需求"]), float(r["库存"])
+        info = ZONES[(x >= mx, y >= my)]
+        rows.append({
+            "date": r["日期"].strftime("%Y-%m"),
+            "zone": info["zone"],
+            "tag": info["tag"],
+            "demand": round(x, 1),
+            "stock": round(y, 1),
+        })
+    return rows

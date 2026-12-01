@@ -140,6 +140,16 @@ def build(
         for idx, row in ax.tail(history_months).iterrows()
     ]
 
+    # 逐月象限：用同一组中位数判位置，与图表十字线和页面读数同源
+    quadrant_history = [
+        {
+            "date": h["date"],
+            "quadrant": QUADRANTS[("宽" if h["money"] >= money_m else "紧",
+                                   "宽" if h["credit"] >= credit_m else "紧")][0],
+        }
+        for h in history
+    ]
+
     payload = {
         "as_of": ax.index[-1].strftime("%Y-%m"),
         "updated": updated or datetime.now().strftime("%Y-%m-%d"),
@@ -172,6 +182,7 @@ def build(
                                  money_dir["direction"], credit_dir["direction"]),
         },
         "history": history,
+        "quadrant_history": quadrant_history,
         "note": (
             "横轴 M2 同比的 3 个月均值，纵轴是新增人民币贷款 12 个月滚动和的同比变化（信用脉冲），"
             "两轴都是水平值；十字虚线是 2019 年以来各自中位数。"
@@ -220,7 +231,8 @@ def chart_option(ax: pd.DataFrame, months: int = 96, compact: bool = False) -> D
     y_max = float(-int(-max(float(yq.iloc[1]) + pad_y, my + 2.0) // 5) * 5)
 
     last = points[-1]
-    trail = [[p["value"][0], p["value"][1]] for p in points[-36:]]
+    # 轨迹点带月份名：图上只连成金线，悬停才看得出哪个月走到哪
+    trail = [{"name": p["name"], "value": [p["value"][0], p["value"][1]]} for p in points[-36:]]
 
     def zone(name, x0, y0, x1, y1, color, pos):
         label: Dict[str, Any] = {"position": pos}

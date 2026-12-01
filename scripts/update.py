@@ -267,9 +267,6 @@ def update_industrial(use_cache: bool = True, offline: bool = False):
         return
 
     cg = ChartGenerator(CHARTS_DIR / "macro")
-    if not value_added.empty:
-        path = cg.save("industrial-value-added", cg.industrial_value_added(value_added))
-        print(f"  图表: {path}")
     if not enterprise.empty:
         p1 = cg.save("inventory-cycle", cg.inventory_cycle(enterprise))
         p2 = cg.save("inventory-quadrant", cg.inventory_quadrant(enterprise))
@@ -278,24 +275,13 @@ def update_industrial(use_cache: bool = True, offline: bool = False):
                      cg.inventory_quadrant(enterprise, compact=True))
         print(f"  图表: {p1}, {p2}, {p3}")
 
-    # 美林时钟需要 CPI：优先读宏观缓存，缺失时静默跳过象限判断
-    def _read_cache(name):
-        path = MACRO_CACHE / f"{name}.csv"
-        if not path.exists():
-            return None
-        try:
-            return pd.read_csv(path, parse_dates=["日期"])
-        except Exception:
-            return None
-
-    cpi = _read_cache("cpi")
-    ppi = _read_cache("ppi")
-
-    payload = build_payload(value_added, enterprise, cpi, updated=TODAY, ppi=ppi)
+    # 2026-12：工业增加值同比那张图随美林时钟一起下线，不再出图；
+    # 读数仍写进 payload["value_added"]，作为数据源凭证
+    payload = build_payload(value_added, enterprise, updated=TODAY)
     path = write_payload(payload, SNAPSHOT_DIR / "industrial.json")
     kitchin = payload.get("kitchin", {})
-    clock = payload.get("clock", {})
-    print(f"  状态: 库存周期 {kitchin.get('phase', '—')} / 美林时钟 {clock.get('phase', '—')}")
+    print(f"  状态: 库存周期 {kitchin.get('phase', '—')}"
+          f"（水平位置 {kitchin.get('position', {}).get('zone', '—')}）")
     print(f"[工业库存] 完成 → {path}")
 
 
@@ -545,14 +531,14 @@ def update_cycle_matrix():
     stage = int(last["阶段号"])
     info = ASSET_PHASE_SUGGESTION.get(stage, ASSET_PHASE_SUGGESTION[6])
 
-    # 近 24 个月足够看清一次切换；给太长会把首页那条色带压成一条缝
+    # 近 36 个月：覆盖一次完整的六阶段轮转，页面按 12 列 × 3 行逐月列示
     recent = [
         {
             "date": idx.strftime("%Y-%m"),
             "阶段号": int(row["阶段号"]),
             "阶段名": row["阶段名"],
         }
-        for idx, row in df.tail(24).iterrows()
+        for idx, row in df.tail(36).iterrows()
     ]
 
     payload = {

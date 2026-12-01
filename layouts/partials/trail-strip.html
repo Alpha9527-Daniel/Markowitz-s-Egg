@@ -1,0 +1,25 @@
+{{/* 近 N 个月状态列示：12 列一格，逐格给年月与状态名。
+
+     存在的理由：象限图只连出一条金线，读者看不出哪个点对应哪个月、落在哪一格。
+     这里按日历顺序排开，最后一个月（当期）加金底。
+     入参：
+       rows  — [{date, label}]，按时间正序，最后一格自动标为当期
+       tones — dict，状态名 → 色条类（g1/g2/r1/r2/w/n），缺省走灰
+       note  — 图注，可选 */}}
+{{ $rows := .rows }}
+{{ $tones := .tones }}
+{{ $note := .note }}
+{{ with $rows }}
+<div class="trail">
+  <div class="trail-grid">
+    {{ $last := len . }}
+    {{ range $i, $r := . }}
+    <div class="trail-cell t-{{ index $tones $r.label | default "n" }}{{ if eq (add $i 1) $last }} is-current{{ end }}">
+      <span class="trail-date">{{ $r.date }}</span>
+      <span class="trail-label">{{ $r.label }}</span>
+    </div>
+    {{ end }}
+  </div>
+  {{ with $note }}<p class="trail-note">{{ . }}</p>{{ end }}
+</div>
+{{ end }}
