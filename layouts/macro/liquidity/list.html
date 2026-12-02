@@ -33,23 +33,27 @@
 
   <div class="lq-grid">
     {{ range .indicators }}
-    <div class="lq-card">
+    <div class="lq-card{{ if eq .id "credit_spread" }} lq-card--wide{{ end }}">
       <div class="lq-head">
         <span class="lq-label">{{ .label }}</span>
         <span class="lq-tag lq-tag--{{ .tone }}">{{ .tag }}</span>
       </div>
       <div class="lq-value">{{ .value }}<span class="lq-unit">{{ .unit }}</span></div>
-      <div class="w-full chart" data-chart-url="/charts/macro/{{ if eq .id "fdr007" }}dr007{{ else }}credit-spread{{ end }}.json" style="height:168px"></div>
+      {{ if eq .id "credit_spread" }}
+      <div class="w-full chart" data-chart-url="/charts/macro/credit-spread.json" style="height:220px"></div>
+      {{ else }}
+      <a class="lq-note-link" href="{{ $base }}macro/rate/">十年走廊图 →</a>
+      {{ end }}
       <div class="lq-meta">
-        {{ if eq .id "fdr007" }}
-          <span>20 日偏离 <b>{{ if gt .dev_20d_bp 0.0 }}+{{ end }}{{ .dev_20d_bp }}bp</b></span>
-          <span>5 日 <b>{{ if gt .chg_5d_bp 0.0 }}+{{ end }}{{ .chg_5d_bp }}bp</b></span>
-          <span>分位 {{ .percentile }}（近 1 年）</span>
-        {{ else }}
+        {{ if eq .id "credit_spread" }}
           <span>20 日 <b>{{ if gt .chg_20d_bp 0.0 }}+{{ end }}{{ .chg_20d_bp }}bp</b></span>
           {{ with .premium_bp }}<span>AA−AAA <b>{{ . }}bp</b></span>{{ end }}
           <span>中位 {{ .median_bp }}bp</span>
-          <span>分位 {{ .percentile }}（近 3 月）</span>
+          <span>分位 {{ .percentile }}（{{ .window }}）</span>
+        {{ else }}
+          <span>20 日偏离 <b>{{ if gt .dev_20d_bp 0.0 }}+{{ end }}{{ .dev_20d_bp }}bp</b></span>
+          <span>5 日 <b>{{ if gt .chg_5d_bp 0.0 }}+{{ end }}{{ .chg_5d_bp }}bp</b></span>
+          <span>分位 {{ .percentile }}（{{ .window }}）</span>
         {{ end }}
       </div>
       <div class="lq-judge">{{ .judge }}</div>
@@ -58,6 +62,8 @@
   </div>
 
   <p class="panel-note" style="margin-top:var(--s4); line-height:1.8">
+    DR001 / DR007 的十年走势在<a class="link-muted" href="{{ $base }}macro/rate/">「核心利率和利率走廊」</a>，
+    与本页的政策利率廊道同图；本页只取近一年的分位与 20 日偏离，回答「最近这几天紧不紧」，不去讲历史位置。
     FDR007 是 DR007 的定盘替代口径（同一批存款类机构，日间差 0–5bp），用于判断资金面边际；
     信用利差取 AA 中票 5Y − 国债 5Y，AA 档对信用风险的重定价更敏感，AAA 档的变动更多来自流动性溢价。
     两层的交叉含义：资金紧而利差未走阔，通常属短端流动性扰动，不必下调仓位；资金松而利差走阔，则指向信用传导受阻、资金未流入实体。

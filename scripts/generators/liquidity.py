@@ -158,7 +158,7 @@ def build(
                     "value": round(float(s.loc[d0]), 2),
                     "dev_bp": round(float((s.loc[d0] - ma.loc[d0]) * 100), 0),
                 }
-                note += (f"；图中 {spike['date']} 的 {spike['value']}% 是跨年备付造成的季节性尖峰"
+                note += (f"；十年走廊图上 {spike['date']} 的 {spike['value']}% 是跨年备付造成的季节性尖峰"
                          f"（偏离 20 日均 {spike['dev_bp']:+.0f}bp），跨年后即刻回落，不作趋势读")
 
             indicators.append({
