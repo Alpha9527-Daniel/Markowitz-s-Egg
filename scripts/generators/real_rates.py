@@ -313,7 +313,7 @@ def build(
              "markLine": {
                  "silent": True, "symbol": "none",
                  "lineStyle": {"color": "#4b5561", "width": 1, "type": "dashed"},
-                 "label": {"show": True, "formatter": "实际利率 0", "color": TEXT, "fontSize": 10,
+                 "label": {"show": True, "formatter": "实际利率 = 0", "color": TEXT, "fontSize": 10,
                            "position": "insideEndTop"},
                  "data": [{"yAxis": 0}],
              }},
