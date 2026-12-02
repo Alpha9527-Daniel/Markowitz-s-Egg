@@ -143,14 +143,6 @@ def fetch_social_finance() -> pd.DataFrame:
     return df
 
 
-def fetch_shibor() -> pd.DataFrame:
-    """上海银行间同业拆放利率 SHIBOR（全期限）"""
-    df = ak.interest_rate_shibor_js()
-    df["日期"] = pd.to_datetime(df["日期"], errors="coerce")
-    df = df.sort_values("日期").reset_index(drop=True)
-    return df
-
-
 def fetch_cn_us_yield() -> pd.DataFrame:
     """中美国债收益率（2/5/10/30年 + 期限利差）"""
     df = ak.bond_zh_us_yield_em()
@@ -185,7 +177,6 @@ FETCHERS = {
     "reserve_ratio": fetch_reserve_ratio,
     "money_supply": fetch_money_supply,
     "social_finance": fetch_social_finance,
-    "shibor": fetch_shibor,
     "cn_us_yield": fetch_cn_us_yield,
     "usd_cny": fetch_usd_cny,
 }

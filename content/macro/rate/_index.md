@@ -1,5 +1,5 @@
 ---
 title: "利率走廊"
 nameEN: "Rate Corridor"
-description: "中国政策利率阶梯图、利率走廊（SLF上限/OMO中枢/超额准备金下限）、SHIBOR、美国利率、中美利差。"
+description: "政策利率与 DR001 / DR007 的十年走廊、美债 10Y 的实际利率与通胀预期分解、中美名义与实际利差。"
 ---

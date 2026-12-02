@@ -99,6 +99,75 @@ def fetch_repo_fixing(
         raise
 
 
+def fetch_repo_fixing_history(
+    cache_dir: Path, years: int = 10, use_cache: bool = True, offline: bool = False
+) -> tuple[pd.DataFrame, dict]:
+    """银银间回购定盘利率的长历史（默认近 10 年），只给利率走廊那张图用。
+
+    为什么要单开一份：`interest_rate_repo_query_cm` 只回「最近一年」这个窗口，
+    而走廊图要看十年，得走历史窗口接口 `interest_rate_repo_hist_cm`——它单次
+    最多给一年，所以按年回补。两份缓存刻意分开（repo_fixing.csv 是近一年，
+    分位与尖峰判断写的是「近一年」口径，混进十年历史会悄悄改掉那个读数的含义）。
+
+    FDR001 / FDR007 从 2017-05-31 才有（2016 年只有全市场的 FR 定盘），所以十年
+    窗口的前一年半是空的——图上留着空白，不补零、不用 FR 顶替：
+    两种口径的参与者不同，接起来会被读成一次利率跳变。
+    """
+    path = Path(cache_dir) / "repo_fixing_hist.csv"
+    cached = _load_cache(path)
+    today = pd.Timestamp.today().normalize()
+    start_year = today.year - years + 1
+
+    if offline:
+        if cached is not None and len(cached):
+            return _done("repo_hist", cached, {"source": "银银间回购定盘利率·长历史（离线缓存）", "cache": True})
+        return _done("repo_hist", pd.DataFrame(columns=["date", "fdr001", "fdr007"]),
+                     {"source": "none", "cache": False})
+
+    if use_cache and cached is not None and len(cached) and cached["date"].max() >= today - pd.Timedelta(days=5):
+        return _done("repo_hist", cached, {"source": "银银间回购定盘利率·长历史（本地缓存）", "cache": True})
+
+    have_years = set(cached["date"].dt.year) if cached is not None and len(cached) else set()
+    frames = [cached] if cached is not None and len(cached) else []
+    fetched, failed = 0, []
+    for y in range(start_year, today.year + 1):
+        # 往年只要缓存里已经有就不重复拉；当年永远重拉（还在增长）
+        if y in have_years and y < today.year:
+            continue
+        try:
+            df = ak.interest_rate_repo_hist_cm(start_date=f"{y}0101", end_date=f"{y}1231")
+            if df is None or not len(df):
+                failed.append(str(y))
+                continue
+            frames.append(pd.DataFrame({
+                "date": pd.to_datetime(df["date"]),
+                "fdr001": pd.to_numeric(df["FDR001"], errors="coerce"),
+                "fdr007": pd.to_numeric(df["FDR007"], errors="coerce"),
+            }))
+            fetched += 1
+        except Exception as exc:  # 单年失败不拖垮整条序列
+            failed.append(f"{y}:{type(exc).__name__}")
+        time.sleep(_THROTTLE)
+
+    if not frames:
+        return _done("repo_hist", pd.DataFrame(columns=["date", "fdr001", "fdr007"]),
+                     {"source": "none", "cache": False, "warning": "长历史接口不可达"})
+
+    out = pd.concat(frames, ignore_index=True)
+    # 只按日期去重，不按数值过滤：2016 年只有全市场 FR 定盘、FDR 为空，
+    # 这些行留着当坐标轴，走廊图前半段就只画政策利率
+    out = out.drop_duplicates(subset=["date"], keep="last")
+    out = out.sort_values("date").reset_index(drop=True)
+    _save_cache(path, out)
+    meta = {
+        "source": "中国外汇交易中心 FDR001 / FDR007（银银间回购定盘利率·历史窗口）",
+        "cache": False, "years_fetched": fetched,
+    }
+    if failed:
+        meta["warning"] = "部分年份未取到：" + ", ".join(failed)
+    return _done("repo_hist", out, meta)
+
+
 def _month_ranges(months: int) -> list[tuple[str, str]]:
     """从今天往回数 months 个月，切成 [(start, end)]，每段不超过一个月。"""
     today = pd.Timestamp.today().normalize()

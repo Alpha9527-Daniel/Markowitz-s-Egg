@@ -119,9 +119,13 @@ class ChartGenerator:
             ],
             "dataZoom": [
                 {"type": "inside", "start": 0, "end": 100},
-                {"type": "slider", "start": 0, "end": 100, "bottom": 5,
+                {"type": "slider", "start": 0, "end": 100, "bottom": 5, "height": 12,
+                 "showDataShadow": False,
                  "borderColor": COLOR_AXIS, "backgroundColor": COLOR_SPLIT,
-                 "textStyle": {"color": COLOR_TEXT}},
+                 "fillerColor": "rgba(221,186,78,0.10)",
+                 "handleStyle": {"color": COLOR_AXIS, "borderColor": COLOR_ACCENT},
+                 "moveHandleStyle": {"color": COLOR_AXIS},
+                 "textStyle": {"color": COLOR_TEXT, "fontSize": 9}},
             ],
         })
         return opt
@@ -234,111 +238,80 @@ class ChartGenerator:
             return _base_option("CGPI 暂无数据")
         return self.line_chart(dates, series, "企业商品价格指数 CGPI (%)")
 
-    # ============ 利率走廊系列图表 ============
+    # ============ 中美利差与收益率曲线 ============
 
-    def lpr_step(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """中国 LPR 阶梯线（1Y/5Y），政策利率用阶梯线"""
-        if df.empty or "日期" not in df.columns:
-            return _base_option("LPR 暂无数据")
-        lpr1 = df.dropna(subset=["1年期LPR"]) if "1年期LPR" in df.columns else df
-        lpr5 = df.dropna(subset=["5年期以上LPR"]) if "5年期以上LPR" in df.columns else df
-        dates = lpr1["日期"].dt.strftime("%Y-%m-%d").tolist()
-        series = [
-            {"name": "1年期LPR", "type": "step",
-             "data": [round(float(v), 2) for v in lpr1["1年期LPR"]]},
-        ]
-        if len(lpr5):
-            series.append({"name": "5年期以上LPR", "type": "step",
-                           "data": [round(float(v), 2) for v in lpr5["5年期以上LPR"]]})
-        opt = _base_option("中国 LPR 报价利率")
-        opt.update({
-            "grid": {"top": 50, "right": 30, "bottom": 60, "left": 60},
-            "legend": {"data": [s["name"] for s in series], "textStyle": {"color": COLOR_TEXT}, "top": 10},
-            "xAxis": {"type": "category", "data": dates,
-                      "axisLine": _axis_line(), "axisLabel": {"color": COLOR_TEXT, "rotate": 30}},
-            "yAxis": {"type": "value", "name": "%", "splitLine": _split_line(),
-                      "axisLine": _axis_line(), "axisLabel": {"color": COLOR_TEXT}},
-            "series": [
-                {"name": s["name"], "type": "line", "step": "end", "data": s["data"],
-                 "showSymbol": False, "lineStyle": {"width": 2, "color": PALETTE[i]},
-                 "itemStyle": {"color": PALETTE[i]}}
-                for i, s in enumerate(series)
-            ],
-            "dataZoom": [{"type": "inside"}, {"type": "slider", "bottom": 5,
-                         "borderColor": COLOR_AXIS, "textStyle": {"color": COLOR_TEXT}}],
-        })
-        return opt
+    def cn_us_yield(self, df: pd.DataFrame, years: int = 10) -> Dict[str, Any]:
+        """中美国债 10Y 收益率 + 中美利差（近十年，双轴）
 
-    def shibor_term_structure(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """SHIBOR 多期限折线（O/N、1W、1M、3M、1Y）"""
-        if df.empty:
-            return _base_option("SHIBOR 暂无数据")
-        terms = [("O/N-定价", "O/N"), ("1W-定价", "1W"), ("1M-定价", "1M"),
-                 ("3M-定价", "3M"), ("1Y-定价", "1Y")]
-        dates = df["日期"].dt.strftime("%Y-%m-%d").tolist()
-        series = []
-        for i, (col, name) in enumerate(terms):
-            if col in df.columns:
-                series.append({"name": name,
-                               "data": [round(float(v), 4) if pd.notna(v) else None for v in df[col]],
-                               "color": PALETTE[i]})
-        opt = _base_option("SHIBOR 期限结构")
-        opt.update({
-            "grid": {"top": 50, "right": 30, "bottom": 60, "left": 60},
-            "legend": {"data": [s["name"] for s in series], "textStyle": {"color": COLOR_TEXT}, "top": 10},
-            "xAxis": {"type": "category", "data": dates,
-                      "axisLine": _axis_line(), "axisLabel": {"color": COLOR_TEXT}},
-            "yAxis": {"type": "value", "name": "%", "splitLine": _split_line(),
-                      "axisLine": _axis_line(), "axisLabel": {"color": COLOR_TEXT}},
-            "series": [
-                {"name": s["name"], "type": "line", "data": s["data"], "smooth": True,
-                 "showSymbol": False, "lineStyle": {"width": 1.5, "color": s["color"]},
-                 "itemStyle": {"color": s["color"]}}
-                for s in series
-            ],
-            "dataZoom": [{"type": "inside"}, {"type": "slider", "bottom": 5,
-                         "borderColor": COLOR_AXIS, "textStyle": {"color": COLOR_TEXT}}],
-        })
-        return opt
-
-    def cn_us_yield(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """中美国债 10Y 收益率 + 中美利差"""
+        把窗口收到十年：这张图原来画 1990 年以来的全部日频数据（9400 个点），
+        280px 高度下挤成一条噪声带，看不出利差周期。十年窗口配 dataZoom 足够，
+        再往前是另一个汇率与利率制度，混在一起读不出信息。
+        用时间轴而不是类目轴：类目轴上 2500 个 "25-11" 会重复，悬停分不清是哪天。
+        """
         if df.empty:
             return _base_option("中美利差 暂无数据")
-        dates = df["日期"].dt.strftime("%Y-%m").tolist()
+
+        d = df.copy()
+        d["日期"] = pd.to_datetime(d["日期"], errors="coerce")
+        d = d.dropna(subset=["日期"]).sort_values("日期")
+        start = d["日期"].max() - pd.DateOffset(years=years)
+        d = d[d["日期"] >= start]
+
+        def pts(col: str):
+            if col not in d.columns:
+                return []
+            return [[day.strftime("%Y-%m-%d"), round(float(v), 3) if pd.notna(v) else None]
+                    for day, v in zip(d["日期"], d[col])]
+
+        # 三条线要用三种颜色：PALETTE 全是金色系，取前两项会分不清哪条是中国哪条是美国
         series = []
-        col_map = [("中国国债收益率10年", "中国10Y"), ("美国国债收益率10年", "美国10Y")]
-        for i, (col, name) in enumerate(col_map):
-            if col in df.columns:
-                series.append({"name": name,
-                               "data": [round(float(v), 3) if pd.notna(v) else None for v in df[col]],
-                               "color": PALETTE[i]})
-        # 中美利差
-        if "中国国债收益率10年" in df.columns and "美国国债收益率10年" in df.columns:
-            spread = (df["中国国债收益率10年"] - df["美国国债收益率10年"]).round(3).tolist()
-            spread = [v if pd.notna(v) else None for v in spread]
-            series.append({"name": "中美利差(右轴)", "data": spread, "color": PALETTE[4], "yAxisIndex": 1})
-        opt = _base_option("中美 10Y 国债收益率与利差")
+        for col, name, color in [("中国国债收益率10年", "中国10Y", "#ddba4e"),
+                                 ("美国国债收益率10年", "美国10Y", "#8ea3b8")]:
+            data = pts(col)
+            if data:
+                series.append({"name": name, "data": data, "color": color})
+        if "中国国债收益率10年" in d.columns and "美国国债收益率10年" in d.columns:
+            spread = (d["中国国债收益率10年"] - d["美国国债收益率10年"])
+            series.append({
+                "name": "中美利差(右轴)",
+                "data": [[day.strftime("%Y-%m-%d"), round(float(v), 3) if pd.notna(v) else None]
+                         for day, v in zip(d["日期"], spread)],
+                "color": "#c2532f", "yAxisIndex": 1, "dashed": True,
+            })
+
+        # 标题交给页面上的 sheet 头，图内不再画：左上角标题和顶部图例会撞在一起
+        opt = _base_option()
         opt.update({
-            "grid": {"top": 50, "right": 60, "bottom": 60, "left": 60},
-            "legend": {"data": [s["name"] for s in series], "textStyle": {"color": COLOR_TEXT}, "top": 10},
-            "xAxis": {"type": "category", "data": dates,
-                      "axisLine": _axis_line(), "axisLabel": {"color": COLOR_TEXT}},
+            "grid": {"top": 44, "right": 62, "bottom": 58, "left": 60},
+            "legend": {"data": [s["name"] for s in series], "textStyle": {"color": COLOR_TEXT},
+                       "top": 6, "left": "center", "icon": "roundRect",
+                       "itemHeight": 6, "itemWidth": 12},
+            "xAxis": {"type": "time", "axisLine": _axis_line(),
+                      "axisLabel": {"color": COLOR_TEXT, "hideOverlap": True}},
             "yAxis": [
-                {"type": "value", "name": "%", "splitLine": _split_line(),
+                {"type": "value", "name": "%", "scale": True, "splitLine": _split_line(),
                  "axisLine": _axis_line(), "axisLabel": {"color": COLOR_TEXT}},
-                {"type": "value", "name": "利差%", "splitLine": {"show": False},
+                {"type": "value", "name": "利差%", "scale": True, "splitLine": {"show": False},
                  "axisLine": _axis_line(), "axisLabel": {"color": COLOR_TEXT}},
             ],
             "series": [
-                {"name": s["name"], "type": "line", "data": s["data"], "smooth": True,
-                 "showSymbol": False, "lineStyle": {"width": 2, "color": s["color"]},
+                {"name": s["name"], "type": "line", "data": s["data"],
+                 "smooth": not s.get("dashed"), "showSymbol": False, "connectNulls": True,
+                 "lineStyle": {"width": 2, "color": s["color"],
+                               "type": "dashed" if s.get("dashed") else "solid"},
                  "itemStyle": {"color": s["color"]},
                  "yAxisIndex": s.get("yAxisIndex", 0)}
                 for s in series
             ],
-            "dataZoom": [{"type": "inside"}, {"type": "slider", "bottom": 5,
-                         "borderColor": COLOR_AXIS, "textStyle": {"color": COLOR_TEXT}}],
+            "dataZoom": [
+                {"type": "inside"},
+                {"type": "slider", "bottom": 6, "height": 12, "showDataShadow": False,
+                 "borderColor": "#2a3038", "backgroundColor": "#0b0e13",
+                 "fillerColor": "rgba(221,186,78,0.10)",
+                 "handleStyle": {"color": "#2a3038", "borderColor": COLOR_ACCENT},
+                 "moveHandleStyle": {"color": "#2a3038"},
+                 "textStyle": {"color": COLOR_TEXT, "fontSize": 9}},
+            ],
         })
         return opt
 
@@ -393,8 +366,13 @@ class ChartGenerator:
                 "itemStyle": {"color": c},
                 "areaStyle": {"opacity": 0.12, "color": c},
             }],
-            "dataZoom": [{"type": "inside"}, {"type": "slider", "bottom": 5,
-                         "borderColor": COLOR_AXIS, "textStyle": {"color": COLOR_TEXT}}],
+            "dataZoom": [{"type": "inside"}, {"type": "slider", "bottom": 5, "height": 12,
+                         "showDataShadow": False, "borderColor": COLOR_AXIS,
+                         "backgroundColor": COLOR_SPLIT,
+                         "fillerColor": "rgba(221,186,78,0.10)",
+                         "handleStyle": {"color": COLOR_AXIS, "borderColor": COLOR_ACCENT},
+                         "moveHandleStyle": {"color": COLOR_AXIS},
+                         "textStyle": {"color": COLOR_TEXT, "fontSize": 9}}],
         })
         return opt
 

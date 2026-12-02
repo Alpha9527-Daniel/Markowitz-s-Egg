@@ -196,6 +196,10 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 - **周期矩阵页已撤下美林时钟**（2026-12-01）：它的增长轴（工业增加值）与库存模型的营收轴重复，CPI / PPI 双口径还会给出两个象限。模型矩阵第四格改由宏观因子模型（分位数口径）承担，`industrial.json` 不再写 `clock`，`clock_state` / `CLOCK_PHASES` / `_inflation_series` 一并删除，工业增加值同比那张图同时下线（读数仍留在 `value_added` 作数据源凭证）。
 - **四个模型各带一张逐月列示**（`partials/trail-strip.html`，12 列 × 3 行）：象限图的金线只给方向，读者看不出哪个点对应哪个月，列示把「哪个月落在哪一格」按日历排开。数据侧同源产出——`cycle-matrix.recent_stages`（24→36 个月）、`macro-indicators.quadrant_history`、`money-credit.quadrant_history`、`industrial.kitchin.zone_history`；三张象限图的轨迹点改成带 `name` 的对象，悬停能看到月份。库存那张会缺 1 月：统计局不发布 1 月的工业企业效益数据，图注里写明。
 - **配置回测的夏普是倍数不是百分比**：其它指标（收益、波动、回撤）要 ×100 转成百分数，`sharpe` 不能跟着乘——乘过头会变成 112.57 这种荒谬值。
+- **利率走廊图归 `--policy`，不归 `--liquidity`**（2026-12-01 重做）：政策利率走阶跃线（`generators/policy_path.py` 手写 15 档，2015-10-27 2.25% → 2025-05-08 1.40%），不能画成折线——台阶之间是「没变」，不是「渐变」。2026-11-01 公开市场操作改隔夜品种，用 `markLine` 竖线单独标注并切到隔夜利率，否则整条线掉下去会被读成降息。DR007 / DR001 是市场利率，日频，与政策利率同图才看得出「走廊」是宽是窄。
+- **DR 定盘的长历史要按年回补**：`interest_rate_repo_query_cm` 只回最近一年，十年窗口得走 `interest_rate_repo_hist_cm(start_date, end_date)` 按年拉，存 `repo_fixing_hist.csv`，往年命中缓存即跳过。FDR001 / FDR007 自 2017-05-31 才有，2016 年只有全市场 FR 定盘——合并时**不能按数值过滤空行**，那些行要留着当坐标轴起点。
+- **利率页一次下了三张图**（2026-12-01）：LPR 阶梯、SHIBOR 期限结构、中国国债收益率曲线。LPR 阶梯与走廊图信息重复（都是政策利率台阶），后两张曲线上游时常断档。`fetch_shibor` 与 `shibor` 抓取项一并删除，别再从 `macro_data.py` 找它。现在这页是上二下三：中国核心利率 + 走廊图，下面美债实际利率、中美国债 10Y 与利差、中美利差 bp。
+- **十年日频序列必须用时间轴**：`xAxis.type: "time"` + `[[日期字符串, 值], ...]`，用 `category` 轴配 `%y-%m` 标签会在同一格叠出十几个点、tooltip 分不清是哪天。`dataZoom` 要加 `showDataShadow: False`，否则长序列的缩略波形会把整条填成密集灰带，看着像脏数据（三处 slider 已统一）。
 - 四个更新器都是「产物即契约」：字段名与 `layouts/{commodity,bond,allocation}/list.html`、`layouts/macro/*/list.html` 的读法一一对应，改字段名等于改模板。
 
 ### 首页样本组合（`--portfolios`）
@@ -247,7 +251,8 @@ PMI 分项（新订单/产成品库存）没有月度公开接口；社融存量
 
 ### 流动性层（日频：资金面 + 信用利差）
 
-`python scripts/update.py --liquidity` → `data/liquidity.json` + `static/charts/macro/{dr007,credit-spread}.json`
+`python scripts/update.py --liquidity` → `data/liquidity.json` + `static/charts/macro/credit-spread.json`
+（DR007 那张图 2026-12-01 起并入利率走廊，由 `--policy` 出图，见上文「利率走廊图」）
 
 指标层是月频，最快也要等到次月中旬；流动性层是日频，用来填这一个月的真空期。
 

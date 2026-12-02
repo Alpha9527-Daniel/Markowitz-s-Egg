@@ -29,7 +29,8 @@ AXIS = "#2a3038"
 
 HIGH_PCT = 80
 LOW_PCT = 20
-WINDOW_DAYS = 1250   # 近 5 年，约 1250 个交易日
+WINDOW_DAYS = 1250   # 近 5 年，约 1250 个交易日（分位口径）
+CHART_DAYS = 2520    # 图看十年：五年窗口看不出实际利率的完整一轮周期
 
 
 def _chg_bp(series: pd.Series, days: int = 20) -> float:
@@ -287,18 +288,26 @@ def build(
         charts_dir = Path(charts_dir)
         charts_dir.mkdir(parents=True, exist_ok=True)
 
-        tail = core.tail(WINDOW_DAYS)
-        dates = [d.strftime("%y-%m") for d in tail.index]
-        opt = _base(dates)
+        # 十年窗口 + 时间轴：类目轴上 2500 个 "25-11" 会重复，悬停分不清是哪一天
+        tail = core.tail(CHART_DAYS)
+
+        def pts(series: pd.Series) -> list:
+            return [[d.strftime("%Y-%m-%d"), round(float(v), 2)]
+                    for d, v in zip(series.index, series)]
+
+        opt = _base([])
+        opt["xAxis"] = {"type": "time", "axisLine": {"lineStyle": {"color": AXIS}},
+                        "axisLabel": {"color": "#8f887a", "fontSize": 10, "hideOverlap": True},
+                        "splitLine": {"show": False}}
         opt["yAxis"] = _y_axis("%")
         opt["series"] = [
-            {"name": "名义 10Y", "type": "line", "data": [round(float(v), 2) for v in tail["nominal"]],
+            {"name": "名义 10Y", "type": "line", "data": pts(tail["nominal"]),
              "showSymbol": False, "lineStyle": {"color": GREY, "width": 1.2},
              "itemStyle": {"color": GREY}},
-            {"name": "通胀预期", "type": "line", "data": [round(float(v), 2) for v in tail["be"]],
+            {"name": "通胀预期", "type": "line", "data": pts(tail["be"]),
              "showSymbol": False, "lineStyle": {"color": BRONZE, "width": 1.2, "type": "dashed"},
              "itemStyle": {"color": BRONZE}},
-            {"name": "实际利率", "type": "line", "data": [round(float(v), 2) for v in tail["real"]],
+            {"name": "实际利率", "type": "line", "data": pts(tail["real"]),
              "showSymbol": False, "lineStyle": {"color": GOLD, "width": 2},
              "itemStyle": {"color": GOLD}, "areaStyle": {"color": "rgba(221,186,78,0.10)"},
              "markLine": {
@@ -312,15 +321,19 @@ def build(
         write_json(charts_dir / "real-rate.json", _clean(opt))
 
         if real_spread_bp is not None:
-            sp = m.tail(WINDOW_DAYS)
-            sdates = [d.strftime("%y-%m") for d in sp.index]
-            sopt = _base(sdates)
+            sp = m.tail(CHART_DAYS)
+            sopt = _base([])
+            sopt["xAxis"] = {"type": "time", "axisLine": {"lineStyle": {"color": AXIS}},
+                             "axisLabel": {"color": "#8f887a", "fontSize": 10, "hideOverlap": True},
+                             "splitLine": {"show": False}}
             sopt["yAxis"] = _y_axis("bp")
             sopt["series"] = [
-                {"name": "名义利差", "type": "line", "data": [round(float(v), 0) for v in sp["nom_bp"]],
+                {"name": "名义利差", "type": "line",
+                 "data": [[d.strftime("%Y-%m-%d"), round(float(v), 0)] for d, v in zip(sp.index, sp["nom_bp"])],
                  "showSymbol": False, "lineStyle": {"color": GREY, "width": 1.2},
                  "itemStyle": {"color": GREY}},
-                {"name": "实际利差", "type": "line", "data": [round(float(v), 0) for v in sp["real_bp"]],
+                {"name": "实际利差", "type": "line",
+                 "data": [[d.strftime("%Y-%m-%d"), round(float(v), 0)] for d, v in zip(sp.index, sp["real_bp"])],
                  "showSymbol": False, "lineStyle": {"color": GOLD, "width": 1.8},
                  "itemStyle": {"color": GOLD},
                  "markLine": {

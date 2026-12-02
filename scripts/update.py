@@ -91,15 +91,11 @@ def update_macro(use_cache: bool = True, offline: bool = False):
     if "leverage" in data and not data["leverage"].empty:
         charts["leverage"] = cg.save("leverage", cg.leverage_line(data["leverage"]))
 
-    # 利率走廊系列图表
+    # 利率图表：2026-12 起只留中美国债 10Y（LPR 阶梯、SHIBOR 期限结构、
+    # 中国国债收益率曲线三张图已从利率页撤下，不再出图；LPR 读数仍在 KPI 里用）
     rate_charts = {}
-    if "lpr" in data and not data["lpr"].empty:
-        rate_charts["lpr"] = cg.save("lpr-step", cg.lpr_step(data["lpr"]))
-    if "shibor" in data and not data["shibor"].empty:
-        rate_charts["shibor"] = cg.save("shibor", cg.shibor_term_structure(data["shibor"]))
     if "cn_us_yield" in data and not data["cn_us_yield"].empty:
         rate_charts["cn_us_yield"] = cg.save("cn-us-yield", cg.cn_us_yield(data["cn_us_yield"]))
-        rate_charts["yield_curve"] = cg.save("yield-curve", cg.yield_curve(data["cn_us_yield"]))
 
     # 汇率图表 + 首页/宏观概览要用的读数（data/fx.json）
     if "usd_cny" in data and not data["usd_cny"].empty:
@@ -825,9 +821,11 @@ def update_rates(use_cache: bool = True, offline: bool = False):
 
 
 def update_policy(offline: bool = False):
-    """政策利率层：央行公开市场操作（隔夜 / 7 天逆回购）操作利率。"""
+    """政策利率层：央行公开市场操作（隔夜 / 7 天逆回购）操作利率 + 利率走廊图。"""
+    from fetchers.liquidity_data import fetch_repo_fixing_history
     from fetchers.policy_rate import fetch_omo
     from generators.policy import build as build_policy
+    from generators.rate_corridor import write_chart
 
     print("\n[政策利率层] OMO 隔夜与 7 天逆回购")
     payload = build_policy(fetch_omo(POLICY_CACHE, offline=offline),
@@ -842,6 +840,21 @@ def update_policy(offline: bool = False):
         amt = f"{card['amount']:.0f} 亿" if card.get("amount") else ""
         print(f"  {card['label']:8s} {card['value']:.2f}%  {card['date']}  "
               f"较上次 {chg_txt}  {amt}")
+
+    # 利率走廊：政策利率（阶跃）+ DR001 / DR007（日频），十年窗口。
+    # 长历史走 chinamoney 的历史窗口接口，按年回补，失败不阻断政策层。
+    try:
+        fdr, meta = fetch_repo_fixing_history(LIQUIDITY_CACHE, years=10, offline=offline)
+        omo_1d = payload.get("omo_1d") or {}
+        path = write_chart(fdr, CHARTS_DIR / "macro" / "rate-corridor.json",
+                           overnight_rate=omo_1d.get("value"), years=10)
+        last = fdr["date"].max().strftime("%Y-%m-%d") if len(fdr) else "—"
+        print(f"  利率走廊 → {path}（DR 至 {last}）")
+        with_meta = meta
+        if with_meta.get("warning"):
+            print(f"  提示：{with_meta['warning']}")
+    except Exception as exc:
+        print(f"  利率走廊图跳过：{type(exc).__name__} {exc}")
 
 
 def update_money_credit():

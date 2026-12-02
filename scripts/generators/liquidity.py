@@ -183,36 +183,8 @@ def build(
             })
             payload["as_of"] = s.index[-1].strftime("%Y-%m-%d")
 
-        if charts_dir:
-            s7 = fdr.set_index("date")["fdr007"].dropna().sort_index().tail(250)
-            s1 = fdr.set_index("date")["fdr001"].dropna().sort_index().tail(250)
-            dates = [d.strftime("%m-%d") for d in s7.index]
-            charts_dir.mkdir(parents=True, exist_ok=True)
-            opt = _line_option(dates, [
-                {
-                    "name": "DR007", "type": "line", "data": [round(float(v), 4) for v in s7],
-                    "showSymbol": False, "smooth": False,
-                    "lineStyle": {"color": GOLD, "width": 1.6},
-                    "itemStyle": {"color": GOLD},
-                    "areaStyle": {"color": GOLD_DIM},
-                },
-                {
-                    # 隔夜要按日期对齐到 7 天的索引上：直接 zip 会把 007 的值画成 001。
-                    "name": "DR001", "type": "line",
-                    "data": [round(float(v), 4) if pd.notna(v) else None
-                             for v in s1.reindex(s7.index)],
-                    "showSymbol": False, "smooth": False,
-                    "lineStyle": {"color": "#8ea3b8", "width": 1.3},
-                    "itemStyle": {"color": "#8ea3b8"},
-                },
-                {
-                    "name": "20 日均(DR007)", "type": "line", "smooth": True, "showSymbol": False,
-                    "data": [round(float(v), 4) for v in s7.rolling(20).mean()],
-                    "lineStyle": {"color": RED, "width": 1.2, "type": "dashed"},
-                    "itemStyle": {"color": RED},
-                },
-            ], "")
-            write_json(charts_dir / "dr007.json", _clean(opt))
+        # DR 图已迁走：走廊图要十年窗口 + 政策利率阶跃线，改由
+        # generators/rate_corridor.py 生成（update_policy 里出图），这里只留读数。
 
     # ---------- 信用利差 ----------
     if len(cred) > 30:

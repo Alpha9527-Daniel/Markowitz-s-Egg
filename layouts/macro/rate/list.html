@@ -20,12 +20,12 @@
 
 {{ partial "section-tabs.html" . }}
 
-{{/* ===== 核心利率：走廊的五条线，顺序固定 =====
-     隔夜 OMO 是下限、7 天 OMO 是中枢，DR 是市场成交位置，LPR 与国债是传导到实体和久期的价格。
+{{/* ===== 核心利率与利率走廊：五条线，顺序固定 =====
+     隔夜 OMO 是下限、逆回购利率是中枢，DR 是市场成交位置，LPR 与国债是传导到实体和久期的价格。
      顺序不要改：从上到下就是从"央行按着"到"市场定出来"的传导链。 */}}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">核心利率点位</h2>
+    <h2 class="section-title">核心利率和利率走廊</h2>
     <span class="section-aside">{{ with $pol.as_of }}{{ . }}{{ else }}{{ $snapshot.date }}{{ end }}</span>
   </div>
 
@@ -72,16 +72,23 @@
   </div>
 
   <div class="sheet" style="margin-top:var(--s4)">
-    <div class="readout-head"><span>DR001 / DR007：隔夜与 7 天，含 20 日均</span><span>近一年</span></div>
-    <div class="chart" data-chart-url="/charts/macro/dr007.json" style="height:280px"></div>
+    <div class="readout-head"><span>利率走廊</span><span>政策利率 / DR001 / DR007 · 近十年</span></div>
+    <div class="chart" data-chart-url="/charts/macro/rate-corridor.json" style="height:340px"></div>
+    <p class="sheet-foot">
+      政策利率是走廊中枢，DR007 是存款类机构的 7 天成交中枢，DR001 是隔夜——三者的缺口就是资金面的松紧。
+      2016 年至 2026 年 10 月画的是 7 天逆回购操作利率；2026 年 11 月公开市场操作改为隔夜品种，
+      竖线之后换成隔夜利率，这是期限口径切换，不是降息，别按 15bp 的下调读。
+      DR001 / DR007 用银银间回购定盘利率（FDR）替代：同为存款类机构，与 DR 日间差 0–5bp，
+      该序列自 2017 年 5 月才有，之前的一段只有政策利率。
+    </p>
   </div>
 </section>
 
-{{/* ===== 全球利率层 ===== */}}
+{{/* ===== 美国实际利率与中美利差 ===== */}}
 {{ with $rr }}
 <section class="panel">
   <div class="panel-head">
-    <h2 class="panel-title">全球利率 · 实际利率与中美利差</h2>
+    <h2 class="panel-title">美国实际利率与中美利差</h2>
     <span class="panel-note">日频 · 截至 {{ .as_of }} · FRED TIPS 与中债</span>
   </div>
 
@@ -92,30 +99,43 @@
   </div>
   {{ end }}
 
-  <div class="stat-grid">
+  <div class="tile-grid" style="margin-top:var(--s4)">
+    {{ with .cn }}
+    <div class="tile">
+      <div class="tile-label">美债 10Y 名义</div>
+      <div class="tile-value">{{ printf "%.2f%%" .us10y }}</div>
+      <div class="tile-note">实际 + 通胀预期</div>
+    </div>
+    {{ end }}
     {{ range .indicators }}
-    <div class="stat">
-      <div class="stat-label">{{ .label }}</div>
-      <div class="stat-value">{{ .value }}<span style="font-size:12px;color:var(--muted)"> {{ .unit }}</span></div>
-      <div class="stat-note"><span class="lq-tag lq-tag--{{ .tone }}">{{ .tag }}</span> 分位 {{ .percentile }}（{{ .window }}）</div>
-      <div class="stat-note">{{ .meta }}</div>
-      <div class="stat-note" style="color:var(--ink-2);margin-top:6px">{{ .judge }}</div>
+    <div class="tile">
+      <div class="tile-label">{{ .label }}</div>
+      <div class="tile-value">{{ .value }}<span style="font-size:12px;color:var(--muted)"> {{ .unit }}</span></div>
+      <div class="tile-note"><span class="lq-tag lq-tag--{{ .tone }}">{{ .tag }}</span> 分位 {{ .percentile }}（{{ .window }}）</div>
     </div>
     {{ end }}
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5);margin-top:var(--s4)">
-    <div class="sheet">
-      <div class="readout-head"><span>美债 10Y：实际 / 名义 / 通胀预期</span><span>近 5 年</span></div>
-      <div class="chart" data-chart-url="/charts/macro/real-rate.json" style="height:280px"></div>
-    </div>
-    <div class="sheet">
-      <div class="readout-head"><span>中美 10Y 利差：名义 / 实际</span><span>近 5 年，bp</span></div>
-      <div class="chart" data-chart-url="/charts/macro/cn-us-spread.json" style="height:280px"></div>
-    </div>
+  <ul class="panel-foot" style="padding-left:1.1em;margin-top:var(--s4)">
+    {{ range .indicators }}<li>{{ .judge }}</li>{{ end }}
+  </ul>
+
+  <div class="sheet" style="margin-top:var(--s5)">
+    <div class="readout-head"><span>美债 10Y：实际 / 名义 / 通胀预期</span><span>近十年</span></div>
+    <div class="chart" data-chart-url="/charts/macro/real-rate.json" style="height:320px"></div>
   </div>
 
-  <p class="panel-note" style="margin-top:var(--s4); line-height:1.8">
+  <div class="sheet" style="margin-top:var(--s4)">
+    <div class="readout-head"><span>中美 10Y 国债收益率与利差</span><span>双轴，近十年</span></div>
+    <div class="chart" data-chart-url="/charts/macro/cn-us-yield.json" style="height:320px"></div>
+  </div>
+
+  <div class="sheet" style="margin-top:var(--s4)">
+    <div class="readout-head"><span>中美 10Y 利差：名义 / 实际</span><span>近十年，bp</span></div>
+    <div class="chart" data-chart-url="/charts/macro/cn-us-spread.json" style="height:320px"></div>
+  </div>
+
+  <p class="panel-note" style="margin-top:var(--s5); line-height:1.8">
     名义利率 = 实际利率 + 通胀预期。同样是 4.85% 的美债，2021 年是 −1% 实际 + 5.9% 通胀预期，
     现在是 2.7% 实际 + 2.1% 通胀预期——两者对估值的作用相反：前者抬升真实资金成本，后者压低通胀溢价。
     折现率中真正起作用的是实际利率，它同时也是黄金的持有机会成本。
@@ -128,37 +148,5 @@
   {{ end }}
 </section>
 {{ end }}
-
-{{/* ===== 四条曲线 ===== */}}
-<div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
-  <section class="panel">
-    <div class="panel-head">
-      <h2 class="panel-title">中国 LPR 阶梯图</h2>
-      <span class="panel-note">1Y / 5Y 报价利率</span>
-    </div>
-    <div id="dash-rate-ladder" data-chart-url="/charts/macro/lpr-step.json" class="chart" style="height:280px"></div>
-  </section>
-  <section class="panel">
-    <div class="panel-head">
-      <h2 class="panel-title">SHIBOR 期限结构</h2>
-      <span class="panel-note">O/N，1W，1M，3M，1Y</span>
-    </div>
-    <div id="dash-rate-corridor" data-chart-url="/charts/macro/shibor.json" class="chart" style="height:280px"></div>
-  </section>
-  <section class="panel">
-    <div class="panel-head">
-      <h2 class="panel-title">中美 10Y 国债收益率与利差</h2>
-      <span class="panel-note">双轴，跨境资本压力</span>
-    </div>
-    <div id="dash-cn-us" data-chart-url="/charts/macro/cn-us-yield.json" class="chart" style="height:280px"></div>
-  </section>
-  <section class="panel">
-    <div class="panel-head">
-      <h2 class="panel-title">中国国债收益率曲线</h2>
-      <span class="panel-note">当前 vs 约一个月前</span>
-    </div>
-    <div id="dash-yield-curve" data-chart-url="/charts/macro/yield-curve.json" class="chart" style="height:280px"></div>
-  </section>
-</div>
 
 {{ end }}
