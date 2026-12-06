@@ -86,7 +86,7 @@
         {{ range slice "export" "import" }}
           {{ $side := index $detail . }}
           {{ $isExp := eq . "export" }}
-          <tr class="grp">
+          <tr class="grp grp--{{ . }}">
             <td colspan="6">
               <span class="grp-name">{{ if $isExp }}出口{{ else }}进口{{ end }}</span>
               <span class="grp-meta">{{ printf "%.0f" $side.total.value }} 亿美元

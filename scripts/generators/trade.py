@@ -23,7 +23,7 @@ def _judge(export_yoy: float, import_yoy: float) -> str:
     return "出口收缩、进口回升：外需走弱而内需在修复。"
 
 
-def build(df: pd.DataFrame, updated: Optional[str] = None, months: int = 36) -> Dict[str, Any]:
+def build(df: pd.DataFrame, updated: Optional[str] = None, months: int = 120) -> Dict[str, Any]:
     d = df.dropna(subset=["export", "import"]).sort_values("date")
     if len(d) < 24:
         raise ValueError("进出口序列不足 24 个月")
@@ -60,13 +60,13 @@ def build(df: pd.DataFrame, updated: Optional[str] = None, months: int = 36) -> 
         "balance": {"value": balance, "prev": balance_prev, "chg": round(balance - balance_prev, 1)},
         "history": history,
         "judge": _judge(export_yoy or 0.0, import_yoy or 0.0),
-        "note": "金额由海关千美元口径换算为亿美元；同比为海关公布的当月同比，1、2 月合并发布时单月读数会跳。",
+        "note": "金额由海关千美元口径换算为亿美元；同比为海关公布的当月同比，1、2 月合并发布时单月读数会跳。图中为近十年月度同比。",
         "source": "海关总署（东财）",
     }
 
 
 def chart_option(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """出口/进口当月同比双线，近五年。"""
+    """出口/进口当月同比双线，近十年。"""
     from generators.chart_gen import (
         COLOR_ACCENT, COLOR_DOWN, COLOR_INK_2, COLOR_SURFACE, COLOR_UP,
         _axis_line, _base_option, _split_line, COLOR_TEXT, COLOR_AXIS,
@@ -80,8 +80,12 @@ def chart_option(payload: Dict[str, Any]) -> Dict[str, Any]:
         "tooltip": {"trigger": "axis", "backgroundColor": COLOR_SURFACE,
                     "borderColor": "#414a55", "borderWidth": 1,
                     "textStyle": {"color": COLOR_INK_2},
-                    "valueFormatter": "{value}%"},
-        "grid": {"top": 44, "right": 26, "bottom": 40, "left": 52},
+                    "axisPointer": {"type": "none"},
+                    # valueFormatter 在 ECharts 里必须是函数，JSON 存不了；
+                    # 原来写成字符串 "{value}%" 会让提示框渲染时抛 f is not a function，
+                    # 表现就是「有准线、没提示框」。改用模板字符串。
+                    "formatter": "{b}<br/>{a0}  {c0}%<br/>{a1}  {c1}%"},
+        "grid": {"top": 44, "right": 26, "bottom": 34, "left": 52},
         "legend": {"data": ["出口同比", "进口同比"], "textStyle": {"color": COLOR_TEXT}, "top": 6},
         "xAxis": {"type": "category", "data": dates,
                   "axisLine": {"lineStyle": {"color": COLOR_AXIS}},

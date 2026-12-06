@@ -205,6 +205,7 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 - **利率页一次下了三张图**（2026-12-01）：LPR 阶梯、SHIBOR 期限结构、中国国债收益率曲线。LPR 阶梯与走廊图信息重复（都是政策利率台阶），后两张曲线上游时常断档。`fetch_shibor` 与 `shibor` 抓取项一并删除，别再从 `macro_data.py` 找它。现在这页是上二下三：中国核心利率 + 走廊图，下面美债实际利率、中美国债 10Y 与利差、中美利差 bp。
 - **十年日频序列必须用时间轴**：`xAxis.type: "time"` + `[[日期字符串, 值], ...]`，用 `category` 轴配 `%y-%m` 标签会在同一格叠出十几个点、tooltip 分不清是哪天。`dataZoom` 要加 `showDataShadow: False`，否则长序列的缩略波形会把整条填成密集灰带，看着像脏数据（三处 slider 已统一）。
 - 四个更新器都是「产物即契约」：字段名与 `layouts/{commodity,bond,allocation}/list.html`、`layouts/macro/*/list.html` 的读法一一对应，改字段名等于改模板。
+- **ECharts 的 `tooltip.valueFormatter` 必须是函数，JSON 里存不了**（2026-12-06 修）：进出口图原写成字符串 `"{value}%"`，悬停时 ECharts 抛 `f is not a function`，表现是**只有准线、没有提示框**——控制台不报页面可见的错，很容易当成「本来就不显示」。要带单位就改用模板 `formatter: "{b}<br/>{a0}  {c0}%"`，或者干脆不写。同理 `label.formatter` / `axisLabel.formatter` 用字符串模板是合法的，只有 valueFormatter 这类回调不行。
 
 ### 首页样本组合（`--portfolios`）
 
@@ -328,7 +329,7 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 
 | 命令 | 产物 | 口径 |
 |---|---|---|
-| `--trade` | `data/trade.json` + `charts/macro/trade.json` + `data/trade-detail.json` | 海关总署月度；金额从千美元换算成亿美元，同比直接用海关公布值（自算会差 0.1–0.3pt） |
+| `--trade` | `data/trade.json` + `charts/macro/trade.json` + `data/trade-detail.json` | 海关总署月度；金额从千美元换算成亿美元，同比直接用海关公布值（自算会差 0.1–0.3pt）。同比图取近十年（`build(months=120)`，缓存自 2008 年起，够用） |
 | `--macro` | `data/fx.json` | 央行中间价（新浪），含 20/60 日与年内变动、近一年高低 |
 | `--population` | `data/population.json` + `charts/macro/population.json` | 世界银行 WDI 年度：总人口、65+ 占比、出生率、人口增速 |
 
