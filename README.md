@@ -26,7 +26,8 @@ blog/
 │                          #   industrial、macro-indicators、liquidity、money-flow（货币/社融/存款）、
 │                          #   real-rates、bond、commodity、
 │                          #   commodity-axis、allocation、sample-portfolios（首页样本组合）、
-│                          #   trade、fx、population、policy-rates、unlock、freshness
+│                          #   trade、trade-detail（进出口细项）、fx、population、policy-rates、
+│                          #   unlock、freshness
 ├── layouts/               # 主题模板
 │   ├── _default/          # baseof / list / single
 │   ├── thoughts/list.html # 随想列表（带标签云、空状态）
@@ -327,9 +328,27 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 
 | 命令 | 产物 | 口径 |
 |---|---|---|
-| `--trade` | `data/trade.json` + `charts/macro/trade.json` | 海关总署月度；金额从千美元换算成亿美元，同比直接用海关公布值（自算会差 0.1–0.3pt） |
+| `--trade` | `data/trade.json` + `charts/macro/trade.json` + `data/trade-detail.json` | 海关总署月度；金额从千美元换算成亿美元，同比直接用海关公布值（自算会差 0.1–0.3pt） |
 | `--macro` | `data/fx.json` | 央行中间价（新浪），含 20/60 日与年内变动、近一年高低 |
 | `--population` | `data/population.json` + `charts/macro/population.json` | 世界银行 WDI 年度：总人口、65+ 占比、出生率、人口增速 |
+
+**进出口细项表**（2026-12-06 新增）：页尾「商品细项」一张表，选摘出口 21 项 / 进口 16 项，
+每项给当月金额、同比、环比、累计同比、占比。三个坑记在这里：
+
+- **数据只能走英文站**。中文站 `www.customs.gov.cn` 全站瑞数反爬，curl / requests 带全套浏览器头
+  都只回 412（body 里是 `$_ts` 混淆脚本）。同一张表在 `english.customs.gov.cn` 月报
+  （`/statics/report/monthly.html`，往年是 `monthly{YYYY}.html`）直连可下，表 13/14 就是
+  主要出口 / 进口商品，单位 US$1,000，除 1e5 得亿美元。
+- **同比环比都得自算**。海关表里只有「累计同比」，没有当月同比；当月同比是「当月 ÷ 去年同月 − 1」，
+  环比是「当月 ÷ 上月 − 1」。为此缓存 14 个月（当月 + 上月 + 去年同月），
+  `customs_detail_keys.json` 记住抓过的「月份|方向」，平时每月只多两次请求。
+  1、2 月在英文站是**分月**发布的（不是合并数），环比不用特殊处理。
+- **项名是英文，靠归一化匹配**。全角括号、多余空格、尾星号（`Hi-tech products*`）都要先抹平；
+  映射表写在 `generators/trade_detail.py` 的 `EXPORT_ITEMS` / `IMPORT_ITEMS`，缺项直接跳过、不编数。
+  海关改名时这几项会静默消失，`build()` 里没有兜底文案——少了一项先查表里的名字。
+
+口径上还有两处别读错：**机电产品与高新技术产品重叠**（后者含计算机与通信、电子技术），两行不能相加；
+**占比是占该方向当月总额**，选摘项之和本来就不等于总额，占比合计不到 100%。
 
 人口用世界银行而不是统计局：统计局人口没有稳定的 open API，WDI 可复现、口径统一；
 代价是与官方数字差几十万人（2025 年 14.07 亿 vs 14.08 亿），趋势一致，页面注明来源、不做校准。

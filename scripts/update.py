@@ -968,6 +968,25 @@ def update_trade(use_cache: bool = True, offline: bool = False):
     print(f"[进出口] 完成 → {path}（{payload['as_of']}，出口 "
           f"{payload['exports']['yoy']}% / 进口 {payload['imports']['yoy']}%）")
 
+    # 细项表：海关「主要商品」月报，选摘 21 + 16 项，同比/环比自算
+    try:
+        from fetchers.customs_detail import fetch as fetch_detail
+        from generators.trade_detail import build as build_detail
+
+        detail, dmeta = fetch_detail(FINANCE_CACHE, use_cache=use_cache, offline=offline)
+        if detail is None or detail.empty:
+            print("[进出口] 细项为空，跳过表格")
+            return
+        dpayload = build_detail(detail, df, updated=TODAY)
+        dpath = SNAPSHOT_DIR / "trade-detail.json"
+        write_json(dpath, dpayload)
+        print(f"[进出口] 细项 → {dpath}（出口 {len(dpayload['export']['items'])} 项 / "
+              f"进口 {len(dpayload['import']['items'])} 项，{dpayload['as_of']}）")
+        if dmeta.get("warning"):
+            print(f"  提示：{dmeta['warning']}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[进出口] 细项表跳过：{type(exc).__name__} {exc}")
+
 
 def update_population(use_cache: bool = True, offline: bool = False):
     """人口趋势：世界银行 WDI 年度 → data/population.json + 双轴图"""

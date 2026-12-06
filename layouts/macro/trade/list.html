@@ -1,6 +1,7 @@
 {{ define "main" }}
 
 {{ $trade := index hugo.Data "trade" }}
+{{ $detail := index hugo.Data "trade-detail" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <div class="page-meta">
@@ -22,31 +23,31 @@
     <span class="section-aside">{{ .as_of }} · {{ .source }}</span>
   </div>
 
-  <div class="stat-grid stat-grid--5">
-    <div class="stat">
-      <div class="stat-label">出口，当月同比</div>
-      <div class="stat-value {{ if lt .exports.yoy 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.1f%%" .exports.yoy }}</div>
-      <div class="stat-note">累计 {{ printf "%+.1f%%" .exports.cum_yoy }}</div>
+  <div class="tile-grid tile-grid--5">
+    <div class="tile">
+      <div class="tile-label">出口<span class="tile-sub">当月同比</span></div>
+      <div class="tile-value {{ if lt .exports.yoy 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.1f" .exports.yoy }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">累计 {{ printf "%+.1f%%" .exports.cum_yoy }}</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">进口，当月同比</div>
-      <div class="stat-value {{ if lt .imports.yoy 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.1f%%" .imports.yoy }}</div>
-      <div class="stat-note">累计 {{ printf "%+.1f%%" .imports.cum_yoy }}</div>
+    <div class="tile">
+      <div class="tile-label">进口<span class="tile-sub">当月同比</span></div>
+      <div class="tile-value {{ if lt .imports.yoy 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.1f" .imports.yoy }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">累计 {{ printf "%+.1f%%" .imports.cum_yoy }}</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">当月出口额</div>
-      <div class="stat-value">{{ printf "%.0f" .exports.amount }}<span style="font-size:13px;color:var(--muted)"> 亿美元</span></div>
-      <div class="stat-note">{{ .as_of }}</div>
+    <div class="tile">
+      <div class="tile-label">当月出口额</div>
+      <div class="tile-value">{{ printf "%.0f" .exports.amount }}<span class="tile-unit">亿美元</span></div>
+      <div class="tile-note">{{ .as_of }}</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">当月进口额</div>
-      <div class="stat-value">{{ printf "%.0f" .imports.amount }}<span style="font-size:13px;color:var(--muted)"> 亿美元</span></div>
-      <div class="stat-note">{{ .as_of }}</div>
+    <div class="tile">
+      <div class="tile-label">当月进口额</div>
+      <div class="tile-value">{{ printf "%.0f" .imports.amount }}<span class="tile-unit">亿美元</span></div>
+      <div class="tile-note">{{ .as_of }}</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">当月顺差</div>
-      <div class="stat-value">{{ printf "%.0f" .balance.value }}<span style="font-size:13px;color:var(--muted)"> 亿美元</span></div>
-      <div class="stat-note">环比 {{ printf "%+.0f" .balance.chg }} 亿美元</div>
+    <div class="tile">
+      <div class="tile-label">当月顺差</div>
+      <div class="tile-value">{{ printf "%.0f" .balance.value }}<span class="tile-unit">亿美元</span></div>
+      <div class="tile-note">环比 {{ printf "%+.0f" .balance.chg }} 亿美元</div>
     </div>
   </div>
 
@@ -56,10 +57,59 @@
     <div id="trade-chart" data-chart-url="/charts/macro/trade.json" class="chart" style="height:340px"></div>
   </div>
 
-  <p class="panel-foot">{{ .note }}</p>
+  <p class="section-note">{{ .note }}</p>
 </section>
 {{ else }}
 <div class="chart-empty">进出口数据未生成，运行 <code>python scripts/update.py --trade</code>。</div>
+{{ end }}
+
+{{ with $detail }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">商品细项</h2>
+    <span class="section-aside">{{ .as_of }} · 海关总署主要商品月报 · 同比环比自算</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table trade-table">
+      <thead>
+        <tr>
+          <th>项目</th>
+          <th class="num">当月（亿美元）</th>
+          <th class="num">同比</th>
+          <th class="num">环比</th>
+          <th class="num">累计同比</th>
+          <th class="num">占比</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range slice "export" "import" }}
+          {{ $side := index $detail . }}
+          {{ $isExp := eq . "export" }}
+          <tr class="grp">
+            <td colspan="6">
+              <span class="grp-name">{{ if $isExp }}出口{{ else }}进口{{ end }}</span>
+              <span class="grp-meta">{{ printf "%.0f" $side.total.value }} 亿美元
+                · 同比 {{ with $side.total.yoy }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}
+                · 环比 {{ with $side.total.mom }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}</span>
+            </td>
+          </tr>
+          {{ range $side.items }}
+          <tr>
+            <td>{{ .name }}</td>
+            <td class="num">{{ printf "%.1f" .value }}</td>
+            <td class="num {{ with .yoy }}{{ if lt . 0.0 }}down{{ else }}up{{ end }}{{ end }}">{{ with .yoy }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}</td>
+            <td class="num {{ with .mom }}{{ if lt . 0.0 }}down{{ else }}up{{ end }}{{ end }}">{{ with .mom }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}</td>
+            <td class="num">{{ with .cum_yoy }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}</td>
+            <td class="num">{{ with .share }}{{ printf "%.1f%%" . }}{{ else }}—{{ end }}</td>
+          </tr>
+          {{ end }}
+        {{ end }}
+      </tbody>
+      <caption>环比为对 {{ .prev_month }} 的比较。{{ .note }}</caption>
+    </table>
+  </div>
+</section>
 {{ end }}
 
 {{ end }}

@@ -1145,6 +1145,41 @@ ul.section-note li::marker { color: var(--gold); }
 .table tr[data-current="true"] td:first-child { box-shadow: inset var(--rule-bar) 0 0 var(--red); }
 .table caption { caption-side: bottom; text-align: left; padding: 8px 12px; font-size: var(--text-xs); color: var(--muted); }
 
+/* 进出口细项表：出口 / 进口两组，组头行做分隔，不带 hover */
+.trade-table td:first-child { white-space: nowrap; color: var(--ink-2); }
+.trade-table td.num:nth-child(2) { color: var(--ink); font-family: var(--font-mono); }
+.trade-table th, .trade-table td { padding: 6px 12px; }
+.trade-table tr.grp td {
+  background: var(--surface-2);
+  padding: 9px 12px;
+  border-top: var(--rule-bar) solid var(--rule-2);
+  border-bottom: var(--rule-hair) solid var(--rule);
+}
+.trade-table tbody:first-child tr.grp:first-child td { border-top: 0; }
+.trade-table .grp-name {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+.trade-table .grp-meta {
+  margin-left: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  /* 手机上六列塞不下（min-width 560 会横向滑），收掉信息密度最低的两列：
+     累计同比与占比都是当月同比的补充，同比 / 环比才是这张表要看的东西 */
+  .trade-table { font-size: 11.5px; min-width: 0; }
+  .trade-table th, .trade-table td { padding: 6px 5px; }
+  .trade-table th:nth-child(5), .trade-table td:nth-child(5),
+  .trade-table th:nth-child(6), .trade-table td:nth-child(6) { display: none; }
+  .trade-table .grp-meta { display: block; margin: 2px 0 0; }
+}
+
 /* ---------- 正文 ---------- */
 
 /* Tailwind Typography 会注入一套浅色排版变量，这里全部改到暗底 */
