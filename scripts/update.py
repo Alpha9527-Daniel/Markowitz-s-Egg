@@ -39,7 +39,7 @@ from utils.config import (
     CHARTS_DIR, SNAPSHOT_DIR,
     MACRO_CACHE, COMMODITY_CACHE, ALLOCATION_CACHE, INDUSTRIAL_CACHE,
     CREDIT_CACHE, LIQUIDITY_CACHE, RATES_CACHE, POLICY_CACHE, TRADE_CACHE, POPULATION_CACHE,
-    UNLOCK_CACHE, SAMPLE_CACHE, FINANCE_CACHE,
+    UNLOCK_CACHE, SAMPLE_CACHE, FINANCE_CACHE, FX_CACHE,
 )
 
 TODAY = datetime.now().strftime("%Y-%m-%d")
@@ -97,18 +97,19 @@ def update_macro(use_cache: bool = True, offline: bool = False):
     if "cn_us_yield" in data and not data["cn_us_yield"].empty:
         rate_charts["cn_us_yield"] = cg.save("cn-us-yield", cg.cn_us_yield(data["cn_us_yield"]))
 
-    # 汇率图表 + 首页/宏观概览要用的读数（data/fx.json）
-    if "usd_cny" in data and not data["usd_cny"].empty:
-        fx = data["usd_cny"]
-        dates = fx["日期"].dt.strftime("%Y-%m-%d").tolist()
-        if "央行中间价" in fx.columns:
-            rate_charts["usd_cny"] = cg.save("usd-cny", cg.line_chart(
-                dates,
-                [{"name": "美元兑人民币(中间价)", "data": [
-                    round(float(v) / 100, 4) if _notna(v) else None for v in fx["央行中间价"]]}],
-                "美元兑人民币汇率",
-            ))
-            _update_fx_snapshot(fx)
+    # 汇率：中间价 × 离岸十年 + 日元 / 欧元交叉盘（口径见 generators/fx.py）
+    try:
+        from generators.fx import build as build_fx
+
+        fx = build_fx(FX_CACHE, SNAPSHOT_DIR / "fx.json", CHARTS_DIR / "macro",
+                      use_cache=use_cache, offline=offline)
+        for key in ("usd-cny", "jpy-cny", "eur-cny"):
+            if (CHARTS_DIR / "macro" / f"{key}.json").exists():
+                rate_charts[key] = CHARTS_DIR / "macro" / f"{key}.json"
+        print(f"  汇率 → 中间价 {fx['value']} / 离岸 {fx.get('cnh')}"
+              f"（{fx['as_of']}，价差 {fx.get('spread_pips')} pips）")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  汇率层跳过：{type(exc).__name__} {exc}")
 
     # 更新首页 KPI 卡片数据（写入 market-snapshot.json）
     _update_kpi_snapshot(data)
@@ -205,46 +206,6 @@ def _update_kpi_snapshot(data: dict):
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
     write_json(snapshot_path, snap)
     print(f"[KPI卡片] 已更新 {len(kpi)} 个指标")
-
-
-def _update_fx_snapshot(fx: pd.DataFrame):
-    """美元兑人民币中间价的读数：最新值、20/60 日与年内变动、近一年高低。
-
-    中间价原始列是「分」为单位（708.3 表示 7.083），统一换成元。
-    """
-    d = fx.dropna(subset=["央行中间价"]).sort_values("日期")
-    rate = pd.to_numeric(d["央行中间价"], errors="coerce") / 100
-    rate = rate.dropna()
-    if len(rate) < 21:
-        return
-
-    last = float(rate.iloc[-1])
-    last_date = d["日期"].iloc[-1]
-
-    def _chg(n: int):
-        if len(rate) <= n:
-            return None
-        base = float(rate.iloc[-1 - n])
-        return round((last / base - 1) * 100, 2) if base else None
-
-    ytd_base = rate[d["日期"] <= f"{last_date.year - 1}-12-31"]
-    one_year = rate[d["日期"] >= last_date - pd.Timedelta(days=365)]
-
-    payload = {
-        "as_of": last_date.strftime("%Y-%m-%d"),
-        "value": round(last, 4),
-        "chg_20d": _chg(20),
-        "chg_60d": _chg(60),
-        "ytd": round((last / float(ytd_base.iloc[-1]) - 1) * 100, 2) if len(ytd_base) else None,
-        "high_1y": round(float(one_year.max()), 4) if len(one_year) else None,
-        "low_1y": round(float(one_year.min()), 4) if len(one_year) else None,
-        "source": "央行中间价（新浪）",
-        "note": "中间价是政策意图，不是成交价；日内实际波动以在岸即期为参考。",
-    }
-    path = SNAPSHOT_DIR / "fx.json"
-    SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
-    write_json(path, payload)
-    print(f"[汇率] 已完成 → {path}（{payload['value']}，截至 {payload['as_of']}）")
 
 
 def update_industrial(use_cache: bool = True, offline: bool = False):

@@ -1,7 +1,6 @@
 {{ define "main" }}
 
 {{ $fx := index hugo.Data "fx" }}
-{{ $rr := index hugo.Data "real-rates" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <div class="page-meta">
@@ -19,82 +18,88 @@
 {{ with $fx }}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">美元兑人民币中间价</h2>
+    <h2 class="section-title">美元兑人民币：中间价与离岸</h2>
     <span class="section-aside">{{ .as_of }} · {{ .source }}</span>
   </div>
 
-  <div class="stat-grid stat-grid--5">
-    <div class="stat">
-      <div class="stat-label">中间价</div>
-      <div class="stat-value">{{ printf "%.4f" .value }}</div>
-      <div class="stat-note">1 美元兑人民币</div>
+  <div class="tile-grid">
+    <div class="tile">
+      <div class="tile-label">中间价</div>
+      <div class="tile-value">{{ printf "%.4f" .value }}</div>
+      <div class="tile-note">1 美元兑人民币{{ with .low_1y }} · 近一年 {{ printf "%.2f–%.2f" . $fx.high_1y }}{{ end }}</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">20 日变动</div>
-      <div class="stat-value {{ if lt .chg_20d 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.2f%%" .chg_20d }}</div>
-      <div class="stat-note">负值＝人民币升值</div>
+    {{ with .cnh }}
+    <div class="tile">
+      <div class="tile-label">离岸 CNH</div>
+      <div class="tile-value">{{ printf "%.4f" . }}</div>
+      <div class="tile-note">市场成交价，同日收盘</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">60 日变动</div>
-      <div class="stat-value {{ if lt .chg_60d 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.2f%%" .chg_60d }}</div>
-      <div class="stat-note">季度尺度</div>
+    {{ end }}
+    {{ with .spread_pips }}
+    <div class="tile">
+      <div class="tile-label">离岸 − 中间价</div>
+      <div class="tile-value {{ if lt . 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.0f" . }}<span class="tile-unit">pips</span></div>
+      <div class="tile-note">负值＝离岸强于中间价</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">年内变动</div>
-      <div class="stat-value {{ if lt .ytd 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.2f%%" .ytd }}</div>
-      <div class="stat-note">相对上年末</div>
+    {{ end }}
+    <div class="tile">
+      <div class="tile-label">20 日变动</div>
+      <div class="tile-value {{ if lt .chg_20d 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.2f" .chg_20d }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">负值＝人民币升值</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">近一年区间</div>
-      <div class="stat-value" style="font-size:20px">{{ printf "%.2f–%.2f" .low_1y .high_1y }}</div>
-      <div class="stat-note">低–高</div>
+    <div class="tile">
+      <div class="tile-label">年内变动</div>
+      <div class="tile-value {{ if lt .ytd 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.2f" .ytd }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">相对上年末</div>
     </div>
   </div>
 
-  <div style="margin-top:var(--s4)">
-    <div id="fx-usd-cny" data-chart-url="/charts/macro/usd-cny.json" class="chart" style="height:320px"></div>
+  <div style="margin-top:var(--s5)">
+    <div id="fx-usd-cny" data-chart-url="/charts/macro/usd-cny.json" class="chart" style="height:340px"></div>
   </div>
 
-  <p class="panel-note" style="margin-top:var(--s4); line-height:1.8">{{ .note }}</p>
+  <p class="section-note">{{ .note }}</p>
 </section>
 {{ end }}
 
-{{/* ===== 中美利差：名义与实际 ===== */}}
-{{ with $rr }}
-<section class="panel">
-  <div class="panel-head">
-    <h2 class="panel-title">中美 10Y 利差 · 名义与实际</h2>
-    <span class="panel-note">截至 {{ .as_of }} · 中债 + FRED TIPS</span>
+{{/* ===== 其他汇率：日元、欧元 ===== */}}
+{{ with $fx }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">其他汇率</h2>
+    <span class="section-aside">近十年 · 兑人民币取中间价，兑美元取市场日线</span>
   </div>
 
-  <div class="stat-grid">
-    {{ range .indicators }}
-    {{ if or (eq .id "cn_us_nominal") (eq .id "cn_us_real") (eq .id "us_real") (eq .id "breakeven") }}
-    <div class="stat">
-      <div class="stat-label">{{ .label }}</div>
-      <div class="stat-value">{{ .value }}<span style="font-size:12px;color:var(--muted)"> {{ .unit }}</span></div>
-      <div class="stat-note"><span class="lq-tag lq-tag--{{ .tone }}">{{ .tag }}</span> 分位 {{ .percentile }}（{{ .window }}）</div>
-      <div class="stat-note" style="color:var(--ink-2);margin-top:6px">{{ .judge }}</div>
-    </div>
-    {{ end }}
-    {{ end }}
-  </div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5);margin-top:var(--s4)">
+  <div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
     <div class="sheet">
-      <div class="readout-head"><span>中美 10Y 利差：名义 / 实际</span><span>近十年，bp</span></div>
-      <div class="chart" data-chart-url="/charts/macro/cn-us-spread.json" style="height:280px"></div>
+      <div class="readout-head">
+        <span>日元：兑美元 / 兑人民币</span>
+        <span>{{ printf "%.3f" .jpy.cny_per_100.value }} 元/100日元 · {{ printf "%.1f" .jpy.usdjpy.value }} 日元/美元</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/macro/jpy-cny.json" style="height:300px"></div>
+      <p class="section-note" style="margin-top:var(--s3)">
+        近一年 100 日元兑人民币 {{ with .jpy.cny_per_100.chg_1y }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}，
+        美元兑日元 {{ with .jpy.usdjpy.chg_1y }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}。
+        日元兑人民币约等于这两段折算相加：一段是日元对美元，一段是人民币对美元，只看左轴会漏掉美元这一层。
+      </p>
     </div>
     <div class="sheet">
-      <div class="readout-head"><span>中美 10Y 收益率与利差</span><span>双轴，近十年</span></div>
-      <div class="chart" data-chart-url="/charts/macro/cn-us-yield.json" style="height:280px"></div>
+      <div class="readout-head">
+        <span>欧元：兑美元 / 兑人民币</span>
+        <span>{{ printf "%.4f" .eur.cny.value }} 元/欧元 · {{ printf "%.4f" .eur.usd.value }} 美元/欧元</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/macro/eur-cny.json" style="height:300px"></div>
+      <p class="section-note" style="margin-top:var(--s3)">
+        近一年欧元兑人民币 {{ with .eur.cny.chg_1y }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}，
+        欧元兑美元 {{ with .eur.usd.chg_1y }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}。
+        欧元对人民币的方向由「欧元对美元」与「人民币对美元」共同决定，两条线反向时净变动会互相抵消。
+      </p>
     </div>
   </div>
 
-  <p class="panel-note" style="margin-top:var(--s4); line-height:1.8">
-    名义利差是「两边无风险利率之差」，实际利差扣掉了两国通胀差。跨境资金真正面对的是实际利差：
-    名义倒挂看着很陡，如果倒挂里有很大一块来自通胀差，那它对汇率的压力远小于名义数字。
-    反过来，当通胀差收窄，名义利差没动而实际利差先走阔，汇率往往先有反应。
+  <p class="section-note" style="margin-top:var(--s5); line-height:1.85">
+    左轴是「1 单位外币折多少人民币」，用 9:15 的中间价；右轴是国际市场的美元报价，用日线收盘。
+    两个口径不同源，所以只读方向与拐点，不要跨图相减；要看真正的交叉汇率，应拿同一市场的报价算。
   </p>
 </section>
 {{ end }}

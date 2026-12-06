@@ -1798,6 +1798,9 @@ ul.section-note li::marker { color: var(--gold); }
   .tile-value { font-size: 21px; }
   .tile-value--text { font-size: 17px; }
   .tile-note { font-size: 10.5px; }
+  /* 半栏卡片里的「标题 + 读数」在窄屏会挤成两行半，让读数整体落到第二行 */
+  .readout-head { flex-wrap: wrap; row-gap: 2px; }
+  .readout-head > span:last-child { flex-basis: 100%; }
 }
 
 /* ---------- 解禁速览 ---------- */

@@ -206,6 +206,19 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 - **十年日频序列必须用时间轴**：`xAxis.type: "time"` + `[[日期字符串, 值], ...]`，用 `category` 轴配 `%y-%m` 标签会在同一格叠出十几个点、tooltip 分不清是哪天。`dataZoom` 要加 `showDataShadow: False`，否则长序列的缩略波形会把整条填成密集灰带，看着像脏数据（三处 slider 已统一）。
 - 四个更新器都是「产物即契约」：字段名与 `layouts/{commodity,bond,allocation}/list.html`、`layouts/macro/*/list.html` 的读法一一对应，改字段名等于改模板。
 - **ECharts 的 `tooltip.valueFormatter` 必须是函数，JSON 里存不了**（2026-12-06 修）：进出口图原写成字符串 `"{value}%"`，悬停时 ECharts 抛 `f is not a function`，表现是**只有准线、没有提示框**——控制台不报页面可见的错，很容易当成「本来就不显示」。要带单位就改用模板 `formatter: "{b}<br/>{a0}  {c0}%"`，或者干脆不写。同理 `label.formatter` / `axisLabel.formatter` 用字符串模板是合法的，只有 valueFormatter 这类回调不行。
+- **汇率页（2026-12 改版）**：上半是中间价 × 离岸的十年走势，下面是「其他汇率」——日元、欧元各一张双轴图
+  （兑人民币用中间价、兑美元用市场日线）。原来那节「中美 10Y 利差 · 名义与实际」整块撤掉，
+  它在利率页已经有了，且用的是同一批 `cn-us-spread` / `cn-us-yield` 图。数据源三个坑：
+  - **东财 `fx_hist_em` 用不了**：它走 push2 行情接口，本机 IP 常被限流
+    （`Push2RateLimitError`，一限几分钟到四十分钟），不适合放进自动更新。
+  - **中间价走外管局**：`ak.fx_central_parity_safe()` 一次给 1994 年以来的全历史（8101 行，约 5 秒），
+    美元 / 欧元列单位是**分**（670.79 = 6.7079），日元列是**元/100 日元**。原先的
+    `ak.fx_boc_rate_sina`（中行牌价）页面改版后会抛 `NoneType.find_all`，且只能覆盖三年。
+  - **离岸与交叉盘走新浪日线**：`vip.stock.finance.sina.com.cn/forex/api/jsonp.php/.../NewForexService.getDayKLine?symbol=fx_susdcnh`，
+    返回 `日期,开,低,高,收` 五段，**第 5 段才是收盘价**（容易误取第 2 段）。品种：`fx_susdcnh` 离岸、
+    `fx_susdjpy`、`fx_seurusd`。
+- **Hugo 的 JSON 数字全是 float64**：`data/*.json` 里存的整数（例如 pips `-400`）在模板里
+  `printf "%d"` 会打出 `%!d(float64=-400)`，要用 `printf "%.0f"`。这个坑只在构建后肉眼看页面才能发现，单测抓不到。
 
 ### 首页样本组合（`--portfolios`）
 
@@ -330,7 +343,7 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 | 命令 | 产物 | 口径 |
 |---|---|---|
 | `--trade` | `data/trade.json` + `charts/macro/trade.json` + `data/trade-detail.json` | 海关总署月度；金额从千美元换算成亿美元，同比直接用海关公布值（自算会差 0.1–0.3pt）。同比图取近十年（`build(months=120)`，缓存自 2008 年起，够用） |
-| `--macro` | `data/fx.json` | 央行中间价（新浪），含 20/60 日与年内变动、近一年高低 |
+| `--macro` | `data/fx.json` + `charts/macro/{usd-cny,jpy-cny,eur-cny}.json` | 中间价取外管局全历史（每天 9:15 定价），离岸 CNH 与日元 / 欧元交叉盘取新浪日线；含 20/60 日与年内变动、近一年高低、离岸价差 |
 | `--population` | `data/population.json` + `charts/macro/population.json` | 世界银行 WDI 年度：总人口、65+ 占比、出生率、人口增速 |
 
 **进出口细项表**（2026-12-06 新增）：页尾「商品细项」一张表，选摘出口 21 项 / 进口 16 项，

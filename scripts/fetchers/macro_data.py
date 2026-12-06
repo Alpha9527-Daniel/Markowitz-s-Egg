@@ -151,18 +151,6 @@ def fetch_cn_us_yield() -> pd.DataFrame:
     return df
 
 
-def fetch_usd_cny() -> pd.DataFrame:
-    """美元兑人民币汇率（央行中间价，新浪源）"""
-    from datetime import datetime, timedelta
-
-    end = datetime.now().strftime("%Y%m%d")
-    start = (datetime.now() - timedelta(days=365 * 3)).strftime("%Y%m%d")
-    df = ak.fx_boc_rate_sina(symbol="美元", start_date=start, end_date=end)
-    df["日期"] = pd.to_datetime(df["日期"], errors="coerce")
-    df = df.sort_values("日期").reset_index(drop=True)
-    return df
-
-
 # 数据源注册表：key 为指标名，value 为采集函数
 # 分为「核心宏观」和「利率走廊」两组，便于看板分类
 FETCHERS = {
@@ -178,7 +166,8 @@ FETCHERS = {
     "money_supply": fetch_money_supply,
     "social_finance": fetch_social_finance,
     "cn_us_yield": fetch_cn_us_yield,
-    "usd_cny": fetch_usd_cny,
+    # usd_cny 2026-12 起由 fetchers/fx_extra.py 接管（要十年 + 离岸，
+    # 这里的 3 年中行牌价接口已抓不到 10 年，sina 那个页面改版后报 NoneType）
 }
 
 
