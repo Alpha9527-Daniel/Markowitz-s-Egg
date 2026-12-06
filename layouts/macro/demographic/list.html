@@ -68,8 +68,22 @@
     <span class="section-aside">出生人口 {{ printf "%.0f" $pop.births_now }} 万（{{ $pop.births_year }} 年）· 总和生育率 {{ with $pop.tfr }}{{ printf "%.2f" . }}{{ else }}—{{ end }}{{ with $pop.tfr_year }}（{{ . }} 年）{{ end }}</span>
   </div>
 
-  <div class="chart" data-chart-url="/charts/macro/population-births.json" style="height:200px"></div>
-  <div class="chart" data-chart-url="/charts/macro/population-tfr.json" style="height:152px"></div>
+  <div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
+    <div class="sheet">
+      <div class="readout-head">
+        <span>历年出生人口</span>
+        <span>{{ $pop.births_peak_year }} 年峰值 {{ printf "%.0f" $pop.births_peak }} 万 · {{ $pop.births_year }} 年 {{ printf "%.0f" $pop.births_now }} 万</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/macro/population-births.json" style="height:340px"></div>
+    </div>
+    <div class="sheet">
+      <div class="readout-head">
+        <span>总和生育率</span>
+        <span>{{ $pop.tfr_year }} 年 {{ printf "%.2f" $pop.tfr }} 个/妇女</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/macro/population-tfr.json" style="height:340px"></div>
+    </div>
+  </div>
 
   <p class="ov-call">{{ $pop.births_judge }}{{ $pop.fert_judge }}</p>
   <p class="section-note">{{ $pop.births_note }}{{ $pop.fert_note }}</p>

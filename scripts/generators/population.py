@@ -287,11 +287,11 @@ def chart_option(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def births_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """每年出生人口（万人）——上栏柱状图，2000–2024。
+    """每年出生人口（万人）——左卡柱状图，2000–2024。
 
     WDI 不直接给出生人数，只有粗出生率；乘当年总人口折算，2024 年 954 万和统计局
     公布的 954 万吻合。柱比折线更适合「每年一个数字」的读法，峰值打点。
-    x 轴标签交给下面那张生育率图出，两栏年份完全相同（都到 2024）。
+    与右边生育率卡并排，各自带年份轴。
     """
     from generators.chart_gen import (
         COLOR_INK_2, COLOR_SURFACE, COLOR_TEXT,
@@ -309,12 +309,14 @@ def births_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                     "backgroundColor": COLOR_SURFACE, "borderColor": "#414a55",
                     "borderWidth": 1, "textStyle": {"color": COLOR_INK_2},
                     "formatter": "{b} 年<br/>出生人口 {c0} 万"},
-        "grid": {"top": 28, "right": 40, "bottom": 4, "left": 56},
+        "grid": {"top": 44, "right": 24, "bottom": 34, "left": 52},
         "legend": {"data": ["出生人口（万人）"],
                    "textStyle": {"color": COLOR_TEXT}, "top": 0, "left": "center",
                    "icon": "roundRect", "itemHeight": 6, "itemWidth": 12},
         "xAxis": {"type": "category", "data": years, "axisLine": _axis_line(),
-                  "axisTick": {"show": False}, "axisLabel": {"show": False}},
+                  "axisTick": {"show": False},
+                  "axisLabel": {"color": COLOR_TEXT, "fontSize": 10,
+                                "interval": 4, "hideOverlap": True}},
         # 柱状图必须从 0 起，scale:True 会把底线抬到 800 万，柱高全是假的
         "yAxis": {"type": "value", "min": 0,
                   "splitLine": _split_line(), "axisLine": _axis_line(),
@@ -337,10 +339,9 @@ def births_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def tfr_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """总和生育率（个/妇女）——下半栏，跟上面出生人口共用年份轴。
+    """总和生育率（个/妇女）——右卡，跟左边出生人口并排、年份一致。
 
-    两条序列都到 2024，无需补 null。面积填充只到 0：从 1.79 掉到 1.01 这段
-    「腰斩」，靠填充面积才一眼看出厚度变化。
+    面积填充只到 0：从 1.79 掉到 1.01 这段「腰斩」，靠填充面积才一眼看出厚度变化。
     """
     from generators.chart_gen import (
         COLOR_ACCENT, COLOR_INK_2, COLOR_SURFACE, COLOR_TEXT,
@@ -359,7 +360,7 @@ def tfr_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                     "backgroundColor": COLOR_SURFACE, "borderColor": "#414a55",
                     "borderWidth": 1, "textStyle": {"color": COLOR_INK_2},
                     "formatter": "{b}<br/>总和生育率 {c0} 个/妇女"},
-        "grid": {"top": 24, "right": 40, "bottom": 26, "left": 56},
+        "grid": {"top": 44, "right": 24, "bottom": 34, "left": 52},
         "legend": {"data": ["总和生育率（个/妇女）"],
                    "textStyle": {"color": COLOR_TEXT}, "top": 0, "left": "center",
                    "icon": "roundRect", "itemHeight": 6, "itemWidth": 12},
