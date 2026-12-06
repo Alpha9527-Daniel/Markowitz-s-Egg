@@ -286,98 +286,70 @@ def chart_option(payload: Dict[str, Any]) -> Dict[str, Any]:
     return opt
 
 
-def births_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """每年出生人口（万人）——左卡柱状图，2000–2024。
+def births_tfr_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """出生人口（左轴，万人柱）× 总和生育率（右轴，个/妇女）——一张图看原因与结果。
 
-    WDI 不直接给出生人数，只有粗出生率；乘当年总人口折算，2024 年 954 万和统计局
-    公布的 954 万吻合。柱比折线更适合「每年一个数字」的读法，峰值打点。
-    与右边生育率卡并排，各自带年份轴。
-    """
-    from generators.chart_gen import (
-        COLOR_INK_2, COLOR_SURFACE, COLOR_TEXT,
-        _axis_line, _base_option, _split_line,
-    )
+    生育率 1.0~1.8 若映射到三段人数（8~10 亿）那套轴会横穿 15–64 的线，把线压没；
+    配出生人口就没这个问题：柱是离散砖红、线是连续金色，一个从 0 起、一个走右轴，
+    1990 年代的高生育率与高出生数同处上部，2016 年后金线掉头、柱子随后塌下去，
+    两条曲线错开半拍，正好能读出「生育率领先出生人口几年」。
 
-    rows = payload.get("births") or []
-    if not rows:
-        return None
-    years = [str(r["year"]) for r in rows]
-
-    opt = _base_option()
-    opt.update({
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"},
-                    "backgroundColor": COLOR_SURFACE, "borderColor": "#414a55",
-                    "borderWidth": 1, "textStyle": {"color": COLOR_INK_2},
-                    "formatter": "{b} 年<br/>出生人口 {c0} 万"},
-        "grid": {"top": 44, "right": 24, "bottom": 34, "left": 52},
-        "legend": {"data": ["出生人口（万人）"],
-                   "textStyle": {"color": COLOR_TEXT}, "top": 0, "left": "center",
-                   "icon": "roundRect", "itemHeight": 6, "itemWidth": 12},
-        "xAxis": {"type": "category", "data": years, "axisLine": _axis_line(),
-                  "axisTick": {"show": False},
-                  "axisLabel": {"color": COLOR_TEXT, "fontSize": 10,
-                                "interval": 4, "hideOverlap": True}},
-        # 柱状图必须从 0 起，scale:True 会把底线抬到 800 万，柱高全是假的
-        "yAxis": {"type": "value", "min": 0,
-                  "splitLine": _split_line(), "axisLine": _axis_line(),
-                  "axisLabel": {"color": COLOR_TEXT, "fontSize": 10,
-                                "formatter": "{value} 万"}},
-        "series": [{
-            "name": "出生人口（万人）", "type": "bar", "barWidth": "62%",
-            "data": [r["births"] for r in rows],
-            "itemStyle": {"color": "#c2532f"},
-            "markPoint": {"symbol": "circle", "symbolSize": 7,
-                          "data": [{"type": "max", "name": "峰值"}],
-                          "itemStyle": {"color": "#c2532f"},
-                          "label": {"show": True, "position": "top",
-                                    "color": "#c2532f", "fontSize": 10,
-                                    "backgroundColor": COLOR_SURFACE,
-                                    "padding": [2, 4], "borderRadius": 2}},
-        }],
-    })
-    return opt
-
-
-def tfr_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """总和生育率（个/妇女）——右卡，跟左边出生人口并排、年份一致。
-
-    面积填充只到 0：从 1.79 掉到 1.01 这段「腰斩」，靠填充面积才一眼看出厚度变化。
+    柱用 0.6 透明度，金线压在柱上才看得见；右轴固定 0~2.5 避免线贴边或压顶。
     """
     from generators.chart_gen import (
         COLOR_ACCENT, COLOR_INK_2, COLOR_SURFACE, COLOR_TEXT,
         _axis_line, _base_option, _split_line,
     )
 
-    rows = payload.get("fertility") or []
-    if not rows:
+    births = payload.get("births") or []
+    fert = {int(r["year"]): r["tfr"] for r in payload.get("fertility") or []}
+    if not births or not fert:
         return None
-    years = [str(r["year"]) for r in rows]
-    data = [r["tfr"] for r in rows]
+    years = [str(r["year"]) for r in births]
+    tfr = [fert.get(r["year"]) for r in births]
 
     opt = _base_option()
     opt.update({
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "none"},
+        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"},
                     "backgroundColor": COLOR_SURFACE, "borderColor": "#414a55",
                     "borderWidth": 1, "textStyle": {"color": COLOR_INK_2},
-                    "formatter": "{b}<br/>总和生育率 {c0} 个/妇女"},
-        "grid": {"top": 44, "right": 24, "bottom": 34, "left": 52},
-        "legend": {"data": ["总和生育率（个/妇女）"],
-                   "textStyle": {"color": COLOR_TEXT}, "top": 0, "left": "center",
+                    "formatter": "{b} 年<br/>{a0}  {c0} 万<br/>{a1}  {c1} 个/妇女"},
+        "grid": {"top": 44, "right": 52, "bottom": 34, "left": 52},
+        "legend": {"data": ["出生人口（万人）", "总和生育率（个/妇女）"],
+                   "textStyle": {"color": COLOR_TEXT}, "top": 6, "left": "center",
                    "icon": "roundRect", "itemHeight": 6, "itemWidth": 12},
         "xAxis": {"type": "category", "data": years, "axisLine": _axis_line(),
                   "axisTick": {"show": False},
                   "axisLabel": {"color": COLOR_TEXT, "fontSize": 10,
                                 "interval": 4, "hideOverlap": True}},
-        "yAxis": {"type": "value", "scale": True,
-                  "splitLine": _split_line(), "axisLine": _axis_line(),
-                  "axisLabel": {"color": COLOR_TEXT, "fontSize": 10}},
-        "series": [{
-            "name": "总和生育率（个/妇女）", "type": "line", "smooth": True,
-            "showSymbol": False, "data": data,
-            "lineStyle": {"width": 1.8, "color": COLOR_ACCENT},
-            "itemStyle": {"color": COLOR_ACCENT},
-            "areaStyle": {"color": COLOR_ACCENT, "opacity": 0.14},
-        }],
+        "yAxis": [
+            # 柱状图必须从 0 起，scale:True 会把底线抬到 800 万，柱高全是假的
+            {"type": "value", "min": 0, "splitLine": _split_line(),
+             "axisLine": _axis_line(),
+             "axisLabel": {"color": COLOR_TEXT, "fontSize": 10,
+                           "formatter": "{value} 万"}},
+            {"type": "value", "min": 0, "max": 2.5, "interval": 0.5,
+             "splitLine": {"show": False}, "axisLine": _axis_line(),
+             "axisLabel": {"color": COLOR_TEXT, "fontSize": 10}},
+        ],
+        "series": [
+            {"name": "出生人口（万人）", "type": "bar", "barWidth": "62%",
+             "data": [r["births"] for r in births],
+             "itemStyle": {"color": "#c2532f", "opacity": 0.6},
+             "markPoint": {"symbol": "circle", "symbolSize": 7,
+                           "data": [{"type": "max", "name": "峰值"}],
+                           "itemStyle": {"color": "#c2532f"},
+                           "label": {"show": True, "position": "top",
+                                     "color": "#c2532f", "fontSize": 10,
+                                     "backgroundColor": COLOR_SURFACE,
+                                     "padding": [2, 4], "borderRadius": 2}}},
+            {"name": "总和生育率（个/妇女）", "type": "line", "yAxisIndex": 1,
+             "smooth": True, "showSymbol": False, "connectNulls": True, "data": tfr,
+             "lineStyle": {"width": 2.4, "color": COLOR_ACCENT,
+                           "shadowColor": COLOR_SURFACE, "shadowBlur": 4,
+                           "shadowOffsetY": 1},
+             "itemStyle": {"color": COLOR_ACCENT}},
+        ],
     })
     return opt
 

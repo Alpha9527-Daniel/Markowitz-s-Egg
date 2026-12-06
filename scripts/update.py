@@ -954,7 +954,7 @@ def update_population(use_cache: bool = True, offline: bool = False):
     print("\n[人口] 开始更新...")
     from fetchers.population_data import fetch, fetch_age
     from generators.population import (
-        births_option, build, chart_option, pyramid_option, tfr_option,
+        births_tfr_option, build, chart_option, pyramid_option,
     )
 
     raw = fetch(POPULATION_CACHE, use_cache=use_cache, offline=offline)
@@ -976,15 +976,13 @@ def update_population(use_cache: bool = True, offline: bool = False):
     chart_path = CHARTS_DIR / "macro" / "population.json"
     chart_path.parent.mkdir(parents=True, exist_ok=True)
     write_json(chart_path, chart_option(payload))
+    # 出生人口与生育率来自主口径，不依赖 34 个年龄组序列是否抓全
+    births_tfr = births_tfr_option(payload)
+    if births_tfr:
+        write_json(CHARTS_DIR / "macro" / "population-births.json", births_tfr)
     if payload.get("age"):
         write_json(CHARTS_DIR / "macro" / "population-pyramid.json", pyramid_option(payload))
-        births = births_option(payload)
-        if births:
-            write_json(CHARTS_DIR / "macro" / "population-births.json", births)
-        tfr = tfr_option(payload)
-        if tfr:
-            write_json(CHARTS_DIR / "macro" / "population-tfr.json", tfr)
-    n = 3 if payload.get("age") else 1
+    n = 1 + (1 if births_tfr else 0) + (1 if payload.get("age") else 0)
     print(f"[人口] 完成 → {path}（{payload['as_of']}，总人口 "
           f"{payload['total_yi']} 亿，65+ {payload['share65']}%，{n} 张图）")
 
