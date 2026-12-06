@@ -344,7 +344,7 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 |---|---|---|
 | `--trade` | `data/trade.json` + `charts/macro/trade.json` + `data/trade-detail.json` | 海关总署月度；金额从千美元换算成亿美元，同比直接用海关公布值（自算会差 0.1–0.3pt）。同比图取近十年（`build(months=120)`，缓存自 2008 年起，够用） |
 | `--macro` | `data/fx.json` + `charts/macro/{usd-cny,jpy-cny,eur-cny}.json` | 中间价取外管局全历史（每天 9:15 定价），离岸 CNH 与日元 / 欧元交叉盘取新浪日线；含 20/60 日与年内变动、近一年高低、离岸价差 |
-| `--population` | `data/population.json` + `charts/macro/{population,population-pyramid,population-bands}.json` | 世界银行 WDI 年度：总人口、65+ 占比、出生率、人口增速；另抓 34 个「5 岁组 × 性别」序列与 0-14 / 15-64 / 65+ 三段人数 |
+| `--population` | `data/population.json` + `charts/macro/{population,population-pyramid}.json` | 世界银行 WDI 年度：总人口、65+ 占比、出生率、人口增速；另抓 34 个「5 岁组 × 性别」序列与 0-14 / 15-64 / 65+ 三段人数 |
 
 **进出口细项表**（2026-12-06 新增）：页尾「商品细项」一张表，选摘出口 21 项 / 进口 16 项，
 每项给当月金额、同比、环比、累计同比、占比。三个坑记在这里：
@@ -373,9 +373,11 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 
 - **接口会偶发回 HTML 错误页**，`json.loads` 抛错即当成该序列失败；单序列挂了不影响其它组，
   但 `pyramid` 只保留「所有组都有值」的年份，缺一年就整年不出图。
-- **不画左右镜像的金字塔**。镜像要把男性数值取负，axisLabel 与 tooltip 都得用函数把符号抹掉，
-  而图表 option 是 JSON 驱动的（存不了函数）。改成两条并排横条，形状信息一样，男女差额还好读。
-  同理 `interval` 之类要靠 JSON 能表达的配置，别指望回调。
+- **镜像金字塔要靠 charts.js 的一个小约定**。男性用负值往左画，但 axisLabel 与 tooltip 不能露负号，
+  而 ECharts 的 formatter 必须是函数、JSON 存不了。约定：`formatter` 写成字符串 `"abs"` 时，
+  `assets/js/charts.js` 的 `revive()` 会把它换成取绝对值的函数（tooltip 传 params 数组时逐行输出）。
+  只认这个字符串，别的 `"{value}%"` 仍原样交给 ECharts 当模板，不影响其它图。
+  同理 `interval`、`min`/`max` 这类 JSON 能表达的配置可以直接写，回调类的都要走约定。
 
 ---
 

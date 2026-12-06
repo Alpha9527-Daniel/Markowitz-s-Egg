@@ -37,6 +37,36 @@
     el.appendChild(box);
   }
 
+  // JSON 里存不了函数，而 ECharts 的 formatter 必须是函数。约定：formatter 写成字符串
+  // "abs" 时换成取绝对值的函数。唯一用处是人口金字塔——男性用负值往左画，刻度和
+  // 提示框不能把负号露出来。别的 formatter 字符串（"{value}%"）仍原样交给 ECharts 当模板。
+  function absText(value) {
+    var n = Number(value);
+    return isNaN(n) ? String(value) : Math.abs(n).toLocaleString('zh-CN');
+  }
+
+  function absFormatter(p) {
+    if (Array.isArray(p)) {                      // tooltip：params 数组
+      var head = p.length ? (p[0].axisValueLabel || p[0].name || '') : '';
+      return head + p.map(function (item) {
+        return '<br/>' + item.marker + item.seriesName + '  ' + absText(item.value);
+      }).join('');
+    }
+    return absText(p && typeof p === 'object' && 'value' in p ? p.value : p);
+  }
+
+  function revive(node) {
+    if (!node || typeof node !== 'object') return;
+    Object.keys(node).forEach(function (key) {
+      var val = node[key];
+      if (key === 'formatter' && val === 'abs') {
+        node[key] = absFormatter;
+        return;
+      }
+      revive(val);
+    });
+  }
+
   function render(el) {
     var url = withVersion(el.getAttribute('data-chart-url'));
     fetch(url)
@@ -47,6 +77,7 @@
       .then(function (option) {
         if (!window.echarts) throw new Error('图表引擎未就绪');
         option.backgroundColor = 'transparent';
+        revive(option);
         var chart = window.echarts.init(el);
         chart.setOption(option);
         instances.push(chart);

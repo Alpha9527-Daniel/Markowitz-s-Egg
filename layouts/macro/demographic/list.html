@@ -64,26 +64,11 @@
 {{ with .age }}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">年龄结构：谁在变厚，谁在变薄</h2>
-    <span class="section-aside">{{ .as_of }} 年 · 5 岁一组 · 分性别</span>
+    <h2 class="section-title">年龄结构：男在左，女在右</h2>
+    <span class="section-aside">{{ .as_of }} 年 · 5 岁一组 · 男 {{ printf "%.2f" .sex_total.male }} 亿 / 女 {{ printf "%.2f" .sex_total.female }} 亿</span>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
-    <div class="sheet">
-      <div class="readout-head">
-        <span>分年龄 × 性别</span>
-        <span>男 {{ printf "%.2f" .sex_total.male }} 亿 · 女 {{ printf "%.2f" .sex_total.female }} 亿 · 80 岁以上 {{ printf "%.0f" .oldest }} 万</span>
-      </div>
-      <div class="chart" data-chart-url="/charts/macro/population-pyramid.json" style="height:430px"></div>
-    </div>
-    <div class="sheet">
-      <div class="readout-head">
-        <span>0–14 / 15–64 / 65+ 三段人数</span>
-        <span>抚养比 {{ printf "%.1f" .dep_ratio }}%</span>
-      </div>
-      <div class="chart" data-chart-url="/charts/macro/population-bands.json" style="height:430px"></div>
-    </div>
-  </div>
+  <div class="chart" data-chart-url="/charts/macro/population-pyramid.json" style="height:460px"></div>
 
   <p class="ov-call">{{ .judge }}</p>
   <p class="section-note">{{ .note }}</p>

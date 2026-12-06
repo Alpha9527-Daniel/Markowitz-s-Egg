@@ -36,6 +36,7 @@
 
 <!-- ECharts 由 charts.js 检测到图表容器后才动态加载，纯文章页不下载这 600KB -->
 {{ $js := resources.Get "js/charts.js" }}
+{{ if hugo.IsProduction }}{{ $js = $js | minify | fingerprint }}{{ end }}
 <script src="{{ $js.RelPermalink }}" defer></script>
 
 {{ $navjs := resources.Get "js/nav.js" }}

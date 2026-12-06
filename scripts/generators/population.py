@@ -75,7 +75,8 @@ def build(raw: dict, age: Optional[dict] = None,
         "history": history,
         "age": _age_block(age),
         "judge": "，".join(judge) + "。",
-        "note": "世界银行 WDI，年度；与中国统计局口径有几十万人差异，趋势一致，不做校准。",
+        "note": "世界银行 WDI，年度；0–14、15–64、65+ 三段相加等于总人口（2025 年 14.07 亿）。"
+                "与中国统计局口径有几十万人差异，趋势一致，不做校准。",
         "source": raw.get("source", "世界银行 WDI"),
     }
 
@@ -181,7 +182,12 @@ def _age_note(latest: str, rows: list, seg: dict) -> str:
 
 
 def chart_option(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """总人口（左轴，亿人）× 65 岁以上占比（右轴，%）——同一张图看总量与结构。"""
+    """总人口 × 三段人数（左轴，亿人）——总量与构成放在一张图里。
+
+    三段相加就是总人口，所以四条线之间的空隙本身就是信息：总人口与 15-64 之间的
+    那段是「被抚养的人」，0-14 与 65+ 在 2021 年交叉，说明抚养的重心从孩子换成了老人。
+    结构数据抓不到时退回原来的双轴：总人口 + 65 岁以上占比。
+    """
     from generators.chart_gen import (
         COLOR_ACCENT, COLOR_AXIS, COLOR_INK_2, COLOR_SURFACE, COLOR_TEXT, COLOR_UP,
         _axis_line, _base_option, _split_line,
@@ -189,46 +195,90 @@ def chart_option(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     hist = payload["history"]
     years = [str(h["year"]) for h in hist]
+    age = payload.get("age") or {}
+    bands = {r["year"]: r for r in age.get("bands", [])}
 
     opt = _base_option()
+    if not bands:
+        opt.update({
+            "tooltip": {"trigger": "axis", "backgroundColor": COLOR_SURFACE,
+                        "borderColor": "#414a55", "borderWidth": 1,
+                        "textStyle": {"color": COLOR_INK_2}},
+            "grid": {"top": 44, "right": 54, "bottom": 40, "left": 54},
+            "legend": {"data": ["总人口（亿人）", "65 岁以上占比"],
+                       "textStyle": {"color": COLOR_TEXT}, "top": 6},
+            "xAxis": {"type": "category", "data": years,
+                      "axisLine": {"lineStyle": {"color": COLOR_AXIS}},
+                      "axisLabel": {"color": COLOR_TEXT}},
+            "yAxis": [
+                {"type": "value", "scale": True, "name": "亿人",
+                 "nameTextStyle": {"color": COLOR_TEXT}, "splitLine": _split_line(),
+                 "axisLine": _axis_line(), "axisLabel": {"color": COLOR_TEXT}},
+                {"type": "value", "name": "%", "nameTextStyle": {"color": COLOR_TEXT},
+                 "splitLine": {"show": False}, "axisLine": _axis_line(),
+                 "axisLabel": {"color": COLOR_TEXT}},
+            ],
+            "series": [
+                {"name": "总人口（亿人）", "type": "line", "smooth": True,
+                 "showSymbol": False, "data": [h["total_yi"] for h in hist],
+                 "lineStyle": {"width": 2, "color": COLOR_UP},
+                 "itemStyle": {"color": COLOR_UP}},
+                {"name": "65 岁以上占比", "type": "line", "yAxisIndex": 1,
+                 "smooth": True, "showSymbol": False,
+                 "data": [h["share65"] for h in hist],
+                 "lineStyle": {"width": 2, "color": COLOR_ACCENT},
+                 "itemStyle": {"color": COLOR_ACCENT}},
+            ],
+        })
+        return opt
+
+    def _band(key: str) -> list:
+        return [bands[int(y)][key] if int(y) in bands else None for y in years]
+
+    def _line(name: str, data: list, color: str, width: float) -> Dict[str, Any]:
+        return {"name": name, "type": "line", "smooth": True, "showSymbol": False,
+                "connectNulls": True, "data": data,
+                "lineStyle": {"width": width, "color": color},
+                "itemStyle": {"color": color}}
+
     opt.update({
-        "tooltip": {"trigger": "axis", "backgroundColor": COLOR_SURFACE,
-                    "borderColor": "#414a55", "borderWidth": 1,
-                    "textStyle": {"color": COLOR_INK_2}},
-        "grid": {"top": 44, "right": 54, "bottom": 40, "left": 54},
-        "legend": {"data": ["总人口（亿人）", "65 岁以上占比"], "textStyle": {"color": COLOR_TEXT}, "top": 6},
+        "tooltip": {"trigger": "axis", "axisPointer": {"type": "none"},
+                    "backgroundColor": COLOR_SURFACE, "borderColor": "#414a55",
+                    "borderWidth": 1, "textStyle": {"color": COLOR_INK_2},
+                    "formatter": "{b}<br/>总人口 {c0} 亿<br/>15–64 岁 {c1} 亿"
+                                 "<br/>0–14 岁 {c2} 亿<br/>65 岁以上 {c3} 亿"},
+        "grid": {"top": 46, "right": 26, "bottom": 34, "left": 52},
+        "legend": {"data": ["总人口", "15–64 岁", "0–14 岁", "65 岁以上"],
+                   "textStyle": {"color": COLOR_TEXT}, "top": 6, "left": "center",
+                   "icon": "roundRect", "itemHeight": 6, "itemWidth": 12},
         "xAxis": {"type": "category", "data": years,
-                  "axisLine": {"lineStyle": {"color": COLOR_AXIS}}, "axisLabel": {"color": COLOR_TEXT}},
-        "yAxis": [
-            {"type": "value", "scale": True, "name": "亿人", "nameTextStyle": {"color": COLOR_TEXT},
-             "splitLine": _split_line(), "axisLine": _axis_line(),
-             "axisLabel": {"color": COLOR_TEXT}},
-            {"type": "value", "name": "%", "nameTextStyle": {"color": COLOR_TEXT},
-             "splitLine": {"show": False}, "axisLine": _axis_line(),
-             "axisLabel": {"color": COLOR_TEXT}},
-        ],
+                  "axisLine": {"lineStyle": {"color": COLOR_AXIS}},
+                  "axisLabel": {"color": COLOR_TEXT, "fontSize": 10,
+                                "interval": 4, "hideOverlap": True}},
+        "yAxis": {"type": "value", "name": "亿人", "scale": True,
+                  "nameTextStyle": {"color": COLOR_TEXT},
+                  "splitLine": _split_line(), "axisLine": _axis_line(),
+                  "axisLabel": {"color": COLOR_TEXT}},
         "series": [
-            {"name": "总人口（亿人）", "type": "line", "smooth": True, "showSymbol": False,
-             "data": [h["total_yi"] for h in hist],
-             "lineStyle": {"width": 2, "color": COLOR_UP}, "itemStyle": {"color": COLOR_UP}},
-            {"name": "65 岁以上占比", "type": "line", "yAxisIndex": 1, "smooth": True,
-             "showSymbol": False, "data": [h["share65"] for h in hist],
-             "lineStyle": {"width": 2, "color": COLOR_ACCENT}, "itemStyle": {"color": COLOR_ACCENT}},
+            _line("总人口", [h["total_yi"] for h in hist], COLOR_ACCENT, 2.4),
+            _line("15–64 岁", _band("work"), "#9c8f7a", 2.0),
+            _line("0–14 岁", _band("young"), "#8ea3b8", 1.8),
+            _line("65 岁以上", _band("old"), "#c2532f", 2.0),
         ],
     })
     return opt
 
 
-C_MALE = "#8ea3b8"     # 男：冷灰蓝
-C_FEMALE = "#c2532f"   # 女：砖红，与金色主图分得开
+C_MALE = "#8ea3b8"     # 男：冷灰蓝，往左
+C_FEMALE = "#c2532f"   # 女：砖红，往右
 
 
 def pyramid_option(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """分年龄、分性别的人口结构（万人，横向条形）。
+    """分年龄、分性别的镜像金字塔：男性在左（负值），女性在右（正值）。
 
-    不画成左右镜像的金字塔：镜像要把男性数值取负，ECharts 的轴刻度与提示框
-    就得挂函数做绝对值，而这张图是 JSON 驱动的（存不了函数）。两条并排的横条
-    保留同样的形状信息，读男女差额也更直接。
+    男性取负值是 ECharts 画金字塔的常规做法，但不能让负号露出来——刻度和提示框
+    都挂 "abs"（见 assets/js/charts.js 的 revive：把字符串 formatter 换成取绝对值的函数）。
+    轴左右对称（-max..max），0 落在正中，两半才真正镜像。
     """
     from generators.chart_gen import (
         COLOR_INK_2, COLOR_SURFACE, COLOR_TEXT, _axis_line, _base_option, _split_line,
@@ -236,83 +286,38 @@ def pyramid_option(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     rows = payload["age"]["rows"]
     ages = [r["age"] for r in rows]
+    male = [r["male"] for r in rows]
+    female = [r["female"] for r in rows]
+    peak = max(max(male), max(female))
+    # 两端取同一个整数上限（4000 的倍数），轴才对称，两性也能直接比长度
+    axis_max = int(-(-peak // 4000) * 4000) or 4000
 
     opt = _base_option()
     opt.update({
         "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"},
                     "backgroundColor": COLOR_SURFACE, "borderColor": "#414a55",
                     "borderWidth": 1, "textStyle": {"color": COLOR_INK_2},
-                    "formatter": "{b} 岁<br/>男 {c0} 万 · 女 {c1} 万"},
-        "grid": {"top": 38, "right": 42, "bottom": 30, "left": 48},
-        # 390px 下 x 轴名会压住最后一个刻度，单位改挂图例
-        "legend": {"data": ["男性（万人）", "女性（万人）"], "textStyle": {"color": COLOR_TEXT},
-                   "top": 4, "left": "center", "icon": "roundRect",
-                   "itemHeight": 6, "itemWidth": 12},
-        # 第一组放最下面：0–4 在底、80+ 在顶，跟人口金字塔的读法一致
-        "xAxis": {"type": "value",
-                  "axisLine": _axis_line(), "splitLine": _split_line(),
-                  "axisLabel": {"color": COLOR_TEXT, "fontSize": 10}},
-        "yAxis": {"type": "category", "data": ages,
-                  "axisLine": _axis_line(), "axisTick": {"show": False},
-                  "axisLabel": {"color": COLOR_TEXT, "fontSize": 10}},
-        "series": [
-            # 17 组挤在 370px 里，每条只有二十来像素高，条太宽就糊成一片，
-            # 收窄到 42% 并在两组之间留 30% 的空隙，男女才分得开
-            {"name": "男性（万人）", "type": "bar", "barWidth": "42%", "barGap": "30%",
-             "data": [r["male"] for r in rows], "itemStyle": {"color": C_MALE}},
-            {"name": "女性（万人）", "type": "bar", "barWidth": "42%",
-             "data": [r["female"] for r in rows], "itemStyle": {"color": C_FEMALE}},
-        ],
-    })
-    return opt
-
-
-def bands_option(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """0-14 / 15-64 / 65+ 三段人数（亿人，2000 年起）——看劳动年龄见顶与老年段抬升。"""
-    from generators.chart_gen import (
-        COLOR_ACCENT, COLOR_INK_2, COLOR_SURFACE, COLOR_TEXT,
-        _axis_line, _base_option, _split_line,
-    )
-
-    rows = payload["age"]["bands"]
-    years = [str(r["year"]) for r in rows]
-
-    def _line(name: str, key: str, color: str, width: float = 2.0) -> Dict[str, Any]:
-        return {"name": name, "type": "line", "smooth": True, "showSymbol": False,
-                "data": [r[key] for r in rows],
-                "lineStyle": {"width": width, "color": color},
-                "itemStyle": {"color": color}}
-
-    opt = _base_option()
-    opt.update({
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "none"},
-                    "backgroundColor": COLOR_SURFACE, "borderColor": "#414a55",
-                    "borderWidth": 1, "textStyle": {"color": COLOR_INK_2},
-                    "formatter": "{b}<br/>15–64 岁 {c0} 亿<br/>65 岁以上 {c1} 亿<br/>0–14 岁 {c2} 亿"},
-        "grid": {"top": 44, "right": 30, "bottom": 30, "left": 44},
-        # 单位挂图例：窄屏的 y 轴名会跟图例挤在一起
-        "legend": {"data": ["15–64 岁（亿人）", "65 岁以上", "0–14 岁"],
+                    "formatter": "abs"},
+        "grid": {"top": 44, "right": 30, "bottom": 30, "left": 52},
+        "legend": {"data": ["男性（万人）", "女性（万人）"],
                    "textStyle": {"color": COLOR_TEXT}, "top": 4, "left": "center",
                    "icon": "roundRect", "itemHeight": 6, "itemWidth": 12},
-        "xAxis": {"type": "category", "data": years, "axisLine": _axis_line(),
+        # 第一组在底：0–4 在下、80+ 在上，跟人口金字塔的读法一致
+        # 固定 interval 为上限的一半：刻度正好是 ±max 与 0，不会出现 8,000/5,000/0 这种不均的
+        "xAxis": {"type": "value", "min": -axis_max, "max": axis_max,
+                  "interval": axis_max // 2,
+                  "axisLine": _axis_line(), "splitLine": _split_line(),
                   "axisLabel": {"color": COLOR_TEXT, "fontSize": 10,
-                                "interval": 4, "hideOverlap": True}},
-        "yAxis": {"type": "value", "scale": True,
-                  "splitLine": _split_line(), "axisLine": _axis_line(),
-                  "axisLabel": {"color": COLOR_TEXT, "fontSize": 10}},
+                                "hideOverlap": True, "formatter": "abs"}},
+        "yAxis": {"type": "category", "data": ages,
+                  "axisLine": _axis_line(), "axisTick": {"show": False},
+                  "axisLabel": {"color": COLOR_TEXT, "fontSize": 10},
+                  "splitLine": {"show": False}},
         "series": [
-            dict(_line("15–64 岁（亿人）", "work", COLOR_ACCENT, 2.2), **{
-                # 劳动年龄的顶就是名义增长与利率的顶，标出来
-                "markPoint": {"symbol": "circle", "symbolSize": 7,
-                              "data": [{"type": "max", "name": "见顶"}],
-                              "itemStyle": {"color": COLOR_ACCENT},
-                              "label": {"show": True, "position": "top",
-                                        "color": COLOR_ACCENT, "fontSize": 10,
-                                        "backgroundColor": COLOR_SURFACE,
-                                        "padding": [2, 4], "borderRadius": 2}},
-            }),
-            _line("65 岁以上", "old", C_FEMALE),
-            _line("0–14 岁", "young", C_MALE, 1.6),
+            {"name": "男性（万人）", "type": "bar", "barWidth": "64%",
+             "data": [-v for v in male], "itemStyle": {"color": C_MALE}},
+            {"name": "女性（万人）", "type": "bar", "barWidth": "64%",
+             "data": female, "itemStyle": {"color": C_FEMALE}},
         ],
     })
     return opt
