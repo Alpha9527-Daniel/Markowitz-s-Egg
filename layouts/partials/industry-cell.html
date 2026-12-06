@@ -1,0 +1,7 @@
+{{/* 行业总览单元格：空值、正负色、分位条集中在这里，主模板只管传值。
+     注意不能用 with：Hugo 把 0.0 当假值，钢铁的 ROE 分位 0 会显示成「—」。 */}}
+{{ if ne .v nil }}
+{{ $fmt := default "%.2f" .fmt }}
+{{ $v := .v }}
+<td class="num{{ if .signed }}{{ if gt $v 0.0 }} up{{ else if lt $v 0.0 }} down{{ end }}{{ end }}{{ if .pct }} pct-cell{{ end }}">{{ if .pct }}<span class="pct" style="background-size:{{ printf "%.0f" $v }}% 100%">{{ printf "%.0f" $v }}</span>{{ else }}{{ printf $fmt $v }}{{ end }}</td>
+{{ else }}<td class="num">—</td>{{ end }}

@@ -42,10 +42,9 @@ SECTIONS = {
         }
     },
     "equity": {
-        "name": "权益",
+        "name": "权益研究",
         "subs": {
             "industry": "行业洞察",
-            "valuation": "估值定价",
         }
     },
     "bond": {

@@ -16,7 +16,7 @@ blog/
 │   └── js/charts.js       # 图表加载唯一入口：按需载入 ECharts + fetch option JSON
 ├── content/               # 内容（七层栏目）
 │   ├── macro/             # 宏观（周期/流动性/全球/核心/利率/贸易/汇率/人口）
-│   ├── equity/            # 权益（行业洞察/估值定价/解禁速览）
+│   ├── equity/            # 权益研究（行业洞察/解禁速览）
 │   ├── bond/              # 固收（利率研判/信用观察）
 │   ├── commodity/         # 商品（能源/金属/衍生品）
 │   ├── allocation/        # 配置（配置框架/组合回测）
@@ -27,12 +27,12 @@ blog/
 │                          #   real-rates、bond、commodity、
 │                          #   commodity-axis、allocation、sample-portfolios（首页样本组合）、
 │                          #   trade、trade-detail（进出口细项）、fx、population、policy-rates、
-│                          #   unlock、freshness
+│                          #   unlock、industry（行业总览快照）、freshness
 ├── layouts/               # 主题模板
 │   ├── _default/          # baseof / list / single
 │   ├── thoughts/list.html # 随想列表（带标签云、空状态）
 │   └── partials/          # head/nav/hero-bar/freshness-banner/data-card/timeline/
-│                          #   signal-tag/thought-card/footer/chart-embed/stage-matrix
+│                          #   signal-tag/thought-card/footer/chart-embed/stage-matrix/industry-cell
 ├── scripts/               # Python 数据管线
 │   ├── update.py          # 主入口（--all / 分模块 / --skip-network / --allow-stale / --freshness）
 │   ├── fetchers/          # 采集层（统一 cached_table / tag_meta 降级登记）

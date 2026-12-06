@@ -34,6 +34,7 @@ SPECS = [
     ("trade", "进出口贸易", "as_of", 62, "月频"),
     ("population", "人口趋势", "as_of", 400, "年度"),
     ("unlock", "解禁速览", "as_of", 12, "日频"),
+    ("industry", "行业洞察", "date", 12, "日频"),
     ("allocation", "组合回测", "generated_at", 12, "日频"),
     ("sample-portfolios", "样本组合", "generated_at", 12, "日频"),
 ]

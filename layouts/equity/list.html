@@ -1,93 +1,108 @@
 {{ define "main" }}
 
-<div class="page-meta">
-  <a class="link-muted" href="{{ .Site.Home.RelPermalink }}">首页</a>
-  <span> / </span><span>权益</span>
-</div>
+{{/* 权益概览 = 权益看板：每节取一个专题的核心读数/图，明细落在各专题页。
+     数据全部取现成 JSON 字段，模板不做派生计算（宏观概览同款）。 */}}
+{{ $ind := index hugo.Data "industry" }}
+{{ $u := index hugo.Data "unlock" }}
+{{ $base := .Site.Home.RelPermalink }}
 
 <header class="page-head">
-  <h1 class="page-title">权益</h1>
-  <p class="page-lede">自上而下看权益：先定风格与估值水位，再看行业景气与拥挤度，最后落到具体仓位。行业这一层用一个独立的观测看板，31 个申万一级行业逐日跟踪。</p>
+  <h1 class="page-title">权益研究<span class="page-title-en">Equity Research</span></h1>
 </header>
 
 {{ partial "section-tabs.html" . }}
 
-{{/* ===== 行业观测：看板在自己的一页上，这里只做入口 ===== */}}
-{{ $board := "/equity/industry/" }}
-
+{{/* ===== 01 行业洞察 ===== */}}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">行业观测，31 个申万一级行业</h2>
-    <span class="section-aside">每日 06:00 更新</span>
+    <h2 class="section-title">行业洞察</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}equity/industry/">31 个申万一级行业看板 →</a></span>
   </div>
 
-  <p class="section-lede">
-    估值、拥挤、景气、动量四类指标收在同一张表里，点任意行业进详情页看走势，右上角可切回已归档的历史交易日。
-    看板是独立的一页，不挤在栏目里。
-  </p>
-
-  <div class="write-cta">
-    <div class="write-cta-copy">
-      <h3 class="write-cta-title">Industry-Insight · 申万一级行业看板</h3>
-      <p class="write-cta-text">
-        PE（TTM）及其近五年分位、近十日换手率分位、ROE 与市值加权 ROE 的同比、1 周 / 1 月 / 1 年涨跌幅，
-        再加一个把四项合成起来的得分列。数据经 AKShare 取自东方财富、同花顺等公开源，行业分类参考申万宏源；
-        每日北京时间 06:00 更新并归档当日快照。
-      </p>
-    </div>
-    <div class="write-cta-actions">
-      <a class="btn btn--gold" href="{{ $board }}">打开行业看板 →</a>
-    </div>
+  {{ with $ind }}
+  <div class="table-wrap">
+    <table class="table industry-table">
+      <thead>
+        <tr class="grp">
+          <th rowspan="2">申万一级</th>
+          <th colspan="2" class="grp-valuation">估值 VALUATION</th>
+          <th colspan="2" class="grp-crowd">拥挤 CROWDING</th>
+          <th colspan="6" class="grp-prosperity">景气 PROSPERITY</th>
+          <th colspan="3" class="grp-momentum">动量 MOMENTUM</th>
+          <th rowspan="2" class="num">得分</th>
+        </tr>
+        <tr class="col-row">
+          <th class="num">PE<br><small>TTM</small></th>
+          <th class="num">PE 分位<br><small>5Y %</small></th>
+          <th class="num">换手<br><small>10D %</small></th>
+          <th class="num">换手分位<br><small>5Y %</small></th>
+          <th class="num">ROE<br><small>TTM %</small></th>
+          <th class="num">ROE 同比<br><small>pct</small></th>
+          <th class="num">ROE 分位<br><small>5Y %</small></th>
+          <th class="num">ROE Cap<br><small>TTM %</small></th>
+          <th class="num">Cap 同比<br><small>pct</small></th>
+          <th class="num">Cap 分位<br><small>5Y %</small></th>
+          <th class="num">1 周<br><small>%</small></th>
+          <th class="num">1 月<br><small>%</small></th>
+          <th class="num">1 年<br><small>%</small></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .industries }}
+        <tr>
+          <td class="ind-name"><a class="link" href="{{ $base }}equity/industry/#/{{ .code }}">{{ .name }}</a><small>{{ .code }}</small></td>
+          {{ partial "industry-cell.html" (dict "v" .pe "fmt" "%.2f") }}
+          {{ partial "industry-cell.html" (dict "v" .pePct "pct" true) }}
+          {{ partial "industry-cell.html" (dict "v" .turnover "fmt" "%.1f") }}
+          {{ partial "industry-cell.html" (dict "v" .turnoverPct "pct" true) }}
+          {{ partial "industry-cell.html" (dict "v" .roe "fmt" "%.2f") }}
+          {{ partial "industry-cell.html" (dict "v" .roeYoY "fmt" "%+.2f" "signed" true) }}
+          {{ partial "industry-cell.html" (dict "v" .roePct "pct" true) }}
+          {{ partial "industry-cell.html" (dict "v" .roeCap "fmt" "%.2f") }}
+          {{ partial "industry-cell.html" (dict "v" .roeCapYoY "fmt" "%+.2f" "signed" true) }}
+          {{ partial "industry-cell.html" (dict "v" .roeCapPct "pct" true) }}
+          {{ partial "industry-cell.html" (dict "v" .r1w "fmt" "%+.1f" "signed" true) }}
+          {{ partial "industry-cell.html" (dict "v" .r1m "fmt" "%+.1f" "signed" true) }}
+          {{ partial "industry-cell.html" (dict "v" .r1y "fmt" "%+.1f" "signed" true) }}
+          {{ partial "industry-cell.html" (dict "v" .score "fmt" "%.0f" "signed" true) }}
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
   </div>
 
   <p class="panel-foot">
-    看板来源 <a class="link" href="https://github.com/Alpha9527-Daniel/Industry-Insight" target="_blank" rel="noopener">Alpha9527-Daniel/Industry-Insight</a>，
-    数据由 <code>python scripts/update.py --industry-insight</code> 同步到本站；口径与免责声明见看板页脚。仅供研究参考。
-    {{ with (site.GetPage "equity/industry").RegularPages.ByDate.Reverse }}
-    <span style="color:var(--muted)">历史报告（2026-11 起停止自动生成）：</span>{{ range first 6 . }}<a class="link" href="{{ .RelPermalink }}">{{ .Date.Format "2006-01-02" }}</a> {{ end }}
-    {{ end }}
+    {{ .date }} · {{ .count }} 个行业 · {{ .source }}。分位数字带金色底条（越长越贵/越挤）；
+    同比与涨跌幅用<span class="up">红</span>/<span class="down">绿</span>标方向。
+    PE（TTM）及五年分位、近十日换手及分位、ROE 与市值加权 ROE 的同比与分位、1 周 / 1 月 / 1 年涨跌幅，
+    得分是把四项合成后的结果。点行业名进看板详情页看走势；数据与免责声明见看板页脚。
   </p>
+  <p class="ov-call">{{ .judge }}</p>
+  {{ else }}
+  <p class="notice">行业数据未生成，运行 <code>python scripts/update.py --industry-insight</code>。</p>
+  {{ end }}
 </section>
 
-{{/* ===== 子栏目 ===== */}}
-{{ $childSections := .Sections }}
-{{ if $childSections }}
+{{/* ===== 02 解禁速览 ===== */}}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">权益怎么拆</h2>
-    <span class="section-aside">{{ len $childSections }} 个子栏目</span>
+    <h2 class="section-title">解禁速览</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}equity/unlock/">逐只解禁与口径说明 →</a></span>
   </div>
-  <div class="ledger">
-    {{ range $childSections }}
-    <a class="ledger-row" href="{{ .RelPermalink }}">
-      <div class="ledger-cat">{{ .Title }}<small>{{ .Params.nameEN }}</small></div>
-      <div class="ledger-what">{{ .Params.description }}</div>
-      <div class="ledger-meta"><span>{{ len .RegularPagesRecursive }} 篇更新</span></div>
-    </a>
-    {{ end }}
-  </div>
-</section>
-{{ end }}
 
-{{/* ===== 最新文章 ===== */}}
-{{ $allPages := .RegularPages }}
-{{ range .Sections }}
-  {{ $allPages = $allPages | append .RegularPagesRecursive }}
-{{ end }}
-{{ $allPages = sort $allPages "Date" "desc" }}
+  {{ with $u }}
+  <div class="sheet">
+    <div class="chart" data-chart-url="/charts/equity/unlock-monthly.json" style="height:380px"></div>
+  </div>
 
-<section class="section">
-  <div class="section-head">
-    <h2 class="section-title">最新更新</h2>
-    <span class="section-aside">{{ len $allPages }} 篇</span>
-  </div>
-  <div class="entries">
-    {{ range first 8 $allPages }}
-      {{ partial "timeline-item.html" . }}
-    {{ else }}
-      <div class="chart-empty">暂无内容。</div>
-    {{ end }}
-  </div>
+  <p class="panel-foot">
+    柱＝当月实际解禁市值（左轴，亿元）；线＝沪深300 / 上证综指 / 创业板指 / 中证500 的月度涨跌幅（右轴，%），图例可点选。
+    近 {{ .window.months }} 个月（{{ .window.start }} 起）。颜色更淡的柱子表示当月未走完或已公告但还没发生。
+  </p>
+  <p class="ov-call">{{ .judge }}</p>
+  {{ else }}
+  <p class="notice">解禁数据未生成，运行 <code>python scripts/update.py --unlock</code>。</p>
+  {{ end }}
 </section>
 
 {{ end }}

@@ -1917,3 +1917,49 @@ ul.section-note li::marker { color: var(--gold); }
 @media (max-width: 760px) {
   .trail-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+
+/* ===== 权益概览：31 个申万一级行业的总览表 =====
+   15 列放不进内容区，靠 .table-wrap 横向滚动；首列行业名吸附在左侧，
+   滚到最右还能认出是哪一行。分位用金色底条，长度=分位数。 */
+.industry-table { min-width: 1120px; font-size: 11.5px; }
+.industry-table th, .industry-table td { padding: 6px 8px; white-space: nowrap; }
+.industry-table th small { font-size: 9px; font-weight: 400; color: var(--muted); }
+.industry-table tr.grp th {
+  background: var(--surface-2);
+  border-top: var(--rule-bar) solid var(--rule-2);
+  padding: 8px;
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+.industry-table tbody:first-child tr.grp:first-child th { border-top: 0; }
+.industry-table tr.grp th.grp-valuation { color: var(--gold); }
+.industry-table tr.grp th.grp-crowd { color: #a8bdd2; }
+.industry-table tr.grp th.grp-prosperity { color: var(--down); }
+.industry-table tr.grp th.grp-momentum { color: var(--ink-2); }
+.industry-table tr.col-row th { font-size: 10.5px; line-height: 1.25; }
+.industry-table .ind-name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  font-weight: 600;
+  box-shadow: inset var(--rule-bar) 0 0 var(--rule-2);
+}
+.industry-table .ind-name small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.industry-table td.num span.pct {
+  display: inline-block;
+  min-width: 34px;
+  text-align: right;
+  padding: 1px 3px;
+  color: var(--gold-ink);
+  background-image: linear-gradient(var(--gold-soft), var(--gold-soft));
+  background-color: transparent;
+  background-repeat: no-repeat;
+  border-radius: 2px;
+}

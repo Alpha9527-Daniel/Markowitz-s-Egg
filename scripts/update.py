@@ -998,11 +998,25 @@ def update_industry_insight(code: bool = False, prune: bool = False,
     from fetchers.industry_insight import sync
 
     try:
-        return sync(code=code, prune=prune, offline=offline)
+        result = sync(code=code, prune=prune, offline=offline)
     except Exception as exc:  # noqa: BLE001
         report.fallback("行业看板", "sync", f"同步失败，沿用本地归档：{exc}")
         print(f"  ⚠️ 行业看板同步失败，沿用本地已有数据：{exc}")
-        return None
+        result = None
+
+    # 无论同步成功与否都要重建概览快照：Hugo 模板读不到 static/ 下的看板数据，
+    # 只能用 data/industry.json。本地 latest.json 存在就能出，同步失败也不阻断概览。
+    try:
+        from pathlib import Path
+        from generators.industry_overview import build
+        board = Path(__file__).resolve().parent.parent / "static" / "equity" / "industry" / "data"
+        if (board / "latest.json").exists():
+            snap = build(board, SNAPSHOT_DIR / "industry.json")
+            print(f"  [行业洞察] 概览快照 → data/industry.json（{snap['date']}，{snap['count']} 个行业）")
+    except Exception as exc:  # noqa: BLE001
+        report.fallback("行业洞察", "overview", f"快照生成失败：{exc}")
+        print(f"  ⚠️ 行业洞察概览快照生成失败：{exc}")
+    return result
 
 
 def update_freshness():
