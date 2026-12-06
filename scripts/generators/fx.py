@@ -4,8 +4,9 @@
 
 - `usd-cny`：中间价（外管局，每天 9:15 公布）与离岸 CNH（新浪日线收盘）。
   中间价是政策定价，离岸是市场价，两者的缺口本身就是读数（页面顶上的价差卡）。
-- `jpy-cny`：左轴 100 日元兑人民币（中间价），右轴 美元兑日元（市场）。
-  市场上习惯报「1 美元 = 155 日元」，所以右轴用日元/美元，不是美元/日元。
+- `jpy-cny`：左右轴都按「每 100 日元值多少」摆——左边是人民币（中间价），
+  右边是美元（市场日线）。两条线同向：日元走强时一起涨。
+  市场上习惯报「1 美元 = 160 日元」，翻成倒数就是日元兑美元，方向正好反过来。
 - `eur-cny`：左轴 欧元兑人民币（中间价），右轴 欧元兑美元（市场）。
 """
 from __future__ import annotations
@@ -96,16 +97,22 @@ def jpy_chart(parity: pd.DataFrame, usdjpy: pd.DataFrame,
     p = _window(parity[["日期", "日元"]].dropna(), years)      # 元 / 100 日元
     u = _window(usdjpy[["日期", "收盘"]].dropna(), years)      # 日元 / 美元
 
+    # 市场报价是「1 美元 = N 日元」，N 变大 = 日元变弱；取倒数换成「100 日元 = 多少美元」，
+    # 与左轴「100 日元 = 多少元」同向，日元走强时两条线一起抬，不用再看反了
+    usd_per_100 = pd.Series(100.0 / u["收盘"].to_numpy())
+
     opt = _base_option()
     opt.update({
         "grid": {"top": 44, "right": 56, "bottom": 34, "left": 50},
         # 半栏宽 + 手机宽度时，轴名会跟图例文字撞在一起；单位改挂在图例上
-        "legend": _legend(["100 日元兑人民币（元）", "美元兑日元（日元）"]),
+        "legend": _legend(["100 日元兑人民币（元）", "100 日元兑美元（美元）"]),
         "xAxis": {"type": "time", "axisLine": _axis_line(),
                   "axisLabel": {"color": COLOR_TEXT, "hideOverlap": True}},
         "yAxis": [
             _axis(""),
-            dict(_axis("", show_split=False), position="right"),
+            # 右轴十年的跨度只有 0.6~0.9，默认 0.1 一格会只剩五个刻度，
+            # 两条线贴近时读不出高低；压到 0.05 一格
+            dict(_axis("", show_split=False), position="right", interval=0.05),
         ],
         "series": [
             {"name": "100 日元兑人民币（元）", "type": "line",
@@ -113,8 +120,8 @@ def jpy_chart(parity: pd.DataFrame, usdjpy: pd.DataFrame,
              "showSymbol": False, "smooth": True, "connectNulls": True,
              "lineStyle": {"width": 1.8, "color": COLOR_ACCENT},
              "itemStyle": {"color": COLOR_ACCENT}},
-            {"name": "美元兑日元（日元）", "type": "line", "yAxisIndex": 1,
-             "data": _pts(u["日期"], u["收盘"], 2),
+            {"name": "100 日元兑美元（美元）", "type": "line", "yAxisIndex": 1,
+             "data": _pts(u["日期"], usd_per_100, 4),
              "showSymbol": False, "smooth": True, "connectNulls": True,
              "lineStyle": {"width": 1.6, "color": C_JPY},
              "itemStyle": {"color": C_JPY}},
@@ -206,14 +213,22 @@ def build(cache_dir: Path, out_json: Path, charts_dir: Path,
         write_json(charts_dir / "eur-cny.json", eur_chart(p, eurusd))
 
     def _side(name: str, frame: pd.DataFrame, col: str, scale: float,
-              ndigits: int) -> Dict[str, Any]:
-        """交叉盘的读数：最新值与近一年变动。"""
+              ndigits: int, invert: bool = False) -> Dict[str, Any]:
+        """交叉盘的读数：最新值与近一年变动。
+
+        `invert=True` 用来把「1 美元 = N 日元」翻成「100 日元 = 多少美元」，
+        与图里的口径保持一致；变动率在翻转前后符号相同，直接按翻转后的序列算。
+        """
         if frame is None or frame.empty:
             return {}
         d = frame.dropna(subset=[col]).sort_values("日期").reset_index(drop=True)
-        v = float(d[col].iloc[-1]) * scale
+
+        def _v(x: float) -> float:
+            return 100.0 / float(x) if invert else float(x) * scale
+
+        v = _v(d[col].iloc[-1])
         base = d[d["日期"] >= d["日期"].iloc[-1] - pd.Timedelta(days=365)]
-        chg = _pct(v, float(base[col].iloc[0]) * scale) if len(base) > 2 else None
+        chg = _pct(v, _v(base[col].iloc[0])) if len(base) > 2 else None
         return {"name": name, "value": round(v, ndigits),
                 "date": d["日期"].iloc[-1].strftime("%Y-%m-%d"), "chg_1y": chg}
 
@@ -229,7 +244,8 @@ def build(cache_dir: Path, out_json: Path, charts_dir: Path,
         "low_1y": round(float(one_year.min()), 4) if len(one_year) else None,
         "jpy": {
             "cny_per_100": _side("100 日元兑人民币", p, "日元", 1.0, 3),
-            "usdjpy": _side("美元兑日元", usdjpy, "收盘", 1.0, 2),
+            # 市场原始口径是美元兑日元，这里翻成日元兑美元，与图里的右轴一致
+            "usd_per_100": _side("100 日元兑美元", usdjpy, "收盘", 1.0, 4, invert=True),
         },
         "eur": {
             # 中间价的欧元列单位是「分」（722.55 表示 7.2255 元），要 /100

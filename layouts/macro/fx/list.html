@@ -73,14 +73,14 @@
   <div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
     <div class="sheet">
       <div class="readout-head">
-        <span>日元：兑美元 / 兑人民币</span>
-        <span>{{ printf "%.3f" .jpy.cny_per_100.value }} 元/100日元 · {{ printf "%.1f" .jpy.usdjpy.value }} 日元/美元</span>
+        <span>日元：兑人民币 / 兑美元</span>
+        <span>{{ printf "%.3f" .jpy.cny_per_100.value }} 元/100日元 · {{ printf "%.3f" .jpy.usd_per_100.value }} 美元/100日元</span>
       </div>
       <div class="chart" data-chart-url="/charts/macro/jpy-cny.json" style="height:300px"></div>
       <p class="section-note" style="margin-top:var(--s3)">
         近一年 100 日元兑人民币 {{ with .jpy.cny_per_100.chg_1y }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}，
-        美元兑日元 {{ with .jpy.usdjpy.chg_1y }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}。
-        日元兑人民币约等于这两段折算相加：一段是日元对美元，一段是人民币对美元，只看左轴会漏掉美元这一层。
+        100 日元兑美元 {{ with .jpy.usd_per_100.chg_1y }}{{ printf "%+.1f%%" . }}{{ else }}—{{ end }}。
+        两条线都按「每 100 日元值多少」摆，同向抬升就是日元在走强；人民币与美元之间那一段，两条线的差别就是它。
       </p>
     </div>
     <div class="sheet">
@@ -98,7 +98,8 @@
   </div>
 
   <p class="section-note" style="margin-top:var(--s5); line-height:1.85">
-    左轴是「1 单位外币折多少人民币」，用 9:15 的中间价；右轴是国际市场的美元报价，用日线收盘。
+    左轴是外币兑人民币，用 9:15 的中间价（日元按 100 单位计）；右轴是外币兑美元，用市场日线收盘
+    （日元同样按 100 单位，欧元按 1 单位）。
     两个口径不同源，所以只读方向与拐点，不要跨图相减；要看真正的交叉汇率，应拿同一市场的报价算。
   </p>
 </section>
