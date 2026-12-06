@@ -18,7 +18,7 @@
 {{ with $pop }}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">总量与结构</h2>
+    <h2 class="section-title">总量结构</h2>
     <span class="section-aside">{{ .as_of }} 年 · {{ .source }}</span>
   </div>
 
@@ -64,7 +64,7 @@
 {{ with .age }}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">年龄结构：三段人数与生育率</h2>
+    <h2 class="section-title">年龄结构</h2>
     <span class="section-aside">15–64 岁 {{ printf "%.2f" .work_now }} 亿 · 抚养比 {{ printf "%.1f" .dep_ratio }}% · 总和生育率 {{ with $pop.tfr }}{{ printf "%.2f" . }}{{ else }}—{{ end }}{{ with $pop.tfr_year }}（{{ . }} 年）{{ end }}</span>
   </div>
 
@@ -79,7 +79,7 @@
 {{ with .age }}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">性别</h2>
+    <h2 class="section-title">性别结构</h2>
     <span class="section-aside">{{ .as_of }} 年 · 5 岁一组 · 男 {{ printf "%.2f" .sex_total.male }} 亿 / 女 {{ printf "%.2f" .sex_total.female }} 亿</span>
   </div>
 
