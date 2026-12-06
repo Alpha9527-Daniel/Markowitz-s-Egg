@@ -954,7 +954,7 @@ def update_population(use_cache: bool = True, offline: bool = False):
     print("\n[人口] 开始更新...")
     from fetchers.population_data import fetch, fetch_age
     from generators.population import (
-        bands_option, build, chart_option, pyramid_option, tfr_option,
+        births_option, build, chart_option, pyramid_option, tfr_option,
     )
 
     raw = fetch(POPULATION_CACHE, use_cache=use_cache, offline=offline)
@@ -978,9 +978,9 @@ def update_population(use_cache: bool = True, offline: bool = False):
     write_json(chart_path, chart_option(payload))
     if payload.get("age"):
         write_json(CHARTS_DIR / "macro" / "population-pyramid.json", pyramid_option(payload))
-        bands = bands_option(payload)
-        if bands:
-            write_json(CHARTS_DIR / "macro" / "population-bands.json", bands)
+        births = births_option(payload)
+        if births:
+            write_json(CHARTS_DIR / "macro" / "population-births.json", births)
         tfr = tfr_option(payload)
         if tfr:
             write_json(CHARTS_DIR / "macro" / "population-tfr.json", tfr)

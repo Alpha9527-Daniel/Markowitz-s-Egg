@@ -344,7 +344,7 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 |---|---|---|
 | `--trade` | `data/trade.json` + `charts/macro/trade.json` + `data/trade-detail.json` | 海关总署月度；金额从千美元换算成亿美元，同比直接用海关公布值（自算会差 0.1–0.3pt）。同比图取近十年（`build(months=120)`，缓存自 2008 年起，够用） |
 | `--macro` | `data/fx.json` + `charts/macro/{usd-cny,jpy-cny,eur-cny}.json` | 中间价取外管局全历史（每天 9:15 定价），离岸 CNH 与日元 / 欧元交叉盘取新浪日线；含 20/60 日与年内变动、近一年高低、离岸价差 |
-| `--population` | `data/population.json` + `charts/macro/{population,population-bands,population-tfr,population-pyramid}.json` | 世界银行 WDI 年度：总人口、65+ 占比、出生率、人口增速、总和生育率；另抓 34 个「5 岁组 × 性别」序列与 0-14 / 15-64 / 65+ 三段人数 |
+| `--population` | `data/population.json` + `charts/macro/{population,population-births,population-tfr,population-pyramid}.json` | 世界银行 WDI 年度：总人口、65+ 占比、出生率、人口增速、总和生育率；另抓 34 个「5 岁组 × 性别」序列与 0-14 / 15-64 / 65+ 三段人数 |
 
 **进出口细项表**（2026-12-06 新增）：页尾「商品细项」一张表，选摘出口 21 项 / 进口 16 项，
 每项给当月金额、同比、环比、累计同比、占比。三个坑记在这里：
@@ -373,9 +373,10 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 
 - **接口会偶发回 HTML 错误页**，`json.loads` 抛错即当成该序列失败；单序列挂了不影响其它组，
   但 `pyramid` 只保留「所有组都有值」的年份，缺一年就整年不出图。
-- **三段人数与生育率拆成上下两栏，不合成双轴**。合成过：生育率 1.0~1.8 映射到右轴后
-  正好横穿 8~10 亿那一段，把 15–64 岁的线压得看不见。两栏共用 grid.left/right 与同一份
-  年份类目（生育率末尾补 null），上下叠起来就是一整张图，读数还不串。
+- **出生人口与生育率拆成上下两栏，不合成双轴**。合成过：生育率 1.0~1.8 映射到右轴后
+  正好横穿 8~10 亿那一段，把 15–64 岁的线压得看不见。现在上栏是柱状出生人口，下栏是
+  生育率面积线；两栏共用 grid.left/right 与同一份年份类目（都到 2024），上下叠起来
+  就是一整张图，读数还不串。出生人口是 WDI 粗出生率 × 当年总人口折算，不是直接给的字段。
 - **镜像金字塔要靠 charts.js 的一个小约定**。男性用负值往左画，但 axisLabel 与 tooltip 不能露负号，
   而 ECharts 的 formatter 必须是函数、JSON 存不了。约定：`formatter` 写成字符串 `"abs"` 时，
   `assets/js/charts.js` 的 `revive()` 会把它换成取绝对值的函数（tooltip 传 params 数组时逐行输出）。

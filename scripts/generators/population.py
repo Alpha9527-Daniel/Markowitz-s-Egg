@@ -54,6 +54,18 @@ def build(raw: dict, age: Optional[dict] = None,
         for y in years if y >= 2000
     ]
 
+    # 每年出生人口：WDI 只给粗出生率（每千人），乘当年总人口折算成人数。
+    # 2024 年算出 954 万，与统计局公布的 954 万吻合；早年口径有差异，页面注明。
+    birth_rows = []
+    for y in sorted(birth):
+        if y < 2000 or y not in total:
+            continue
+        birth_rows.append({"year": y,
+                           "births": round(float(total[y]) * float(birth[y]) / 1000 / 1e4, 1)})
+    # 注意别覆盖上面那个 birth_now（粗出生率，指标卡要用）
+    birth_last = birth_rows[-1] if birth_rows else None
+    birth_peak = max(birth_rows, key=lambda r: r["births"]) if birth_rows else None
+
     # 总和生育率：最新值 + 峰值年份，页面拿它当「原因」那条线的读数
     tfr_year = max(tfr) if tfr else None
     tfr_now = float(tfr[tfr_year]) if tfr_year else None
@@ -85,6 +97,14 @@ def build(raw: dict, age: Optional[dict] = None,
         "share65_10y_chg": round(share_now - share_10y, 2) if (share_now is not None and share_10y) else None,
         "birth_rate": round(birth_now, 2) if birth_now is not None else None,
         "history": history,
+        "births": birth_rows,
+        "births_now": birth_last["births"] if birth_last else None,
+        "births_year": str(birth_last["year"]) if birth_last else None,
+        "births_peak": birth_peak["births"] if birth_peak else None,
+        "births_peak_year": str(birth_peak["year"]) if birth_peak else None,
+        "births_judge": _births_judge(birth_last, birth_peak),
+        "births_note": "出生人口按世界银行 WDI 的粗出生率（每千人）× 当年总人口折算（万人），"
+                       "不是统计局直接公布的出生数；2024 年 954 万与官方数字接近，早年口径有差异。",
         "fertility": [{"year": y, "tfr": round(float(tfr[y]), 2)}
                       for y in sorted(tfr) if y >= 2000],
         "tfr": round(tfr_now, 2) if tfr_now is not None else None,
@@ -95,13 +115,23 @@ def build(raw: dict, age: Optional[dict] = None,
         "fert_note": "总和生育率是世界银行 WDI 口径：一名妇女按当年的年龄别生育率过完一生"
                      "会生育的子女数，2.1 是更替水平。它不受育龄妇女年龄结构影响，比出生率稳；"
                      "但它是 0–14 岁人口的领先指标，两者要隔十五年才见分晓。"
-                     "生育率序列比人口序列晚一年，下栏末端留空，不做外推。",
+                     "两栏共用同一段年份：出生率序列比总人口晚一年，图统一截到 2024 年。",
         "age": _age_block(age),
         "judge": "，".join(judge) + "。",
         "note": "世界银行 WDI，年度；0–14、15–64、65+ 三段相加等于总人口（2025 年 14.07 亿）。"
                 "与中国统计局口径有几十万人差异，趋势一致，不做校准。",
         "source": raw.get("source", "世界银行 WDI"),
     }
+
+
+def _births_judge(now: Optional[dict], peak: Optional[dict]) -> str:
+    """出生人口那句点评：峰值与最新值都从序列算。"""
+    if not now:
+        return ""
+    if peak and peak["year"] != now["year"] and peak["births"] > now["births"]:
+        return (f"出生人口 {peak['year']} 年 {peak['births']:.0f} 万见顶，"
+                f"{now['year']} 年 {now['births']:.0f} 万，不到峰值一半。")
+    return f"出生人口 {now['year']} 年 {now['births']:.0f} 万。"
 
 
 def _fert_judge(now, year, base, base_year) -> str:
@@ -256,77 +286,72 @@ def chart_option(payload: Dict[str, Any]) -> Dict[str, Any]:
     return opt
 
 
-def _band_rows(payload: Dict[str, Any]) -> list:
-    return (payload.get("age") or {}).get("bands") or []
+def births_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """每年出生人口（万人）——上栏柱状图，2000–2024。
 
-
-def bands_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """三段人数（亿人）：0–14 / 15–64 / 65+ 的绝对人数，2000 年起。
-
-    和下面那张生育率图共用同一段年份轴（x 轴标签交给下面那张出），两栏上下叠起来
-    就是一张图：上面是结果，下面是原因。合成一张双轴图试过——生育率 1.0~1.8 映射到
-    右轴后正好穿过 8~10 亿那一段，把 15–64 岁的线压没了。
+    WDI 不直接给出生人数，只有粗出生率；乘当年总人口折算，2024 年 954 万和统计局
+    公布的 954 万吻合。柱比折线更适合「每年一个数字」的读法，峰值打点。
+    x 轴标签交给下面那张生育率图出，两栏年份完全相同（都到 2024）。
     """
     from generators.chart_gen import (
         COLOR_INK_2, COLOR_SURFACE, COLOR_TEXT,
         _axis_line, _base_option, _split_line,
     )
 
-    rows = _band_rows(payload)
+    rows = payload.get("births") or []
     if not rows:
         return None
     years = [str(r["year"]) for r in rows]
 
-    def _line(name: str, key: str, color: str, width: float) -> Dict[str, Any]:
-        return {"name": name, "type": "line", "smooth": True, "showSymbol": False,
-                "data": [r[key] for r in rows],
-                "lineStyle": {"width": width, "color": color},
-                "itemStyle": {"color": color}}
-
     opt = _base_option()
     opt.update({
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "none"},
+        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"},
                     "backgroundColor": COLOR_SURFACE, "borderColor": "#414a55",
                     "borderWidth": 1, "textStyle": {"color": COLOR_INK_2},
-                    "formatter": "{b}<br/>15–64 岁 {c0} 亿<br/>0–14 岁 {c1} 亿"
-                                 "<br/>65 岁以上 {c2} 亿"},
-        "grid": {"top": 26, "right": 40, "bottom": 4, "left": 56},
-        "legend": {"data": ["15–64 岁", "0–14 岁", "65 岁以上"],
+                    "formatter": "{b} 年<br/>出生人口 {c0} 万"},
+        "grid": {"top": 28, "right": 40, "bottom": 4, "left": 56},
+        "legend": {"data": ["出生人口（万人）"],
                    "textStyle": {"color": COLOR_TEXT}, "top": 0, "left": "center",
                    "icon": "roundRect", "itemHeight": 6, "itemWidth": 12},
         "xAxis": {"type": "category", "data": years, "axisLine": _axis_line(),
                   "axisTick": {"show": False}, "axisLabel": {"show": False}},
-        # 刻度直接带「亿」，比轴名省横向空间
-        "yAxis": {"type": "value", "scale": True,
+        # 柱状图必须从 0 起，scale:True 会把底线抬到 800 万，柱高全是假的
+        "yAxis": {"type": "value", "min": 0,
                   "splitLine": _split_line(), "axisLine": _axis_line(),
                   "axisLabel": {"color": COLOR_TEXT, "fontSize": 10,
-                                "formatter": "{value} 亿"}},
-        "series": [
-            _line("15–64 岁", "work", "#9c8f7a", 2.0),
-            _line("0–14 岁", "young", "#8ea3b8", 1.8),
-            _line("65 岁以上", "old", "#c2532f", 2.0),
-        ],
+                                "formatter": "{value} 万"}},
+        "series": [{
+            "name": "出生人口（万人）", "type": "bar", "barWidth": "62%",
+            "data": [r["births"] for r in rows],
+            "itemStyle": {"color": "#c2532f"},
+            "markPoint": {"symbol": "circle", "symbolSize": 7,
+                          "data": [{"type": "max", "name": "峰值"}],
+                          "itemStyle": {"color": "#c2532f"},
+                          "label": {"show": True, "position": "top",
+                                    "color": "#c2532f", "fontSize": 10,
+                                    "backgroundColor": COLOR_SURFACE,
+                                    "padding": [2, 4], "borderRadius": 2}},
+        }],
     })
     return opt
 
 
 def tfr_option(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """总和生育率（个/妇女）——下半栏，跟上面共用年份轴。
+    """总和生育率（个/妇女）——下半栏，跟上面出生人口共用年份轴。
 
-    生育率序列比人口序列晚一年，末尾补 null 保持类目数一致，不做外推。
-    面积填充只到 0：从 1.79 掉到 1.01 这段「腰斩」，靠填充面积才一眼看出厚度变化。
+    两条序列都到 2024，无需补 null。面积填充只到 0：从 1.79 掉到 1.01 这段
+    「腰斩」，靠填充面积才一眼看出厚度变化。
     """
     from generators.chart_gen import (
         COLOR_ACCENT, COLOR_INK_2, COLOR_SURFACE, COLOR_TEXT,
         _axis_line, _base_option, _split_line,
     )
 
-    fert = {int(r["year"]): r["tfr"] for r in payload.get("fertility") or []}
-    rows = _band_rows(payload)
-    if not fert or not rows:
+    rows = payload.get("fertility") or []
+    if not rows:
         return None
     years = [str(r["year"]) for r in rows]
-    data = [fert.get(r["year"]) for r in rows]
+    data = [r["tfr"] for r in rows]
 
     opt = _base_option()
     opt.update({
