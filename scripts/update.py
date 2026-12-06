@@ -950,14 +950,20 @@ def update_trade(use_cache: bool = True, offline: bool = False):
 
 
 def update_population(use_cache: bool = True, offline: bool = False):
-    """人口趋势：世界银行 WDI 年度 → data/population.json + 双轴图"""
+    """人口趋势：世界银行 WDI 年度 → data/population.json + 总图 + 年龄结构两图"""
     print("\n[人口] 开始更新...")
-    from fetchers.population_data import fetch
-    from generators.population import build, chart_option
+    from fetchers.population_data import fetch, fetch_age
+    from generators.population import bands_option, build, chart_option, pyramid_option
 
     raw = fetch(POPULATION_CACHE, use_cache=use_cache, offline=offline)
+    # 结构数据和主口径分开抓：34 个序列里挂掉几个不影响总人口那张图
     try:
-        payload = build(raw, updated=TODAY)
+        age = fetch_age(POPULATION_CACHE, use_cache=use_cache, offline=offline)
+    except Exception as exc:  # noqa: BLE001
+        age = None
+        print(f"  年龄结构跳过：{type(exc).__name__} {exc}")
+    try:
+        payload = build(raw, age, updated=TODAY)
     except (ValueError, KeyError) as exc:
         print(f"[人口] 数据不足，跳过：{exc}")
         return
@@ -968,8 +974,12 @@ def update_population(use_cache: bool = True, offline: bool = False):
     chart_path = CHARTS_DIR / "macro" / "population.json"
     chart_path.parent.mkdir(parents=True, exist_ok=True)
     write_json(chart_path, chart_option(payload))
+    if payload.get("age"):
+        write_json(CHARTS_DIR / "macro" / "population-pyramid.json", pyramid_option(payload))
+        write_json(CHARTS_DIR / "macro" / "population-bands.json", bands_option(payload))
+    n = 3 if payload.get("age") else 1
     print(f"[人口] 完成 → {path}（{payload['as_of']}，总人口 "
-          f"{payload['total_yi']} 亿，65+ {payload['share65']}%）")
+          f"{payload['total_yi']} 亿，65+ {payload['share65']}%，{n} 张图）")
 
 
 def update_industry_insight(code: bool = False, prune: bool = False,

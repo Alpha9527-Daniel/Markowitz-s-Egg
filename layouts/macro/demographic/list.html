@@ -22,27 +22,34 @@
     <span class="section-aside">{{ .as_of }} 年 · {{ .source }}</span>
   </div>
 
-  <div class="stat-grid">
-    <div class="stat">
-      <div class="stat-label">总人口</div>
-      <div class="stat-value">{{ printf "%.2f" .total_yi }}<span style="font-size:13px;color:var(--muted)"> 亿</span></div>
-      <div class="stat-note">{{ .as_of }} 年</div>
+  <div class="tile-grid">
+    <div class="tile">
+      <div class="tile-label">总人口</div>
+      <div class="tile-value">{{ printf "%.2f" .total_yi }}<span class="tile-unit">亿</span></div>
+      <div class="tile-note">{{ .as_of }} 年</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">人口增速</div>
-      <div class="stat-value {{ if lt .growth 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.2f%%" .growth }}</div>
-      <div class="stat-note">连续 {{ .neg_years }} 年负增长</div>
+    <div class="tile">
+      <div class="tile-label">人口增速</div>
+      <div class="tile-value {{ if lt .growth 0.0 }}down{{ else }}up{{ end }}">{{ printf "%+.2f" .growth }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">连续 {{ .neg_years }} 年负增长</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">65 岁以上占比</div>
-      <div class="stat-value">{{ printf "%.1f%%" .share65 }}</div>
-      <div class="stat-note">十年提高 {{ printf "%.1f" .share65_10y_chg }}pt</div>
+    <div class="tile">
+      <div class="tile-label">65 岁以上占比</div>
+      <div class="tile-value">{{ printf "%.2f" .share65 }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">十年提高 {{ printf "%.2f" .share65_10y_chg }}pt</div>
     </div>
-    <div class="stat">
-      <div class="stat-label">出生率</div>
-      <div class="stat-value">{{ printf "%.1f‰" .birth_rate }}</div>
-      <div class="stat-note">每千人</div>
+    <div class="tile">
+      <div class="tile-label">出生率</div>
+      <div class="tile-value">{{ printf "%.2f" .birth_rate }}<span class="tile-unit">‰</span></div>
+      <div class="tile-note">每千人</div>
     </div>
+    {{ with .age }}
+    <div class="tile">
+      <div class="tile-label">15–64 岁人口</div>
+      <div class="tile-value">{{ printf "%.2f" .work_now }}<span class="tile-unit">亿</span></div>
+      <div class="tile-note">{{ .peak_year }} 年前后见顶 {{ printf "%.2f" .peak_work }} 亿</div>
+    </div>
+    {{ end }}
   </div>
 
   <p class="ov-call">{{ .judge }}</p>
@@ -51,8 +58,37 @@
     <div id="pop-chart" data-chart-url="/charts/macro/population.json" class="chart" style="height:340px"></div>
   </div>
 
-  <p class="panel-foot">{{ .note }}</p>
+  <p class="section-note">{{ .note }}</p>
 </section>
+
+{{ with .age }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">年龄结构：谁在变厚，谁在变薄</h2>
+    <span class="section-aside">{{ .as_of }} 年 · 5 岁一组 · 分性别</span>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
+    <div class="sheet">
+      <div class="readout-head">
+        <span>分年龄 × 性别</span>
+        <span>男 {{ printf "%.2f" .sex_total.male }} 亿 · 女 {{ printf "%.2f" .sex_total.female }} 亿 · 80 岁以上 {{ printf "%.0f" .oldest }} 万</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/macro/population-pyramid.json" style="height:430px"></div>
+    </div>
+    <div class="sheet">
+      <div class="readout-head">
+        <span>0–14 / 15–64 / 65+ 三段人数</span>
+        <span>抚养比 {{ printf "%.1f" .dep_ratio }}%</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/macro/population-bands.json" style="height:430px"></div>
+    </div>
+  </div>
+
+  <p class="ov-call">{{ .judge }}</p>
+  <p class="section-note">{{ .note }}</p>
+</section>
+{{ end }}
 {{ else }}
 <div class="chart-empty">人口数据未生成，运行 <code>python scripts/update.py --population</code>。</div>
 {{ end }}

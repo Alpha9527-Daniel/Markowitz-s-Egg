@@ -10,6 +10,9 @@
   SP.POP.65UP.TO.ZS  65 岁及以上占比
   SP.DYN.CBRT.IN     出生率（每千人）
   SP.POP.GROW        人口年增长率
+
+另有一组「结构」序列（见 fetch_age）：按 5 岁分组的分性别人口，以及 0-14 / 15-64 / 65+
+三段的绝对人数。金字塔只有分性别分年龄才画得出来，主口径的总量序列里没有。
 """
 from __future__ import annotations
 
@@ -37,6 +40,23 @@ SERIES = {
     "growth": "SP.POP.GROW",
 }
 _UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"}
+
+# 5 岁一组的年龄结构：WDI 每个 (年龄组, 性别) 一个指标，34 次请求。
+# 顺序就是从幼到老，画图时直接按这个顺序排，不用再排序。
+AGE_GROUPS = [
+    ("0–4", "0004"), ("5–9", "0509"), ("10–14", "1014"), ("15–19", "1519"),
+    ("20–24", "2024"), ("25–29", "2529"), ("30–34", "3034"), ("35–39", "3539"),
+    ("40–44", "4044"), ("45–49", "4549"), ("50–54", "5054"), ("55–59", "5559"),
+    ("60–64", "6064"), ("65–69", "6569"), ("70–74", "7074"), ("75–79", "7579"),
+    ("80+", "80UP"),
+]
+AGE_SEX = {"male": "MA", "female": "FE"}
+# 三段人数：绝对人口（不是占比），用来画「劳动年龄见顶」那条线
+BAND_SERIES = {
+    "0-14": "SP.POP.0014.TO",
+    "15-64": "SP.POP.1564.TO",
+    "65+": "SP.POP.65UP.TO",
+}
 
 
 def _download(url: str, timeout: int = 40) -> str:
@@ -122,3 +142,87 @@ def fetch(cache_dir: Path, use_cache: bool = True, offline: bool = False,
     if failures:
         meta.update({"stale": True, "warning": "部分序列失败；" + "；".join(failures[:2])})
     return tag_meta("人口", "wdi", payload, meta)[0]
+
+
+def _series(sid: str, start: int = 2000) -> dict[int, float]:
+    """单个指标 → {年份: 值}。API 模板里写死了 1960:2026，这里换掉起始年。"""
+    url = API.format(sid=sid).replace("date=1960:2026", f"date={start}:2026")
+    rows = _rows(_download(url))
+    if not rows:
+        raise ValueError("接口无有效行")
+    return {int(r["date"]): float(r["value"]) for r in rows if r.get("value") is not None}
+
+
+def fetch_age(cache_dir: Path, use_cache: bool = True, offline: bool = False,
+              max_age_days: int = 180) -> dict:
+    """年龄结构：分性别的 5 岁组人口（金字塔）+ 0-14 / 15-64 / 65+ 三段人数。
+
+    34 个年龄组序列 + 3 个分段序列，请求多但每个都很小；结果单独缓存在
+    china_population_age.json，跟主口径的 china_population.json 各存各的，
+    主口径接口挂了也不影响结构图用旧缓存。
+    """
+    cache = Path(cache_dir)
+    path = cache / "china_population_age.json"
+    payload: Optional[dict] = None
+    if path.exists():
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            payload = None
+
+    if offline:
+        out = payload or {"pyramid": {}, "bands": {}}
+        meta = ({"source": "世界银行 WDI（离线本地缓存）", "cache": True}
+                if payload else {"source": "none", "cache": False})
+        return tag_meta("人口结构", "wdi", out, meta)[0]
+
+    if payload and use_cache and _age_days(payload) <= max_age_days:
+        return tag_meta("人口结构", "wdi", payload,
+                        {"source": "世界银行 WDI（本地缓存）", "cache": True})[0]
+
+    failures: list[str] = []
+    age_map: dict[tuple[str, str], dict[int, float]] = {}
+    for label, code in AGE_GROUPS:
+        for sex, sex_code in AGE_SEX.items():
+            try:
+                age_map[(label, sex)] = _series(f"SP.POP.{code}.{sex_code}")
+            except Exception as exc:  # noqa: BLE001
+                failures.append(f"{label}/{sex}: {type(exc).__name__}")
+    bands: dict[str, dict[int, float]] = {}
+    for band, sid in BAND_SERIES.items():
+        try:
+            bands[band] = _series(sid)
+        except Exception as exc:  # noqa: BLE001
+            failures.append(f"{band}: {type(exc).__name__}")
+
+    # 只留最新一年 + 十年前：图上画最新年，正文里那句「和十年前比」用另一年
+    ok_years = [y for y in (max(v) for v in age_map.values() if v)
+                if all((label, sex) in age_map and y in age_map[(label, sex)]
+                       for label, _ in AGE_GROUPS for sex in AGE_SEX)]
+    pyramid: dict[str, list] = {}
+    for y in ([max(ok_years), max(ok_years) - 10] if ok_years else []):
+        pyramid[str(y)] = [
+            {"age": label,
+             "male": int(age_map[(label, "male")][y]),
+             "female": int(age_map[(label, "female")][y])}
+            for label, _ in AGE_GROUPS
+        ]
+
+    if not pyramid and not bands:
+        if payload:
+            return tag_meta("人口结构", "wdi", payload, {
+                "source": "世界银行 WDI（旧缓存）", "cache": True, "stale": True,
+                "warning": "；".join(failures[:2]),
+            })[0]
+        raise RuntimeError("世界银行年龄结构接口无有效返回，且无本地缓存")
+
+    payload = {"updated": date.today().isoformat(),
+               "source": "世界银行 WDI",
+               "pyramid": pyramid,
+               "bands": {k: {str(y): int(v) for y, v in s.items()} for k, s in bands.items()}}
+    cache.mkdir(parents=True, exist_ok=True)
+    write_json(path, payload)
+    meta = {"source": "世界银行 WDI（实时）", "cache": False}
+    if failures:
+        meta.update({"stale": True, "warning": "部分序列失败；" + "；".join(failures[:3])})
+    return tag_meta("人口结构", "wdi", payload, meta)[0]
