@@ -1001,6 +1001,11 @@ a { color: inherit; text-decoration: none; }
   color: var(--muted);
 }
 
+/* Tailwind preflight 把 ul 的 list-style 清掉了，注释型清单要显式加回来 */
+ul.section-note { list-style: disc outside; }
+ul.section-note li { margin-top: 3px; }
+ul.section-note li::marker { color: var(--gold); }
+
 @media (max-width: 1020px) {
   .model-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

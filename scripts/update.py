@@ -39,7 +39,7 @@ from utils.config import (
     CHARTS_DIR, SNAPSHOT_DIR,
     MACRO_CACHE, COMMODITY_CACHE, ALLOCATION_CACHE, INDUSTRIAL_CACHE,
     CREDIT_CACHE, LIQUIDITY_CACHE, RATES_CACHE, POLICY_CACHE, TRADE_CACHE, POPULATION_CACHE,
-    UNLOCK_CACHE, SAMPLE_CACHE,
+    UNLOCK_CACHE, SAMPLE_CACHE, FINANCE_CACHE,
 )
 
 TODAY = datetime.now().strftime("%Y-%m-%d")
@@ -799,6 +799,32 @@ def update_liquidity(use_cache: bool = True, offline: bool = False):
               f"分位 {ind['percentile']:>5}  {ind['tag']}")
     if payload.get("regime"):
         print(f"  合读：{payload['regime']['name']} —— {payload['regime']['asset']}")
+
+    # 两块主体：货币供应（M0/M1/M2 + 剪刀差）、社融滚动与存款
+    from generators.money_flow import build as build_money_flow
+
+    flow = build_money_flow(
+        FINANCE_CACHE,
+        MACRO_CACHE / "money_supply.csv",
+        SNAPSHOT_DIR / "money-flow.json",
+        CHARTS_DIR / "macro",
+        use_cache=use_cache,
+        offline=offline,
+    )
+    mo = flow.get("money") or {}
+    for item in mo.get("items", []):
+        print(f"  {item['label']:10s} {item['value']:>6}{item['unit']}  同比")
+    if mo.get("scissors"):
+        print(f"  剪刀差 M1−M2   {mo['scissors']['value']:+.1f} pct")
+    fi = flow.get("financing") or {}
+    if fi.get("social"):
+        so = fi["social"]
+        yoy = so.get("yoy")
+        print(f"  社融 12M 滚动  {so['roll']:.2f} 万亿"
+              + (f"（同比 {yoy:+.1f}%）" if yoy is not None else ""))
+    if fi.get("deposit"):
+        dp = fi["deposit"]
+        print(f"  存款余额      {dp['balance']:.1f} 万亿  同比 {dp['yoy']:.2f}%")
 
 
 def update_rates(use_cache: bool = True, offline: bool = False):

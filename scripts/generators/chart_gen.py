@@ -244,8 +244,9 @@ class ChartGenerator:
         """中美国债 10Y 收益率 + 中美利差（近十年，双轴）
 
         把窗口收到十年：这张图原来画 1990 年以来的全部日频数据（9400 个点），
-        280px 高度下挤成一条噪声带，看不出利差周期。十年窗口配 dataZoom 足够，
+        280px 高度下挤成一条噪声带，看不出利差周期。十年窗口够用，
         再往前是另一个汇率与利率制度，混在一起读不出信息。
+        不做 dataZoom：本页其他三张十年图都没有缩放条，单独一张带滑条会显得跳出来。
         用时间轴而不是类目轴：类目轴上 2500 个 "25-11" 会重复，悬停分不清是哪天。
         """
         if df.empty:
@@ -282,7 +283,7 @@ class ChartGenerator:
         # 标题交给页面上的 sheet 头，图内不再画：左上角标题和顶部图例会撞在一起
         opt = _base_option()
         opt.update({
-            "grid": {"top": 44, "right": 62, "bottom": 58, "left": 60},
+            "grid": {"top": 44, "right": 62, "bottom": 44, "left": 60},
             "legend": {"data": [s["name"] for s in series], "textStyle": {"color": COLOR_TEXT},
                        "top": 6, "left": "center", "icon": "roundRect",
                        "itemHeight": 6, "itemWidth": 12},
@@ -302,15 +303,6 @@ class ChartGenerator:
                  "itemStyle": {"color": s["color"]},
                  "yAxisIndex": s.get("yAxisIndex", 0)}
                 for s in series
-            ],
-            "dataZoom": [
-                {"type": "inside"},
-                {"type": "slider", "bottom": 6, "height": 12, "showDataShadow": False,
-                 "borderColor": "#2a3038", "backgroundColor": "#0b0e13",
-                 "fillerColor": "rgba(221,186,78,0.10)",
-                 "handleStyle": {"color": "#2a3038", "borderColor": COLOR_ACCENT},
-                 "moveHandleStyle": {"color": "#2a3038"},
-                 "textStyle": {"color": COLOR_TEXT, "fontSize": 9}},
             ],
         })
         return opt

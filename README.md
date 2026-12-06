@@ -23,7 +23,8 @@ blog/
 │   ├── thoughts/          # 随想（手动深度文章）
 │   └── about.md           # 关于
 ├── data/                  # 站点读数：market-snapshot（首页 KPI）、cycle-matrix、money-credit、
-│                          #   industrial、macro-indicators、liquidity、real-rates、bond、commodity、
+│                          #   industrial、macro-indicators、liquidity、money-flow（货币/社融/存款）、
+│                          #   real-rates、bond、commodity、
 │                          #   commodity-axis、allocation、sample-portfolios（首页样本组合）、
 │                          #   trade、fx、population、policy-rates、unlock、freshness
 ├── layouts/               # 主题模板
@@ -198,6 +199,8 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 - **配置回测的夏普是倍数不是百分比**：其它指标（收益、波动、回撤）要 ×100 转成百分数，`sharpe` 不能跟着乘——乘过头会变成 112.57 这种荒谬值。
 - **利率走廊图归 `--policy`，不归 `--liquidity`**（2026-12-01 重做）：政策利率走阶跃线（`generators/policy_path.py` 手写 15 档，2015-10-27 2.25% → 2025-05-08 1.40%），不能画成折线——台阶之间是「没变」，不是「渐变」。2026-11-01 公开市场操作改隔夜品种，用 `markLine` 竖线单独标注并切到隔夜利率，否则整条线掉下去会被读成降息。DR007 / DR001 是市场利率，日频，与政策利率同图才看得出「走廊」是宽是窄。
 - **DR 定盘的长历史要按年回补**：`interest_rate_repo_query_cm` 只回最近一年，十年窗口得走 `interest_rate_repo_hist_cm(start_date, end_date)` 按年拉，存 `repo_fixing_hist.csv`，往年命中缓存即跳过。FDR001 / FDR007 自 2017-05-31 才有，2016 年只有全市场 FR 定盘——合并时**不能按数值过滤空行**，那些行要留着当坐标轴起点。
+- **利率页两段标题同级**（2026-12-06）：上半「核心利率和利率走廊」与下半「美国实际利率与中美利差」都用 `.section` + `.section-title`（19px + 12px 金色短横 + 粗分隔线）。下半原先套的是 `.panel`（`text-base`、无短横），视觉上像上半段的一个子块，读者会以为层次不同。容器改 `section` 后，正文注释也要跟着从 `panel-foot` / `panel-note` 换成 `section-note`，否则字号与行高对不上。
+- **十年日频图一律不配 dataZoom**：中美国债那张原来带 `inside` + `slider` 两档，同页其余三张都没有，单独一张带滑条显得跳出来；而且 `showDataShadow: False` 关掉缩略波形后滑条只剩一条细线，看不出可以拖。删掉后 `grid.bottom` 从 58 收到 44。要做区间缩放就全页统一加，不要只加一张。
 - **利率页一次下了三张图**（2026-12-01）：LPR 阶梯、SHIBOR 期限结构、中国国债收益率曲线。LPR 阶梯与走廊图信息重复（都是政策利率台阶），后两张曲线上游时常断档。`fetch_shibor` 与 `shibor` 抓取项一并删除，别再从 `macro_data.py` 找它。现在这页是上二下三：中国核心利率 + 走廊图，下面美债实际利率、中美国债 10Y 与利差、中美利差 bp。
 - **十年日频序列必须用时间轴**：`xAxis.type: "time"` + `[[日期字符串, 值], ...]`，用 `category` 轴配 `%y-%m` 标签会在同一格叠出十几个点、tooltip 分不清是哪天。`dataZoom` 要加 `showDataShadow: False`，否则长序列的缩略波形会把整条填成密集灰带，看着像脏数据（三处 slider 已统一）。
 - 四个更新器都是「产物即契约」：字段名与 `layouts/{commodity,bond,allocation}/list.html`、`layouts/macro/*/list.html` 的读法一一对应，改字段名等于改模板。
@@ -249,34 +252,62 @@ PMI 分项（新订单/产成品库存）没有月度公开接口；社融存量
 - 缓存 6 小时（`.cache/data/policy_cache/omo.json`）；抓失败退缓存，缓存也没有就留空，
   `--all` 不会因为央行改版整条挂掉。
 
-### 流动性层（日频：资金面 + 信用利差）
+### 流动性层（月度货币 + 社融存款 + 日频信用利差）
 
-`python scripts/update.py --liquidity` → `data/liquidity.json` + `static/charts/macro/credit-spread.json`
-（DR007 那张图 2026-12-01 起并入利率走廊，由 `--policy` 出图，见上文「利率走廊图」）
+`python scripts/update.py --liquidity` → `data/liquidity.json`、`data/money-flow.json`
++ `static/charts/macro/{money-supply,social-deposit,credit-spread}.json`
 
-指标层是月频，最快也要等到次月中旬；流动性层是日频，用来填这一个月的真空期。
+**页面结构（2026-12-06 重排）**：两块主体 + 页尾一块日频。
+
+1. **货币供应**：M0 / M1 / M2 同比（近十年三条线）+ 剪刀差 M1−M2（副轴面积，红正绿负）。
+2. **社融与存款**：社融 12 个月滚动新增（万亿元，左轴）+ 人民币存款余额同比（%，右轴）。
+3. **信用利差**（日频）：AA 中票 5Y − 国债 5Y + AA−AAA 等级溢价。
+
+DR001 / DR007 的卡片与 CPI / PPI 两图已从本页撤掉：DR 的十年走势在「核心利率和利率走廊」，
+物价在 `/macro/` 概览有读数，本页不再重复画。`liquidity.json` 仍产出 DR 读数（利率页的 tile 读它），
+口径说明拆到 `dr_limitations`，`limitations` 只留信用端。
+
+**社融这块有个硬约束，别改回去**：只拿得到**增量**，拿不到存量。
+央行「社会融资规模存量统计表」的 Excel 附件点开是增量表（116225 与 116319 下都这样），
+akshare 的社融接口（商务部 `shrzgmQuery`）**2026-04 后停更**。所以画的是 12 个月滚动新增：
+
+- 滚动和消掉春节与季末的季节性，代价是拐点滞后约半年，判断方向要配合当月增量与政府债券节奏。
+- 两个来源合并：2026 年起取央行年度表（每年目录 `{YYYY}ntjsj/shrzgm/` 下第一个 xlsx，
+  第 0 列 `2026.01`、第 1 列当月增量亿元，11/12 月是空行），此前取商务部口径。
+  两源同月偏差约 0.1%（2026-04：6238 vs 6245 亿元），合并时央行优先。
+- 央行旧年份目录（2019 及以前）是另一套模板，抓不到 `shrzgm` 子页，所以十年窗口靠商务部补 2015–2025。
+  缓存 `.cache/data/finance_cache/social_financing.csv`，`FINANCE_CACHE` 在 `utils/config.py`。
+
+**存款余额同比要自算**：`macro_china_deposit()` 的「累计」列才是月末余额（亿元），
+接口给的「同比增长」是**当月增量**的同比，不是余额同比。余额同比按 12 个月自己算，
+用错列会把 7.8% 显示成 70%+。
+
+**剪刀差是差值不是比值**：M1 − M2 为负表示企业活期扩张慢于总货币（资金沉淀），
+图上正值为红面积、负值为绿面积。月度柱在 120 个点上太吵，所以用两条 line + `areaStyle.origin=0`
+拆正负——JSON 存不了回调函数，颜色只能靠拆 series。
+
+指标层是月频，最快也要等到次月中旬；信用利差是日频，用来填这一个月的真空期。
 
 | 指标 | 口径 | 作用 |
 |---|---|---|
-| DR001 / DR007 | 银银间回购定盘利率 1 天 / 7 天（FDR001 / FDR007） | 资金面边际：隔夜看当天紧不紧，7 天看一周中枢，日频、近一年分位 |
+| M0 / M1 / M2 | 月末同比（M1 企业活期、M2 总量、M0 现金） | M1 领先 M2 三到六个月；剪刀差看资金活化 |
+| 社融 12M 滚动 | 央行年度表 + 商务部增量，亿元 → 万亿元 | 实体拿到的钱，信用扩张节奏 |
+| 人民币存款 | 月末余额，同比自算 12 个月 | 留在银行体系的钱，对照社融看「宽货币 / 紧信用」 |
 | 信用利差 | 中债 AA 中票 5Y − 国债 5Y | 信用收缩信号，20 日变化为主 |
 | AA−AAA 溢价 | 两条中票曲线之差 | 区分「流动性冲击」和「资质恶化」 |
 
-**本页三张卡里只有信用利差还带图**（2026-12-01）：DR001 / DR007 的迷你图原本是 168px 的 `dr007.json`，
-图迁到走廊页后这个文件就删了，卡片改成一行「十年走廊图 →」指路，分位与偏离仍按近一年算。
-信用利差那张独占整行（`.lq-card--wide`）——三张卡在 2 列网格里必然留一格空，把唯一有图的拉通更好看。
-顺手修了个老 bug：`data-chart-url` 原来是 `if eq .id "fdr007" → dr007 else → credit-spread`，
-**DR001 卡下面画的其实是信用利差**，现在按 `credit_spread` 显式分支，DR001 / DR007 都不再出图。
-
 合读：资金紧 + 利差阔 = 最差；资金松 + 利差阔要再看 AA−AAA 溢价，溢价不动多为赎回/跨月，
-溢价同步走阔才是低等级真在出事。
+溢价同步走阔才是低等级真在出事。社融滚动转负而存款增速仍为正，是「宽货币、紧信用」。
 
 两个硬限制（也写进了 `data/liquidity.json` 的 `limitations`）：
 
-- FDR007 是**定盘利率**，不是 DR007 加权平均。同一批存款类机构，日间差 0–5bp，方向一致但水平不可等同。
 - 信用利差**只有近 3 个月历史**。chinamoney 收盘曲线只开放最近 3 个月；`bond_china_yield` 能给一年，
   但连续调用几次就返回空表（限流），不能做主源。所以利差分位回答的是「最近是否在恶化」，
   **不是**「处于历史什么位置」——页面文案也按这个写，不要改成「历史高位」。
+- 信用利差取 AA 而不是 AAA：AAA 主体几乎不违约，利差主要反映流动性溢价，对「信用收缩」不敏感。
+
+FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起挪到 `dr_limitations`，
+不再出现在本页，见上文「利率走廊图」。
 
 > 图表白屏的坑：`json.dumps` 默认会把 `NaN` 写成 `NaN` 字面量，而浏览器 `JSON.parse` 不认，
 > 整张图会安静地不渲染（控制台甚至不一定报错）。滚动均线的前 19 个点必然是 NaN。

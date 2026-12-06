@@ -1,7 +1,7 @@
 {{ define "main" }}
 
 {{ $lq := index hugo.Data "liquidity" }}
-{{ $mc := index hugo.Data "money-credit" }}
+{{ $mf := index hugo.Data "money-flow" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <div class="page-meta">
@@ -16,12 +16,122 @@
 
 {{ partial "section-tabs.html" . }}
 
-{{/* ===== 资金面与信用（日频） ===== */}}
+{{/* ===== 货币供应：M0 / M1 / M2 与剪刀差 =====
+     三条线看总量给得快不快，剪刀差看钱有没有从沉淀状态里活过来。
+     M1 是先行指标（企业活期），M2 是总量，M0 只作支付习惯的旁证。 */}}
+{{ with $mf.money }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">货币供应：M0 / M1 / M2 与剪刀差</h2>
+    <span class="section-aside">月末同比 · 截至 {{ .as_of }} · 近十年</span>
+  </div>
+
+  <div class="tile-grid">
+    {{ range .items }}
+    <div class="tile">
+      <div class="tile-label">{{ .label }} 同比</div>
+      <div class="tile-value">{{ printf "%.1f%%" .value }}</div>
+      <div class="tile-note">{{ if eq .id "m1" }}企业活期，先行{{ else if eq .id "m2" }}广义货币总量{{ else }}现金与支付{{ end }}</div>
+    </div>
+    {{ end }}
+    {{ with .scissors }}
+    <div class="tile">
+      <div class="tile-label">剪刀差<span class="tile-sub">M1 − M2</span></div>
+      <div class="tile-value">{{ printf "%+.1f" .value }}<span style="font-size:12px;color:var(--muted)"> pct</span></div>
+      <div class="tile-note">
+        {{ if .chg_12m }}{{ if gt .chg_12m 0.0 }}较一年前回升 {{ printf "%.1f" (math.Abs .chg_12m) }}{{ else }}较一年前回落 {{ printf "%.1f" (math.Abs .chg_12m) }}{{ end }} pct{{ end }}
+      </div>
+    </div>
+    {{ end }}
+  </div>
+
+  <div class="sheet" style="margin-top:var(--s4)">
+    <div class="readout-head"><span>M0 / M1 / M2 同比与剪刀差</span><span>左轴 %，右轴剪刀差</span></div>
+    <div class="chart" data-chart-url="/charts/macro/money-supply.json" style="height:340px"></div>
+    <p class="sheet-foot">
+      M1 是企业活期存款，反映经营与投资意愿，通常领先 M2 三到六个月；M2 是广义货币，代表货币供给总量。
+      M1 增速高于 M2（剪刀差为正）时资金在活化，低于则为沉淀——负剪刀差对应的是企业把活期转成定期、
+      居民把存款挪向理财，货币在银行体系内循环而不进入实体交易。
+      剪刀差是差值不是比值，只看方向与转折，不要拿绝对值比大小；
+      图上红色面积是剪刀差为正的月份，绿色为负。
+    </p>
+  </div>
+
+  {{ with $mf.judge }}
+  <ul class="section-note" style="padding-left:1.1em">
+    {{ range first 2 . }}<li>{{ . }}</li>{{ end }}
+  </ul>
+  {{ end }}
+</section>
+{{ end }}
+
+{{/* ===== 社融与存款：钱有没有落到实体 =====
+     社融是实体拿到的融资，存款是留在银行的钱。两条一起看才分得清「宽货币」与「宽信用」。 */}}
+{{ with $mf.financing }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">社融与存款</h2>
+    <span class="section-aside">社融 12 个月滚动 · 存款月末余额 · 截至 {{ $mf.as_of }}</span>
+  </div>
+
+  <div class="tile-grid">
+    {{ with .social }}
+    <div class="tile">
+      <div class="tile-label">社融 12M 滚动新增</div>
+      <div class="tile-value">{{ printf "%.1f" .roll }}<span style="font-size:12px;color:var(--muted)"> 万亿</span></div>
+      <div class="tile-note">
+        当月 {{ printf "%.2f" .flow }} 万亿{{ if .yoy }} · 同比 {{ printf "%+.1f%%" .yoy }}{{ end }}
+      </div>
+    </div>
+    {{ end }}
+    {{ with .deposit }}
+    <div class="tile">
+      <div class="tile-label">人民币存款余额</div>
+      <div class="tile-value">{{ printf "%.1f" .balance }}<span style="font-size:12px;color:var(--muted)"> 万亿</span></div>
+      <div class="tile-note">月末余额 · {{ .as_of }}</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">存款余额同比</div>
+      <div class="tile-value">{{ printf "%.2f%%" .yoy }}</div>
+      <div class="tile-note">
+        {{ if .chg_12m }}{{ if gt .chg_12m 0.0 }}较一年前回升 {{ printf "%.2f" (math.Abs .chg_12m) }} pct{{ else }}较一年前回落 {{ printf "%.2f" (math.Abs .chg_12m) }} pct{{ end }}{{ end }}
+      </div>
+    </div>
+    {{ end }}
+  </div>
+
+  <div class="sheet" style="margin-top:var(--s4)">
+    <div class="readout-head"><span>社融 12 个月滚动新增与存款余额同比</span><span>左轴 万亿元，右轴 %</span></div>
+    <div class="chart" data-chart-url="/charts/macro/social-deposit.json" style="height:340px"></div>
+    <p class="sheet-foot">
+      社融是实体从金融体系拿到的钱（贷款、债券、表外、股票），存款是留在银行体系的钱。
+      社融滚动走弱而存款增速仍为正，意味着信用扩张在放缓、货币却仍在账上——这正是「宽货币、紧信用」的样子，
+      对资产价格的含义是流动性撑估值、盈利端缺支撑。
+    </p>
+  </div>
+
+  {{ with $mf.judge }}
+  <ul class="section-note" style="padding-left:1.1em">
+    {{ range after 2 . }}<li>{{ . }}</li>{{ end }}
+  </ul>
+  {{ end }}
+
+  {{ with $mf.limitations }}
+  <p class="section-note" style="margin-bottom:0">口径与限制</p>
+  <ul class="section-note" style="padding-left:1.1em;margin-top:2px">
+    {{ range . }}<li>{{ . }}</li>{{ end }}
+  </ul>
+  {{ end }}
+</section>
+{{ end }}
+
+{{/* ===== 信用利差：日频，回答「信用在不在收缩」 =====
+     DR001 / DR007 已并入利率走廊页，本页只看信用端。 */}}
 {{ with $lq }}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">资金面与信用</h2>
-    <span class="section-aside">日频 · 截至 {{ .as_of }} · 月度指标还没出时，先看这里</span>
+    <h2 class="section-title">信用利差</h2>
+    <span class="section-aside">日频 · 截至 {{ .as_of }} · 中债 AA 中票 5Y − 国债 5Y</span>
   </div>
 
   {{ with .regime }}
@@ -31,76 +141,35 @@
   </div>
   {{ end }}
 
-  <div class="lq-grid">
-    {{ range .indicators }}
-    <div class="lq-card{{ if eq .id "credit_spread" }} lq-card--wide{{ end }}">
-      <div class="lq-head">
-        <span class="lq-label">{{ .label }}</span>
-        <span class="lq-tag lq-tag--{{ .tone }}">{{ .tag }}</span>
-      </div>
-      <div class="lq-value">{{ .value }}<span class="lq-unit">{{ .unit }}</span></div>
-      {{ if eq .id "credit_spread" }}
-      <div class="w-full chart" data-chart-url="/charts/macro/credit-spread.json" style="height:220px"></div>
-      {{ else }}
-      <a class="lq-note-link" href="{{ $base }}macro/rate/">十年走廊图 →</a>
-      {{ end }}
-      <div class="lq-meta">
-        {{ if eq .id "credit_spread" }}
-          <span>20 日 <b>{{ if gt .chg_20d_bp 0.0 }}+{{ end }}{{ .chg_20d_bp }}bp</b></span>
-          {{ with .premium_bp }}<span>AA−AAA <b>{{ . }}bp</b></span>{{ end }}
-          <span>中位 {{ .median_bp }}bp</span>
-          <span>分位 {{ .percentile }}（{{ .window }}）</span>
-        {{ else }}
-          <span>20 日偏离 <b>{{ if gt .dev_20d_bp 0.0 }}+{{ end }}{{ .dev_20d_bp }}bp</b></span>
-          <span>5 日 <b>{{ if gt .chg_5d_bp 0.0 }}+{{ end }}{{ .chg_5d_bp }}bp</b></span>
-          <span>分位 {{ .percentile }}（{{ .window }}）</span>
-        {{ end }}
-      </div>
-      <div class="lq-judge">{{ .judge }}</div>
+  {{ with where .indicators "id" "credit_spread" }}{{ with index . 0 }}
+  <div class="lq-card lq-card--wide">
+    <div class="lq-head">
+      <span class="lq-label">{{ .label }}</span>
+      <span class="lq-tag lq-tag--{{ .tone }}">{{ .tag }}</span>
     </div>
-    {{ end }}
+    <div class="lq-value">{{ .value }}<span class="lq-unit">{{ .unit }}</span></div>
+    <div class="w-full chart" data-chart-url="/charts/macro/credit-spread.json" style="height:240px"></div>
+    <div class="lq-meta">
+      <span>20 日 <b>{{ if gt .chg_20d_bp 0.0 }}+{{ end }}{{ .chg_20d_bp }}bp</b></span>
+      {{ with .premium_bp }}<span>AA−AAA <b>{{ . }}bp</b></span>{{ end }}
+      <span>中位 {{ .median_bp }}bp</span>
+      <span>分位 {{ .percentile }}（{{ .window }}）</span>
+    </div>
+    <div class="lq-judge">{{ .judge }}</div>
   </div>
+  {{ end }}{{ end }}
 
-  <p class="panel-note" style="margin-top:var(--s4); line-height:1.8">
-    DR001 / DR007 的十年走势在<a class="link-muted" href="{{ $base }}macro/rate/">「核心利率和利率走廊」</a>，
-    与本页的政策利率廊道同图；本页只取近一年的分位与 20 日偏离，回答「最近这几天紧不紧」，不去讲历史位置。
-    FDR007 是 DR007 的定盘替代口径（同一批存款类机构，日间差 0–5bp），用于判断资金面边际；
-    信用利差取 AA 中票 5Y − 国债 5Y，AA 档对信用风险的重定价更敏感，AAA 档的变动更多来自流动性溢价。
-    两层的交叉含义：资金紧而利差未走阔，通常属短端流动性扰动，不必下调仓位；资金松而利差走阔，则指向信用传导受阻、资金未流入实体。
+  <p class="section-note">
+    信用利差取 AA 中票 5Y − 国债 5Y：AA 档对信用风险的重定价更敏感，AAA 档的变动更多来自流动性溢价。
+    资金面的松紧看 DR001 / DR007，读数与十年走廊图在<a class="link-muted" href="{{ $base }}macro/rate/">「核心利率和利率走廊」</a>。
   </p>
+
   {{ with .limitations }}
-  <ul class="panel-foot" style="padding-left:1.1em">
+  <ul class="section-note" style="padding-left:1.1em">
     {{ range . }}<li>{{ . }}</li>{{ end }}
   </ul>
   {{ end }}
 </section>
 {{ end }}
-
-{{/* ===== 货币供应 ===== */}}
-<section class="panel">
-  <div class="panel-head">
-    <h2 class="panel-title">M2 同比增长</h2>
-    <span class="panel-note">货币供应量，月度{{ with $mc }} · 截至 {{ .as_of }}{{ end }}</span>
-  </div>
-  <div id="liq-m2" data-chart-url="/charts/macro/m2.json" class="chart" style="height:320px"></div>
-  {{ with $mc }}
-  <p class="panel-foot">
-    M2 同比 3 月均 {{ printf "%.2f%%" .money.value }}，中位 {{ printf "%.2f%%" .money.median }}，分位 {{ .money.percentile }}；
-    货币-信用周期当前落在「{{ .quadrant.name }}」。M2 只看央行给了多少水，水有没有流到实体要配合信用脉冲一起看——见周期矩阵页。
-  </p>
-  {{ end }}
-</section>
-
-{{/* ===== 价格层 ===== */}}
-<div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5)">
-  <section class="panel">
-    <div class="panel-head"><h2 class="panel-title">CPI 同比</h2><span class="panel-note">通胀</span></div>
-    <div id="liq-cpi" data-chart-url="/charts/macro/cpi-yoy.json" class="chart" style="height:280px"></div>
-  </section>
-  <section class="panel">
-    <div class="panel-head"><h2 class="panel-title">PPI 同比</h2><span class="panel-note">生产端通胀</span></div>
-    <div id="liq-ppi" data-chart-url="/charts/macro/ppi-yoy.json" class="chart" style="height:280px"></div>
-  </section>
-</div>
 
 {{ end }}

@@ -30,6 +30,7 @@ static/charts/*.csv
 Thumbs.db
 
 # 本地临时产物（截图、巡检脚本等）
+/.tmp/
 /tmp_*
 /chk_*
 /k_*.png

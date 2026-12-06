@@ -303,9 +303,12 @@ def build(
         }
 
     payload["as_of"] = payload.get("as_of") or (cred["date"].max().strftime("%Y-%m-%d") if len(cred) else None)
-    payload["limitations"] = [
+    # DR 的两条口径说明跟着走廊图走（页面在 /macro/rate/），本页只留信用端的
+    payload["dr_limitations"] = [
         "DR001 / DR007 用的是银银间回购定盘利率（FDR001 / FDR007），不是存款类机构质押式回购加权平均；日间差 0–5bp，方向一致但水平不可直接等同",
-        "交易中心接口只返回最近约一年，资金面分位只能做近一年口径",
+        "交易中心接口只返回最近约一年，资金面分位只能做近一年口径；十年走廊图另按年回补定盘历史",
+    ]
+    payload["limitations"] = [
         "信用利差用 5Y AA 中票对 5Y 国债；国开债曲线该接口不提供，国债做无风险基准是次优但可接受",
         "信用利差只有近 3 个月历史：chinamoney 收盘曲线只开放最近 3 个月，"
         "bond_china_yield 能给一年但连续调用会被限流返回空表。所以利差分位是近 3 个月口径，"

@@ -86,10 +86,10 @@
 
 {{/* ===== 美国实际利率与中美利差 ===== */}}
 {{ with $rr }}
-<section class="panel">
-  <div class="panel-head">
-    <h2 class="panel-title">美国实际利率与中美利差</h2>
-    <span class="panel-note">日频 · 截至 {{ .as_of }} · FRED TIPS 与中债</span>
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">美国实际利率与中美利差</h2>
+    <span class="section-aside">日频 · 截至 {{ .as_of }} · FRED TIPS 与中债</span>
   </div>
 
   {{ with .regime }}
@@ -99,7 +99,7 @@
   </div>
   {{ end }}
 
-  <div class="tile-grid" style="margin-top:var(--s4)">
+  <div class="tile-grid">
     {{ with .cn }}
     <div class="tile">
       <div class="tile-label">美债 10Y 名义</div>
@@ -116,7 +116,7 @@
     {{ end }}
   </div>
 
-  <ul class="panel-foot" style="padding-left:1.1em;margin-top:var(--s4)">
+  <ul class="section-note" style="padding-left:1.1em">
     {{ range .indicators }}<li>{{ .judge }}</li>{{ end }}
   </ul>
 
@@ -135,14 +135,14 @@
     <div class="chart" data-chart-url="/charts/macro/cn-us-spread.json" style="height:320px"></div>
   </div>
 
-  <p class="panel-note" style="margin-top:var(--s5); line-height:1.8">
+  <p class="section-note" style="margin-top:var(--s5)">
     名义利率 = 实际利率 + 通胀预期。同样是 4.85% 的美债，2021 年是 −1% 实际 + 5.9% 通胀预期，
     现在是 2.7% 实际 + 2.1% 通胀预期——两者对估值的作用相反：前者抬升真实资金成本，后者压低通胀溢价。
     折现率中真正起作用的是实际利率，它同时也是黄金的持有机会成本。
     中美利差同理：名义倒挂 300bp 的直观冲击强，但扣除两国通胀差后的实际利差，才是汇率与跨境资金面对的持有成本差。
   </p>
   {{ with .limitations }}
-  <p class="panel-foot">
+  <p class="section-note">
     {{ range $i, $l := . }}{{ if $i }}<br>{{ end }}· {{ $l }}{{ end }}
   </p>
   {{ end }}
