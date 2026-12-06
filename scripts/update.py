@@ -953,7 +953,9 @@ def update_population(use_cache: bool = True, offline: bool = False):
     """人口趋势：世界银行 WDI 年度 → data/population.json + 总图 + 年龄结构两图"""
     print("\n[人口] 开始更新...")
     from fetchers.population_data import fetch, fetch_age
-    from generators.population import build, chart_option, pyramid_option
+    from generators.population import (
+        bands_option, build, chart_option, pyramid_option, tfr_option,
+    )
 
     raw = fetch(POPULATION_CACHE, use_cache=use_cache, offline=offline)
     # 结构数据和主口径分开抓：34 个序列里挂掉几个不影响总人口那张图
@@ -976,7 +978,13 @@ def update_population(use_cache: bool = True, offline: bool = False):
     write_json(chart_path, chart_option(payload))
     if payload.get("age"):
         write_json(CHARTS_DIR / "macro" / "population-pyramid.json", pyramid_option(payload))
-    n = 2 if payload.get("age") else 1
+        bands = bands_option(payload)
+        if bands:
+            write_json(CHARTS_DIR / "macro" / "population-bands.json", bands)
+        tfr = tfr_option(payload)
+        if tfr:
+            write_json(CHARTS_DIR / "macro" / "population-tfr.json", tfr)
+    n = 3 if payload.get("age") else 1
     print(f"[人口] 完成 → {path}（{payload['as_of']}，总人口 "
           f"{payload['total_yi']} 亿，65+ {payload['share65']}%，{n} 张图）")
 

@@ -64,7 +64,22 @@
 {{ with .age }}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">年龄结构：男在左，女在右</h2>
+    <h2 class="section-title">年龄结构：三段人数与生育率</h2>
+    <span class="section-aside">15–64 岁 {{ printf "%.2f" .work_now }} 亿 · 抚养比 {{ printf "%.1f" .dep_ratio }}% · 总和生育率 {{ with $pop.tfr }}{{ printf "%.2f" . }}{{ else }}—{{ end }}{{ with $pop.tfr_year }}（{{ . }} 年）{{ end }}</span>
+  </div>
+
+  <div class="chart" data-chart-url="/charts/macro/population-bands.json" style="height:200px"></div>
+  <div class="chart" data-chart-url="/charts/macro/population-tfr.json" style="height:152px"></div>
+
+  <p class="ov-call">{{ $pop.fert_judge }}</p>
+  <p class="section-note">{{ $pop.fert_note }}</p>
+</section>
+{{ end }}
+
+{{ with .age }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">性别</h2>
     <span class="section-aside">{{ .as_of }} 年 · 5 岁一组 · 男 {{ printf "%.2f" .sex_total.male }} 亿 / 女 {{ printf "%.2f" .sex_total.female }} 亿</span>
   </div>
 

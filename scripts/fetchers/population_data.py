@@ -38,6 +38,9 @@ SERIES = {
     "share65": "SP.POP.65UP.TO.ZS",
     "birth_rate": "SP.DYN.CBRT.IN",
     "growth": "SP.POP.GROW",
+    # 总和生育率：一名妇女一生生育的子女数。比出生率（每千人）更能剥离年龄结构，
+    # 是 0-14 岁人口十五年后的领先指标。
+    "tfr": "SP.DYN.TFRT.IN",
 }
 _UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"}
 
