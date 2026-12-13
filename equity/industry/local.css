@@ -1,0 +1,43 @@
+/* 博客侧补丁：只放「搬进来之后才需要」的规则，不碰上游的 style.css。
+ *
+ * 为什么单独一个文件：`update.py --industry-insight --ii-code` 会用上游
+ * 的 app.js / style.css 整份覆盖本地文件。窄屏折叠和回链这类本站专属改动
+ * 如果写在 style.css 里，跑一次 --ii-code 就没了——而且不会报错，只是
+ * 手机端悄悄横向溢出。放这里就不会被覆盖。
+ */
+
+/* 手机端顶栏的「← 权益研究」入口（桌面端侧栏底部已有回链，这里不重复） */
+.mobile-back { display: none; }
+
+/* 上游按桌面设计：186px 固定侧栏、表格 878px 起、没有折叠。
+ * 390px 下整页 scrollWidth 会到 488，横向溢出。这里只做三件事：
+ * 侧栏收起（行业入口改从总览表里点，表里本来就有 #/<code> 链接）、
+ * 顶栏折行、表格留在自己的容器里横向滚。桌面端零影响。 */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; }
+
+  .topbar { flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 10px 12px; }
+  .topbar-left { width: 100%; }
+  .topbar-right { width: 100%; justify-content: space-between; gap: 8px; }
+  .topbar-right .chip { display: none; }
+  #page-title { font-size: 17px; }
+  .page-sub { font-size: 10px; }
+  .date-picker { margin-left: 0; }
+  .date-picker label { font-size: 10px; }
+
+  .mobile-back {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 2px 7px 3px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-family: 'JetBrains Mono', 'Cascadia Mono', Consolas, 'SF Mono', ui-monospace, monospace;
+    font-size: 10px;
+    text-decoration: none;
+  }
+  .mobile-back:hover { color: var(--accent); border-color: var(--accent); }
+
+  .site-foot { padding: 14px 12px 28px; font-size: 10.5px; }
+}

@@ -1,0 +1,243 @@
+<!doctype html><html lang=zh-CN><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>周期矩阵 | 马科维兹的鸡蛋</title><meta name=description content="以资产配置为核心的数据驱动投研博客：宏观、权益、固收、商品、配置与随想。"><meta name=robots content="index, follow"><meta property="og:type" content="website"><meta property="og:site_name" content="马科维兹的鸡蛋"><meta property="og:title" content="周期矩阵 | 马科维兹的鸡蛋"><meta property="og:description" content="以资产配置为核心的数据驱动投研博客：宏观、权益、固收、商品、配置与随想。"><meta property="og:url" content="https://alpha9527-daniel.github.io/macro/cycle/"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://alpha9527-daniel.github.io/brand/markowitz-egg.png"><meta name=twitter:card content="summary"><meta name=twitter:title content="周期矩阵 | 马科维兹的鸡蛋"><meta name=twitter:description content="以资产配置为核心的数据驱动投研博客：宏观、权益、固收、商品、配置与随想。"><meta name=twitter:image content="https://alpha9527-daniel.github.io/brand/markowitz-egg.png"><link rel=icon type=image/x-icon href=/brand/markowitz-egg.ico><link rel=apple-touch-icon href=/brand/markowitz-egg-180.png><meta name=theme-color content="#07090c"><link rel=stylesheet href=/css/main.built.min.543b09078f80ed7055611e69ede92e46fdb8f3d2a5902951868c2d784acb4a04.css><meta name=me-chart-v content="20261213"><script src=/js/charts.min.f70db14d5ae3b52e5c7d889836629d97a76e6ea7996fc95d63cfaacd94de77fd.js defer></script><script src=/js/nav.js defer></script><link rel=alternate type=application/rss+xml title=马科维兹的鸡蛋 href=/index.xml></head><body><nav class=masthead aria-label=站点主导航><div class="shell masthead-inner"><a href=/ class=brand><svg class="brand-mark" viewBox="0 0 24 30" aria-hidden="true" focusable="false"><ellipse cx="12" cy="17" rx="9.2" ry="12.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 5.2c1.9 1.5 3.1 3.6 3.4 6.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".55"/></svg>
+<span>马科维兹的鸡蛋</span>
+</a><a href=/write/ class=write-entry aria-label=写随想><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 13.5l1-3.2 7.9-7.9a1.2 1.2.0 011.7.0l.5.5a1.2 1.2.0 010 1.7L5.7 12.5l-3.2 1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+<span>写随想</span></a><div class=nav><a href=/ class=nav-link>首页</a><div class=nav-item data-nav-item><a href=/macro/ class="nav-link nav-link-active">宏观</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开宏观子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/macro/cycle/ class=nav-menu-item><span>周期矩阵</span>
+<span class=nav-menu-en>Cycle Matrix</span>
+</a><a href=/macro/rate/ class=nav-menu-item><span>利率走廊</span>
+<span class=nav-menu-en>Rate Corridor</span>
+</a><a href=/macro/liquidity/ class=nav-menu-item><span>流动性图谱</span>
+<span class=nav-menu-en>Liquidity Map</span>
+</a><a href=/macro/trade/ class=nav-menu-item><span>进出口贸易</span>
+<span class=nav-menu-en>Trade Flows</span>
+</a><a href=/macro/fx/ class=nav-menu-item><span>全球汇率</span>
+<span class=nav-menu-en>Global FX</span>
+</a><a href=/macro/demographic/ class=nav-menu-item><span>人口趋势</span>
+<span class=nav-menu-en>Population Trends</span></a></div></div><div class=nav-item data-nav-item><a href=/equity/ class=nav-link>权益</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开权益子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/equity/industry/ class=nav-menu-item><span>行业洞察</span>
+<span class=nav-menu-en>Industry Insight</span>
+</a><a href=/equity/diagnosis/ class=nav-menu-item><span>个股诊断</span>
+<span class=nav-menu-en>Stock Diagnosis</span>
+</a><a href=/equity/unlock/ class=nav-menu-item><span>解禁速览</span>
+<span class=nav-menu-en>Unlock Calendar</span>
+</a><a href=/equity/events/ class=nav-menu-item><span>事件驱动</span>
+<span class=nav-menu-en>Event Calendar</span>
+</a><a href=/equity/chain/ class=nav-menu-item><span>产业链</span>
+<span class=nav-menu-en>Value Chain</span></a></div></div><div class=nav-item data-nav-item><a href=/bond/ class=nav-link>固收</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开固收子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/bond/rate/ class=nav-menu-item><span>利率研判</span>
+<span class=nav-menu-en>Rate View</span>
+</a><a href=/bond/credit/ class=nav-menu-item><span>信用观察</span>
+<span class=nav-menu-en>Credit Scan</span></a></div></div><div class=nav-item data-nav-item><a href=/commodity/ class=nav-link>商品</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开商品子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/commodity/energy/ class=nav-menu-item><span>能源</span>
+<span class=nav-menu-en>Energy</span>
+</a><a href=/commodity/metal/ class=nav-menu-item><span>金属</span>
+<span class=nav-menu-en>Metal</span>
+</a><a href=/commodity/alternatives/ class=nav-menu-item><span>另类资产</span>
+<span class=nav-menu-en>Alternatives</span></a></div></div><div class=nav-item data-nav-item><a href=/allocation/ class=nav-link>配置</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开配置子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/allocation/framework/ class=nav-menu-item><span>配置框架</span>
+<span class=nav-menu-en>Allocation Framework</span>
+</a><a href=/allocation/backtest/ class=nav-menu-item><span>组合回测</span>
+<span class=nav-menu-en>Portfolio Backtest</span>
+</a><a href=/allocation/quiz/ class=nav-menu-item><span>配置测验</span>
+<span class=nav-menu-en>Portfolio Check-up</span>
+</a><a href=/allocation/bl/ class=nav-menu-item><span>BL 配置器</span>
+<span class=nav-menu-en>BL Builder</span></a></div></div><div class=nav-item data-nav-item><a href=/thoughts/ class=nav-link>随想</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开随想子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/thoughts/essay/ class=nav-menu-item><span>认知随笔</span>
+<span class=nav-menu-en>Cognitive Essay</span>
+</a><a href=/thoughts/book/ class=nav-menu-item><span>读书笔记</span>
+<span class=nav-menu-en>Book Notes</span></a></div></div><a href=/about/ class=nav-link>关于</a></div><button type=button class=nav-mobile-btn data-nav-mobile-toggle aria-expanded=false aria-controls=nav-mobile>菜单</button></div><div id=nav-mobile class=nav-mobile data-nav-mobile><div class=shell><a href=/ class=nav-mobile-link>首页</a><div class=nav-mobile-group><a href=/macro/ class=nav-mobile-link><strong>宏观</strong></a>
+<a href=/macro/cycle/ class=nav-mobile-link>周期矩阵</a>
+<a href=/macro/rate/ class=nav-mobile-link>利率走廊</a>
+<a href=/macro/liquidity/ class=nav-mobile-link>流动性图谱</a>
+<a href=/macro/trade/ class=nav-mobile-link>进出口贸易</a>
+<a href=/macro/fx/ class=nav-mobile-link>全球汇率</a>
+<a href=/macro/demographic/ class=nav-mobile-link>人口趋势</a></div><div class=nav-mobile-group><a href=/equity/ class=nav-mobile-link><strong>权益</strong></a>
+<a href=/equity/industry/ class=nav-mobile-link>行业洞察</a>
+<a href=/equity/diagnosis/ class=nav-mobile-link>个股诊断</a>
+<a href=/equity/unlock/ class=nav-mobile-link>解禁速览</a>
+<a href=/equity/events/ class=nav-mobile-link>事件驱动</a>
+<a href=/equity/chain/ class=nav-mobile-link>产业链</a></div><div class=nav-mobile-group><a href=/bond/ class=nav-mobile-link><strong>固收</strong></a>
+<a href=/bond/rate/ class=nav-mobile-link>利率研判</a>
+<a href=/bond/credit/ class=nav-mobile-link>信用观察</a></div><div class=nav-mobile-group><a href=/commodity/ class=nav-mobile-link><strong>商品</strong></a>
+<a href=/commodity/energy/ class=nav-mobile-link>能源</a>
+<a href=/commodity/metal/ class=nav-mobile-link>金属</a>
+<a href=/commodity/alternatives/ class=nav-mobile-link>另类资产</a></div><div class=nav-mobile-group><a href=/allocation/ class=nav-mobile-link><strong>配置</strong></a>
+<a href=/allocation/framework/ class=nav-mobile-link>配置框架</a>
+<a href=/allocation/backtest/ class=nav-mobile-link>组合回测</a>
+<a href=/allocation/quiz/ class=nav-mobile-link>配置测验</a>
+<a href=/allocation/bl/ class=nav-mobile-link>BL 配置器</a></div><div class=nav-mobile-group><a href=/thoughts/ class=nav-mobile-link><strong>随想</strong></a>
+<a href=/thoughts/essay/ class=nav-mobile-link>认知随笔</a>
+<a href=/thoughts/book/ class=nav-mobile-link>读书笔记</a></div><div class=nav-mobile-group><a href=/write/ class=nav-mobile-link style=color:var(--gold)>写随想</a>
+<a href=/about/ class=nav-mobile-link>关于</a></div></div></div></nav><main class="shell page"><div class=page-meta><a class=link-muted href=/>首页</a>
+<span>/ </span><a class=link-muted href=/macro/>宏观</a></div><header class=page-head><h1 class=page-title>周期矩阵<span class=page-title-en>Cycle Matrix</span></h1></header><nav class=dash-tabs aria-label=宏观子栏目><a class=dash-tab href=/macro/>概览</a>
+<a class="dash-tab dash-tab-active" href=/macro/cycle/>周期矩阵</a>
+<a class=dash-tab href=/macro/rate/>利率走廊</a>
+<a class=dash-tab href=/macro/liquidity/>流动性图谱</a>
+<a class=dash-tab href=/macro/trade/>进出口贸易</a>
+<a class=dash-tab href=/macro/fx/>全球汇率</a>
+<a class=dash-tab href=/macro/demographic/>人口趋势</a></nav><section class=section><div class=section-head><h2 class=section-title>模型矩阵</h2><span class=section-aside>2026-12-13</span></div><div class=model-grid><div class=model><div class=model-name>普林格六阶段<small>Pringle Cycle</small></div><div class=model-value>滞胀期</div><div class=model-sub>阶段 5 · 占优 现金</div><p class=model-note>现金为王，商品见顶</p><div class=model-foot>PMI / PPI / M1</div></div><div class=model><div class=model-name>宏观因子模型<small>Macro Factor</small></div><div class=model-value>滞胀</div><div class=model-sub>增长分 39.5 · 通胀分 70.8</div><p class=model-note>增长弱、通胀高</p><div class=model-foot>信用脉冲 / M1−M2 / PMI / CPI / PPI 分位</div></div><div class=model><div class=model-name>工业与库存模型<small>Kitchin Cycle</small></div><div class=model-value>被动补库</div><div class=model-sub>见顶 · 截至 2026-10</div><p class=model-note>需求转弱而库存被动累积，是周期见顶的典型信号；久期与防御资产占优。</p><div class=model-foot>营收单月同比 / 产成品存货 · 两月确认</div></div><div class=model><div class=model-name>货币-信用模型<small>Money-Credit</small></div><div class=model-value>紧货币紧信用</div><div class=model-sub>占优 现金 · 截至 2026-10</div><p class=model-note>货币与信用双紧，盈利与估值同时受压；现金与短久期为首选配置，等待货币条件转向。</p><div class=model-foot>M2 同比 / 信用脉冲</div></div></div></section><section class=panel><div class=panel-head><h2 class=panel-title>普林格六阶段模型</h2><span class=panel-note>当前为阶段 5</span></div><div class=table-wrap><table class=table><thead><tr><th>阶段</th><th>先行</th><th>同步</th><th>滞后</th><th>最优资产</th><th>逻辑</th></tr></thead><tbody><tr><td>1 萧条期</td><td>↑</td><td>↓</td><td>↓</td><td>债券</td><td>债券牛，股市企稳</td></tr><tr><td>2 复苏前期</td><td>↑</td><td>↑</td><td>↓</td><td>股票</td><td>股债双牛</td></tr><tr><td>3 复苏后期</td><td>↑</td><td>↑</td><td>↑</td><td>股/商</td><td>股商双牛</td></tr><tr><td>4 过热期</td><td>↓</td><td>↑</td><td>↑</td><td>商品</td><td>商品最优</td></tr><tr data-current=true><td>5 滞胀期</td><td>↓</td><td>↓</td><td>↑</td><td>现金</td><td>现金为王，商品见顶</td></tr><tr><td>6 衰退期</td><td>↓</td><td>↓</td><td>↓</td><td>债券</td><td>债券最优，权益承压</td></tr></tbody><caption>口径：先行为 M1 三月均线方向，同步为 PMI 相对荣枯线 50，滞后为 PPI 三月均线方向；
+新阶段需连续 2 个月出现才生效，落在六种组合之外的月份沿用上一阶段。Pring 原始口径以「债券—股票—商品」顶底次序划分，
+与本法在阶段 4–6 上有差异（原始口径下阶段 5 商品占优）。本站采用前者，与上表矩阵一致。</caption></table></div><div class=trail><div class=trail-grid><div class="trail-cell t-r1"><span class=trail-date>2023-12</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-r1"><span class=trail-date>2024-01</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-n"><span class=trail-date>2024-02</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2024-03</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2024-04</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2024-05</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-r1"><span class=trail-date>2024-06</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-r1"><span class=trail-date>2024-07</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-r1"><span class=trail-date>2024-08</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-r1"><span class=trail-date>2024-09</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-n"><span class=trail-date>2024-10</span>
+<span class=trail-label>衰退期</span></div><div class="trail-cell t-n"><span class=trail-date>2024-11</span>
+<span class=trail-label>衰退期</span></div><div class="trail-cell t-g1"><span class=trail-date>2024-12</span>
+<span class=trail-label>复苏前期</span></div><div class="trail-cell t-g1"><span class=trail-date>2025-01</span>
+<span class=trail-label>复苏前期</span></div><div class="trail-cell t-g1"><span class=trail-date>2025-02</span>
+<span class=trail-label>复苏前期</span></div><div class="trail-cell t-g2"><span class=trail-date>2025-03</span>
+<span class=trail-label>复苏后期</span></div><div class="trail-cell t-g2"><span class=trail-date>2025-04</span>
+<span class=trail-label>复苏后期</span></div><div class="trail-cell t-n"><span class=trail-date>2025-05</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2025-06</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2025-07</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2025-08</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2025-09</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2025-10</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2025-11</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2025-12</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-n"><span class=trail-date>2026-01</span>
+<span class=trail-label>萧条期</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-02</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-03</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-g2"><span class=trail-date>2026-04</span>
+<span class=trail-label>复苏后期</span></div><div class="trail-cell t-g2"><span class=trail-date>2026-05</span>
+<span class=trail-label>复苏后期</span></div><div class="trail-cell t-g2"><span class=trail-date>2026-06</span>
+<span class=trail-label>复苏后期</span></div><div class="trail-cell t-g2"><span class=trail-date>2026-07</span>
+<span class=trail-label>复苏后期</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-08</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-09</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-10</span>
+<span class=trail-label>滞胀期</span></div><div class="trail-cell t-r1 is-current"><span class=trail-date>2026-11</span>
+<span class=trail-label>滞胀期</span></div></div><p class=trail-note>近 36 个月按月列示：色条只区分阶段编号，不表示强弱；金底为当期。阶段切换需连续 2 个月确认，同一阶段常连排数格。</p></div></section><section class=panel><div class=panel-head><h2 class=panel-title>商品轴</h2><span class=panel-note>只看方向，不比点位，数据截至 2026-12</span></div><div class=stat-grid><div class=stat><div class=stat-label>大宗商品价格指数</div><div class=stat-value>999</div><div class=stat-note>6 个月
+<span class=down>-2.3%</span>
+· 3 个月 <span class=down>-11.3%</span></div></div><div class=stat><div class=stat-label>中证商品期货指数</div><div class=stat-value>2006.6</div><div class=stat-note>6 个月
+<span class=down>-5.5%</span>
+· 3 个月 <span class=down>-12.9%</span></div></div><div class=stat><div class=stat-label>PPI 同比</div><div class=stat-value>5.3%</div><div class=stat-note>生产端价格，用于对照</div></div><div class=stat><div class=stat-label>商品轴方向</div><div class="stat-value down">下行</div><div class=stat-note>与 PPI 背离</div></div></div><div style=margin-top:var(--s4)><div id=axis-commodity data-chart-url=/charts/macro/commodity-index.json class=chart style=height:320px></div></div><p class=panel-foot>商品轴只看方向：6 个月动量的符号决定「商品在涨还是在跌」，绝对点位因两条序列基期不同不可比。长历史用现货价格指数，当下位置用可投资的中证商品期货指数交叉验证。
+<strong style=color:var(--warn)>PPI 同比 +5.3%，商品价格指数 6 个月 -2.3%，生产端价格与商品现货走反：PPI 里有基数与结构因素，商品轴这一步按现货方向记，不追 PPI。</strong></p></section><section class=panel><div class=panel-head><h2 class=panel-title>宏观因子模型 · 增长 × 通胀</h2><span class=panel-note>分位窗口近 60 个月 · 月度指标至 2026-11 · 估值至 2026-12-11</span></div><div class=quad-head><div><span class=quad-name>滞胀</span>
+<span class=quad-note>增长弱、通胀高</span></div><div class=quad-scores><span>增长分 <b>39.5</b></span>
+<span>通胀分 <b>70.8</b></span></div></div><div class="w-full chart" data-chart-url=/charts/macro/quadrant.json style=height:330px></div><div class=trail><div class=trail-grid><div class="trail-cell t-n"><span class=trail-date>2023-11</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2023-12</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-01</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-02</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-03</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-04</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-05</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-06</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-07</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-08</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-09</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-10</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-11</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2024-12</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2025-01</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2025-02</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2025-03</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2025-04</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2025-05</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-n"><span class=trail-date>2025-06</span>
+<span class=trail-label>衰退</span></div><div class="trail-cell t-g1"><span class=trail-date>2025-07</span>
+<span class=trail-label>复苏</span></div><div class="trail-cell t-g1"><span class=trail-date>2025-08</span>
+<span class=trail-label>复苏</span></div><div class="trail-cell t-g1"><span class=trail-date>2025-09</span>
+<span class=trail-label>复苏</span></div><div class="trail-cell t-g1"><span class=trail-date>2025-10</span>
+<span class=trail-label>复苏</span></div><div class="trail-cell t-r1"><span class=trail-date>2025-11</span>
+<span class=trail-label>过热</span></div><div class="trail-cell t-r1"><span class=trail-date>2025-12</span>
+<span class=trail-label>过热</span></div><div class="trail-cell t-g1"><span class=trail-date>2026-01</span>
+<span class=trail-label>复苏</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-02</span>
+<span class=trail-label>过热</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-03</span>
+<span class=trail-label>过热</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-04</span>
+<span class=trail-label>过热</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-05</span>
+<span class=trail-label>过热</span></div><div class="trail-cell t-r2"><span class=trail-date>2026-06</span>
+<span class=trail-label>滞胀</span></div><div class="trail-cell t-r2"><span class=trail-date>2026-07</span>
+<span class=trail-label>滞胀</span></div><div class="trail-cell t-r2"><span class=trail-date>2026-08</span>
+<span class=trail-label>滞胀</span></div><div class="trail-cell t-r2"><span class=trail-date>2026-09</span>
+<span class=trail-label>滞胀</span></div><div class="trail-cell t-r2 is-current"><span class=trail-date>2026-10</span>
+<span class=trail-label>滞胀</span></div></div><p class=trail-note>近 36 个月按月列示：增长分与通胀分各以 50 为界切四象限，色条只区分象限，不表示强弱；金底为当期。</p></div><div class=ind-grid><div class=ind title="新增人民币贷款 12 个月滚动和的同比变化，领先增长 2–3 个季度｜来源：PBOC 新增人民币贷款（东财）"><div class=ind-label>信用脉冲</div><div class=ind-value>-22.54<span class=ind-unit>%</span></div><div class=ind-bar><span style=width:5%></span></div><div class=ind-meta>分位 5 · 2026-10-01</div><div class=ind-caveat>已落在近五年最低区间：信用在收缩，不是增速放缓</div></div><div class=ind title="M1 同比减 M2 同比；为正说明钱在活化、企业在动｜来源：PBOC M1/M2（东财）"><div class=ind-label>M1−M2 剪刀差</div><div class=ind-value>-2.7<span class=ind-unit>pct</span></div><div class=ind-bar><span style=width:96.7%></span></div><div class=ind-meta>分位 96.7 · 2026-10-01</div><div class=ind-caveat>分位高只代表比过去五年好，绝对值仍为负，属于边际改善而非活化</div></div><div class=ind title="制造业 PMI 三个月变化；分项新订单−产成品库存缺月度接口，这里用总指数动能替代｜来源：统计局 PMI（东财）"><div class=ind-label>PMI 动能</div><div class=ind-value>-0.4<span class=ind-unit>pt</span></div><div class=ind-bar><span style=width:28.3%></span></div><div class=ind-meta>分位 28.3 · 2026-11-01</div></div><div class=ind title="为正上游占优、为负下游占优；这是利润分配信号，不判好坏｜来源：统计局 CPI/PPI（东财）"><div class=ind-label>PPI−CPI 剪刀差</div><div class=ind-value>4.7<span class=ind-unit>pct</span></div><div class=ind-bar><span style=width:90%></span></div><div class=ind-meta>分位 90 · 2026-11-01</div><div class=ind-caveat>分位指的是剪刀差宽度，不能当通胀高低的读数用</div></div><div class=ind title="1/PE_TTM(沪深300) − 10 年国债；越高说明股票相对债券越便宜｜来源：乐咕乐股 PE + 中债 10Y"><div class=ind-label>股权风险溢价</div><div class=ind-value>6.43<span class=ind-unit>%</span></div><div class=ind-bar><span style=width:53.3%></span></div><div class=ind-meta>分位 53.3 · 2026-12-11</div></div></div><p class=panel-note style=margin-top:var(--s4);line-height:1.8>增长分 = 40% 信用脉冲 + 30% M1−M2 + 30% PMI 动能；通胀分 = 50% CPI + 50% PPI，均为近五年滚动分位。
+PPI−CPI 只作风格信号，不进通胀分——否则 PPI 会被算两遍。
+象限给出的是「哪类资产占优」，不是买卖信号：现金与商品，权益杀估值，债券等通胀见顶。</p></section><section class=panel><div class=panel-head><h2 class=panel-title>货币-信用模型</h2><span class=panel-note>月度 · 截至 2026-10</span></div><div class=stat-grid><div class=stat><div class=stat-label>象限</div><div class=stat-value style=font-size:20px>紧货币紧信用</div><div class=stat-note>占优 现金</div></div><div class=stat><div class=stat-label>M2 同比（3 月均）</div><div class=stat-value>7.27%</div><div class=stat-note>中位 8.62% · 分位 16.7
+<span class=down>↓-0.83</span></div></div><div class=stat><div class=stat-label>信用脉冲</div><div class=stat-value>-22.54%</div><div class=stat-note>中位 2.37% · 分位 5
+<span class=down>↓-3.69</span></div></div><div class=stat><div class=stat-label>位置</div><div class=stat-value style=font-size:20px>货币紧 · 信用紧</div><div class=stat-note>方向看 3 个月变动</div></div></div><div class=chart data-chart-url=/charts/macro/money-credit.json style=height:400px;margin-top:var(--s4)></div><div class=trail><div class=trail-grid><div class="trail-cell t-g1"><span class=trail-date>2023-11</span>
+<span class=trail-label>宽货币宽信用</span></div><div class="trail-cell t-g1"><span class=trail-date>2023-12</span>
+<span class=trail-label>宽货币宽信用</span></div><div class="trail-cell t-g2"><span class=trail-date>2024-01</span>
+<span class=trail-label>宽货币紧信用</span></div><div class="trail-cell t-g2"><span class=trail-date>2024-02</span>
+<span class=trail-label>宽货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2024-03</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2024-04</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2024-05</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2024-06</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2024-07</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2024-08</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2024-09</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2024-10</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2024-11</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2024-12</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2025-01</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2025-02</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2025-03</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2025-04</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2025-05</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2025-06</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2025-07</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-g2"><span class=trail-date>2025-08</span>
+<span class=trail-label>宽货币紧信用</span></div><div class="trail-cell t-g2"><span class=trail-date>2025-09</span>
+<span class=trail-label>宽货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2025-10</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2025-11</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2025-12</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2026-01</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-g2"><span class=trail-date>2026-02</span>
+<span class=trail-label>宽货币紧信用</span></div><div class="trail-cell t-g2"><span class=trail-date>2026-03</span>
+<span class=trail-label>宽货币紧信用</span></div><div class="trail-cell t-g2"><span class=trail-date>2026-04</span>
+<span class=trail-label>宽货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2026-05</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2026-06</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2026-07</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2026-08</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n"><span class=trail-date>2026-09</span>
+<span class=trail-label>紧货币紧信用</span></div><div class="trail-cell t-n is-current"><span class=trail-date>2026-10</span>
+<span class=trail-label>紧货币紧信用</span></div></div><p class=trail-note>近 36 个月按月列示：货币轴以 M2 同比 3 月均、信用轴以信用脉冲各自中位数切四象限，色条只区分象限，不表示强弱；金底为当期。</p></div><p class=panel-note style=margin-top:var(--s4);line-height:1.8>横轴 M2 同比的 3 个月均值，纵轴是新增人民币贷款 12 个月滚动和的同比变化（信用脉冲），两轴都是水平值；十字虚线是 2019 年以来各自中位数。「紧」指低于自身历史中位，而非绝对收缩：同一 M2 同比读数在不同名义增长环境下含义不同（7% 在 2015 年前偏紧，在当前属中性）。</p><p class=panel-note style=line-height:1.8>货币与信用双紧，盈利与估值同时受压；现金与短久期为首选配置，等待货币条件转向。</p><p class=panel-note style=line-height:1.8;color:var(--warn)>位置与方向一致，暂无拐点迹象：按当前象限配置，不宜提前博弈反转。</p><ul class=panel-foot style=padding-left:1.1em><li>社融存量同比接口失效，信用脉冲用新增人民币贷款口径，比社融窄</li><li>M2 同比是中位比较，不是政策立场；政策利率方向另见利率走廊</li><li>月度口径，单月会受基数与节假日扰动，至少看三个月方向</li></ul></section><section class=panel><div class=panel-head><h2 class=panel-title>工业与库存模型</h2><span class=panel-note>国家统计局，月度 · 截至 2026-10</span></div><div class=stat-grid style=grid-template-columns:repeat(3,minmax(0,1fr))><div class=stat><div class=stat-label>营业收入，单月同比</div><div class=stat-value>7.6%</div><div class=stat-note>需求轴取 3 月均 7.3% · 累计 6.7%</div></div><div class=stat><div class=stat-label>产成品存货，同比</div><div class=stat-value>12%</div><div class=stat-note>2026-10，库存轴</div></div><div class=stat><div class=stat-label>产成品存货，余额</div><div class=stat-value>75,384<span style=font-size:13px;color:var(--muted)> 亿元</span></div><div class=stat-note>2026-10</div></div></div><div style="display:grid;grid-template-columns:1.45fr 1fr;gap:var(--s4);margin-top:var(--s4);align-items:start"><div class=sheet style=padding-bottom:var(--s3)><div class=readout-head><span>库存周期四象限</span><span>营收同比 × 产成品存货同比</span></div><div id=ind-quad data-chart-url=/charts/macro/inventory-quadrant.json class=chart style=height:340px></div><p class=sheet-foot>两轴都是水平值。十字虚线是 2019 年以来的中位数——存货同比长期为正，拿 0 分割等于永远站在「高库存」一侧。
+淡点是全历史，金线连最近 36 个月，红点是当月。</p></div><div class=sheet><div class=readout-head><span>库存（基钦）周期</span><span>见顶</span></div><div class=readout-phase style=font-size:var(--text-xl)>被动补库</div><p class=readout-lede>需求转弱而库存被动累积，是周期见顶的典型信号；久期与防御资产占优。</p><dl class=readout-rows><div class=readout-row><dt>需求（营收单月同比 3 月均）</dt><dd>7.3% <span class=down>↓</span></dd></div><div class=readout-row><dt>库存（产成品存货同比）</dt><dd>12.0% <span class=up>↑</span></dd></div><div class=readout-row><dt>水平位置</dt><dd>主动补库 · 扩张区</dd></div><div class=readout-row><dt>相对中位</dt><dd>需求高于 3.6% · 库存高于 6.6%</dd></div></dl><p class=sheet-foot>需求与库存均高于历史中位，企业处于主动补库阶段；该阶段营收弹性最大，后续取决于库存能否被需求消化。</p><p class=sheet-foot style=color:var(--warn)>位置仍在主动补库区，方向已落到被动补库：该错位多见于周期拐点前后，此时以方向为准。</p><p class=sheet-foot>连续两月方向一致，阶段已确认。</p></div></div><div class=trail><div class=trail-grid><div class="trail-cell t-n"><span class=trail-date>2023-08</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2023-09</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2023-10</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-g1"><span class=trail-date>2023-11</span>
+<span class=trail-label>被动去库</span></div><div class="trail-cell t-g1"><span class=trail-date>2023-12</span>
+<span class=trail-label>被动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-02</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-03</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-04</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-05</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-06</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-07</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-08</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-09</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-10</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-11</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2024-12</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-02</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-03</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-04</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-05</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-06</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-07</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-08</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-09</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-10</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-11</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-n"><span class=trail-date>2025-12</span>
+<span class=trail-label>主动去库</span></div><div class="trail-cell t-w"><span class=trail-date>2026-02</span>
+<span class=trail-label>被动补库</span></div><div class="trail-cell t-g1"><span class=trail-date>2026-03</span>
+<span class=trail-label>被动去库</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-04</span>
+<span class=trail-label>主动补库</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-05</span>
+<span class=trail-label>主动补库</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-06</span>
+<span class=trail-label>主动补库</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-07</span>
+<span class=trail-label>主动补库</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-08</span>
+<span class=trail-label>主动补库</span></div><div class="trail-cell t-r1"><span class=trail-date>2026-09</span>
+<span class=trail-label>主动补库</span></div><div class="trail-cell t-r1 is-current"><span class=trail-date>2026-10</span>
+<span class=trail-label>主动补库</span></div></div><p class=trail-note>近 36 个月按月列示：这一行读的是水平位置（两轴相对中位数的高低），与上方读数的方向判断是两件事——位置仍在高位、方向可以先掉头，拐点前后就会同时出现「点位在主动补库区、方向已落到被动补库」。色条只区分象限，不表示强弱；金底为当期。统计局 1 月不发布工业企业效益数据，故 1 月无读数。</p></div><div class=sheet style=margin-top:var(--s4)><div class=readout-head><span>库存周期：营收 vs 存货</span><span>营收单月同比 vs 存货同比，近七年</span></div><div id=ind-inv data-chart-url=/charts/macro/inventory-cycle.json class=chart style=height:300px></div></div><p class=panel-foot>需求轴取营业收入单月同比的 3 个月均值，先按 3 倍 MAD 缩尾——单月同比由累计值相减得到，统计局每年修订上年基数，不缩尾的话修订会变成尖峰，把 3 个月均值一起带偏。库存轴是产成品存货同比，本身为时点口径，没有累计口径的年内季节性。四象限按两轴的历史中位数分割，不用 0：存货同比长期为正，以 0 分割等于永远站在「高库存」一侧。库存阶段需连续两个月同向才确认换挡。</p></section><section class=panel><div class=panel-head><h2 class=panel-title>数据就绪度</h2><span class=panel-note>截至 2026-12-01</span></div><div class=table-wrap><table class=table><thead><tr><th>指标</th><th>来源</th><th>状态</th><th>说明</th></tr></thead><tbody><tr><td style=white-space:nowrap>10Y 国债收益率</td><td>中债 / AKShare</td><td style=white-space:nowrap><span class="tag tag--ok">已接入</span></td><td>日频，可聚合为月度</td></tr><tr><td style=white-space:nowrap>沪深300 指数</td><td>交易所 / 腾讯 K 线备用源</td><td style=white-space:nowrap><span class="tag tag--ok">已接入</span></td><td>已有 510300 前复权日线</td></tr><tr><td style=white-space:nowrap>CPI、PPI 同比</td><td>国家统计局</td><td style=white-space:nowrap><span class="tag tag--ok">已接入</span></td><td>月度，已入宏观管线</td></tr><tr><td style=white-space:nowrap>制造业 PMI</td><td>国家统计局</td><td style=white-space:nowrap><span class="tag tag--ok">已接入</span></td><td>月度，荣枯线 50</td></tr><tr><td style=white-space:nowrap>商品指数（普林格·商品轴）</td><td>东方财富 / 中证指数公司</td><td style=white-space:nowrap><span class="tag tag--ok">已接入</span></td><td>两条序列：大宗商品价格指数（2011-12 起，现货价格口径，走长历史）+ 中证商品期货指数（2022-11 起，期货可投资口径，走当下）</td></tr><tr><td style=white-space:nowrap>工业增加值同比</td><td>国家统计局</td><td style=white-space:nowrap><span class="tag tag--ok">已接入</span></td><td>月度，已接入；本页保留读数，已退出模型矩阵</td></tr><tr><td style=white-space:nowrap>工业企业营业收入同比</td><td>国家统计局</td><td style=white-space:nowrap><span class="tag tag--ok">已接入</span></td><td>月度，累计同比口径；库存周期的需求轴</td></tr><tr><td style=white-space:nowrap>产成品存货同比</td><td>国家统计局</td><td style=white-space:nowrap><span class="tag tag--ok">已接入</span></td><td>月度，已接入；库存周期的库存轴</td></tr></tbody></table></div></section></main><footer class=mast><div class="shell mast-grid"><div><p class=mast-title>马科维兹的鸡蛋</p><p class=mast-text>以资产配置为核心的数据驱动投研博客：宏观、权益、固收、商品、配置与随想。</p><p class=mast-text>本站内容仅供学习研究，不构成投资建议。数据来自国家统计局、中国人民银行、中证指数公司、东方财富等公开渠道，每条图表下标注口径。</p></div><div><p class=mast-col-title>栏目</p><a class=mast-link href=/macro/>宏观，Macro Vision</a>
+<a class=mast-link href=/equity/>权益，Equity Research</a>
+<a class=mast-link href=/bond/>固收，Fixed Income</a>
+<a class=mast-link href=/commodity/>商品，Commodity & Alternatives</a>
+<a class=mast-link href=/allocation/>配置，Portfolio Strategy</a>
+<a class=mast-link href=/thoughts/>随想，Investment Thoughts</a></div><div><p class=mast-col-title>维护</p><a class=mast-link href=/about/>关于这个站</a>
+<a class=mast-link href=/thoughts/>随想</a>
+<a class=mast-link href=/index.xml>订阅（RSS）</a><p class="mast-text num">© 2026 Markowitz</p></div></div></footer></body></html>

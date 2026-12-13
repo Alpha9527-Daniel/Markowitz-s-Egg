@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="tile" x1="0.2" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#1A2A46"/>
+      <stop offset="0.55" stop-color="#0E1726"/>
+      <stop offset="1" stop-color="#080C14"/>
+    </linearGradient>
+
+    <radialGradient id="warmGlow" cx="0.5" cy="0.55" r="0.44">
+      <stop offset="0" stop-color="#DFA03A" stop-opacity="0.22"/>
+      <stop offset="0.55" stop-color="#B87C22" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#B87C22" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="edgeFalloff" cx="0.5" cy="0.45" r="0.62">
+      <stop offset="0.55" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.45"/>
+    </radialGradient>
+
+    <!-- 蛋体主渐变：光源左上 -->
+    <linearGradient id="shell" x1="0.18" y1="0.02" x2="0.88" y2="0.96">
+      <stop offset="0" stop-color="#FFF0C6"/>
+      <stop offset="0.18" stop-color="#FCE1A0"/>
+      <stop offset="0.42" stop-color="#F3C468"/>
+      <stop offset="0.66" stop-color="#DFA233"/>
+      <stop offset="0.85" stop-color="#BE7F1C"/>
+      <stop offset="1" stop-color="#96600F"/>
+    </linearGradient>
+
+    <!-- 右下暗部 -->
+    <linearGradient id="shadeDR" x1="0.25" y1="0.1" x2="0.95" y2="0.95">
+      <stop offset="0" stop-color="#8A5506" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#8A5506" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#6E4104" stop-opacity="0.42"/>
+    </linearGradient>
+
+    <linearGradient id="rimLight" x1="0.15" y1="0" x2="0.8" y2="0.75">
+      <stop offset="0" stop-color="#FFFEF4" stop-opacity="0.95"/>
+      <stop offset="0.3" stop-color="#FFEFC0" stop-opacity="0.35"/>
+      <stop offset="0.65" stop-color="#D89A2C" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#96600F" stop-opacity="0"/>
+    </linearGradient>
+
+    <radialGradient id="spec" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="0.18" stop-color="#FFFDF4" stop-opacity="0.62"/>
+      <stop offset="0.38" stop-color="#FFF8E4" stop-opacity="0.28"/>
+      <stop offset="0.62" stop-color="#FFF6DA" stop-opacity="0.09"/>
+      <stop offset="1" stop-color="#FFF6DA" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="sheen" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="0.55" stop-color="#FFF8E2" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#FFF8E2" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="bounce" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFCF7B" stop-opacity="0.42"/>
+      <stop offset="0.6" stop-color="#FFC469" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#FFC469" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="contact" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#02040A" stop-opacity="0.72"/>
+      <stop offset="0.6" stop-color="#02040A" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#02040A" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="blurL" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <filter id="blurM" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="blurS" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+
+    <clipPath id="tileClip">
+      <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228"/>
+    </clipPath>
+
+    <path id="egg" d="M512 240
+                     C 628 240, 722 402, 722 592
+                     C 722 716, 622 800, 512 800
+                     C 402 800, 302 716, 302 592
+                     C 302 402, 396 240, 512 240 Z"/>
+
+    <clipPath id="eggClip"><use href="#egg"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#tileClip)">
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#tile)"/>
+    <ellipse cx="440" cy="90" rx="520" ry="240" fill="#FFFFFF" opacity="0.045" filter="url(#blurL)"/>
+    <circle cx="512" cy="530" r="430" fill="url(#warmGlow)"/>
+
+    <!-- 接触阴影 -->
+    <ellipse cx="520" cy="796" rx="196" ry="52" fill="url(#contact)"/>
+    <ellipse cx="522" cy="806" rx="150" ry="26" fill="#02040A" opacity="0.45" filter="url(#blurL)"/>
+
+    <!-- 蛋体 -->
+    <use href="#egg" fill="url(#shell)"/>
+
+    <g clip-path="url(#eggClip)">
+      <!-- 右下暗部 -->
+      <rect x="0" y="0" width="1024" height="1024" fill="url(#shadeDR)"/>
+      <!-- 左上柔光 -->
+      <ellipse cx="440" cy="430" rx="215" ry="270" transform="rotate(-20 440 430)" fill="url(#sheen)"/>
+      <!-- 核心高光 -->
+      <ellipse cx="422" cy="396" rx="86" ry="122" transform="rotate(-20 422 396)" fill="url(#spec)"/>
+      <!-- 高光焦点 -->
+      <ellipse cx="400" cy="352" rx="30" ry="42" transform="rotate(-20 400 352)" fill="#FFFFFF" opacity="0.5" filter="url(#blurS)"/>
+      <!-- 左下边缘二次反光 -->
+      <ellipse cx="336" cy="600" rx="34" ry="96" transform="rotate(6 336 600)" fill="#FFF6D8" opacity="0.20" filter="url(#blurM)"/>
+      <!-- 底部暖色反光 -->
+      <ellipse cx="500" cy="760" rx="200" ry="90" fill="url(#bounce)"/>
+      <!-- 右缘反射 -->
+      <path d="M700 470 C 726 600, 672 742, 566 792 C 668 786, 722 706, 722 592 C 722 548, 714 508, 700 470 Z"
+            fill="#FFEBB8" opacity="0.16"/>
+    </g>
+
+    <!-- 轮廓光 -->
+    <use href="#egg" fill="none" stroke="url(#rimLight)" stroke-width="6"/>
+
+    <!-- 面板边缘 -->
+    <rect x="3" y="3" width="1018" height="1018" rx="226" ry="226" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="5"/>
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#edgeFalloff)"/>
+  </g>
+</svg>

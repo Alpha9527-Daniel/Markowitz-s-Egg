@@ -1,0 +1,108 @@
+<!doctype html><html lang=zh-CN><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>资产配置 | 马科维兹的鸡蛋</title><meta name=description content="组合构建、再平衡与风控：风险自测、BL 配置器与真实 ETF 回测。"><meta name=robots content="index, follow"><meta property="og:type" content="website"><meta property="og:site_name" content="马科维兹的鸡蛋"><meta property="og:title" content="资产配置 | 马科维兹的鸡蛋"><meta property="og:description" content="组合构建、再平衡与风控：风险自测、BL 配置器与真实 ETF 回测。"><meta property="og:url" content="https://alpha9527-daniel.github.io/allocation/"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://alpha9527-daniel.github.io/brand/markowitz-egg.png"><meta name=twitter:card content="summary"><meta name=twitter:title content="资产配置 | 马科维兹的鸡蛋"><meta name=twitter:description content="组合构建、再平衡与风控：风险自测、BL 配置器与真实 ETF 回测。"><meta name=twitter:image content="https://alpha9527-daniel.github.io/brand/markowitz-egg.png"><link rel=icon type=image/x-icon href=/brand/markowitz-egg.ico><link rel=apple-touch-icon href=/brand/markowitz-egg-180.png><meta name=theme-color content="#07090c"><link rel=stylesheet href=/css/main.built.min.543b09078f80ed7055611e69ede92e46fdb8f3d2a5902951868c2d784acb4a04.css><meta name=me-chart-v content="20261213"><script src=/js/charts.min.f70db14d5ae3b52e5c7d889836629d97a76e6ea7996fc95d63cfaacd94de77fd.js defer></script><script src=/js/nav.js defer></script><link rel=alternate type=application/rss+xml title=马科维兹的鸡蛋 href=/index.xml></head><body><nav class=masthead aria-label=站点主导航><div class="shell masthead-inner"><a href=/ class=brand><svg class="brand-mark" viewBox="0 0 24 30" aria-hidden="true" focusable="false"><ellipse cx="12" cy="17" rx="9.2" ry="12.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 5.2c1.9 1.5 3.1 3.6 3.4 6.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".55"/></svg>
+<span>马科维兹的鸡蛋</span>
+</a><a href=/write/ class=write-entry aria-label=写随想><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 13.5l1-3.2 7.9-7.9a1.2 1.2.0 011.7.0l.5.5a1.2 1.2.0 010 1.7L5.7 12.5l-3.2 1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+<span>写随想</span></a><div class=nav><a href=/ class=nav-link>首页</a><div class=nav-item data-nav-item><a href=/macro/ class=nav-link>宏观</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开宏观子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/macro/cycle/ class=nav-menu-item><span>周期矩阵</span>
+<span class=nav-menu-en>Cycle Matrix</span>
+</a><a href=/macro/rate/ class=nav-menu-item><span>利率走廊</span>
+<span class=nav-menu-en>Rate Corridor</span>
+</a><a href=/macro/liquidity/ class=nav-menu-item><span>流动性图谱</span>
+<span class=nav-menu-en>Liquidity Map</span>
+</a><a href=/macro/trade/ class=nav-menu-item><span>进出口贸易</span>
+<span class=nav-menu-en>Trade Flows</span>
+</a><a href=/macro/fx/ class=nav-menu-item><span>全球汇率</span>
+<span class=nav-menu-en>Global FX</span>
+</a><a href=/macro/demographic/ class=nav-menu-item><span>人口趋势</span>
+<span class=nav-menu-en>Population Trends</span></a></div></div><div class=nav-item data-nav-item><a href=/equity/ class=nav-link>权益</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开权益子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/equity/industry/ class=nav-menu-item><span>行业洞察</span>
+<span class=nav-menu-en>Industry Insight</span>
+</a><a href=/equity/diagnosis/ class=nav-menu-item><span>个股诊断</span>
+<span class=nav-menu-en>Stock Diagnosis</span>
+</a><a href=/equity/unlock/ class=nav-menu-item><span>解禁速览</span>
+<span class=nav-menu-en>Unlock Calendar</span>
+</a><a href=/equity/events/ class=nav-menu-item><span>事件驱动</span>
+<span class=nav-menu-en>Event Calendar</span>
+</a><a href=/equity/chain/ class=nav-menu-item><span>产业链</span>
+<span class=nav-menu-en>Value Chain</span></a></div></div><div class=nav-item data-nav-item><a href=/bond/ class=nav-link>固收</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开固收子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/bond/rate/ class=nav-menu-item><span>利率研判</span>
+<span class=nav-menu-en>Rate View</span>
+</a><a href=/bond/credit/ class=nav-menu-item><span>信用观察</span>
+<span class=nav-menu-en>Credit Scan</span></a></div></div><div class=nav-item data-nav-item><a href=/commodity/ class=nav-link>商品</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开商品子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/commodity/energy/ class=nav-menu-item><span>能源</span>
+<span class=nav-menu-en>Energy</span>
+</a><a href=/commodity/metal/ class=nav-menu-item><span>金属</span>
+<span class=nav-menu-en>Metal</span>
+</a><a href=/commodity/alternatives/ class=nav-menu-item><span>另类资产</span>
+<span class=nav-menu-en>Alternatives</span></a></div></div><div class=nav-item data-nav-item><a href=/allocation/ class="nav-link nav-link-active">配置</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开配置子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/allocation/framework/ class=nav-menu-item><span>配置框架</span>
+<span class=nav-menu-en>Allocation Framework</span>
+</a><a href=/allocation/backtest/ class=nav-menu-item><span>组合回测</span>
+<span class=nav-menu-en>Portfolio Backtest</span>
+</a><a href=/allocation/quiz/ class=nav-menu-item><span>配置测验</span>
+<span class=nav-menu-en>Portfolio Check-up</span>
+</a><a href=/allocation/bl/ class=nav-menu-item><span>BL 配置器</span>
+<span class=nav-menu-en>BL Builder</span></a></div></div><div class=nav-item data-nav-item><a href=/thoughts/ class=nav-link>随想</a>
+<button type=button class=nav-caret data-nav-toggle aria-expanded=false aria-haspopup=true aria-label=展开随想子栏目>▾</button><div class=nav-menu data-nav-menu><a href=/thoughts/essay/ class=nav-menu-item><span>认知随笔</span>
+<span class=nav-menu-en>Cognitive Essay</span>
+</a><a href=/thoughts/book/ class=nav-menu-item><span>读书笔记</span>
+<span class=nav-menu-en>Book Notes</span></a></div></div><a href=/about/ class=nav-link>关于</a></div><button type=button class=nav-mobile-btn data-nav-mobile-toggle aria-expanded=false aria-controls=nav-mobile>菜单</button></div><div id=nav-mobile class=nav-mobile data-nav-mobile><div class=shell><a href=/ class=nav-mobile-link>首页</a><div class=nav-mobile-group><a href=/macro/ class=nav-mobile-link><strong>宏观</strong></a>
+<a href=/macro/cycle/ class=nav-mobile-link>周期矩阵</a>
+<a href=/macro/rate/ class=nav-mobile-link>利率走廊</a>
+<a href=/macro/liquidity/ class=nav-mobile-link>流动性图谱</a>
+<a href=/macro/trade/ class=nav-mobile-link>进出口贸易</a>
+<a href=/macro/fx/ class=nav-mobile-link>全球汇率</a>
+<a href=/macro/demographic/ class=nav-mobile-link>人口趋势</a></div><div class=nav-mobile-group><a href=/equity/ class=nav-mobile-link><strong>权益</strong></a>
+<a href=/equity/industry/ class=nav-mobile-link>行业洞察</a>
+<a href=/equity/diagnosis/ class=nav-mobile-link>个股诊断</a>
+<a href=/equity/unlock/ class=nav-mobile-link>解禁速览</a>
+<a href=/equity/events/ class=nav-mobile-link>事件驱动</a>
+<a href=/equity/chain/ class=nav-mobile-link>产业链</a></div><div class=nav-mobile-group><a href=/bond/ class=nav-mobile-link><strong>固收</strong></a>
+<a href=/bond/rate/ class=nav-mobile-link>利率研判</a>
+<a href=/bond/credit/ class=nav-mobile-link>信用观察</a></div><div class=nav-mobile-group><a href=/commodity/ class=nav-mobile-link><strong>商品</strong></a>
+<a href=/commodity/energy/ class=nav-mobile-link>能源</a>
+<a href=/commodity/metal/ class=nav-mobile-link>金属</a>
+<a href=/commodity/alternatives/ class=nav-mobile-link>另类资产</a></div><div class=nav-mobile-group><a href=/allocation/ class=nav-mobile-link><strong>配置</strong></a>
+<a href=/allocation/framework/ class=nav-mobile-link>配置框架</a>
+<a href=/allocation/backtest/ class=nav-mobile-link>组合回测</a>
+<a href=/allocation/quiz/ class=nav-mobile-link>配置测验</a>
+<a href=/allocation/bl/ class=nav-mobile-link>BL 配置器</a></div><div class=nav-mobile-group><a href=/thoughts/ class=nav-mobile-link><strong>随想</strong></a>
+<a href=/thoughts/essay/ class=nav-mobile-link>认知随笔</a>
+<a href=/thoughts/book/ class=nav-mobile-link>读书笔记</a></div><div class=nav-mobile-group><a href=/write/ class=nav-mobile-link style=color:var(--gold)>写随想</a>
+<a href=/about/ class=nav-mobile-link>关于</a></div></div></div></nav><main class="shell page"><header class=page-head><h1 class=page-title>资产配置<span class=page-title-en>Portfolio Strategy</span></h1><p class=page-lede>组合构建、再平衡与风控：风险自测、BL 配置器与真实 ETF 回测。</p></header><nav class=dash-tabs aria-label=配置子栏目><a class="dash-tab dash-tab-active" href=/allocation/>概览</a>
+<a class=dash-tab href=/allocation/framework/>配置框架</a>
+<a class=dash-tab href=/allocation/backtest/>组合回测</a>
+<a class=dash-tab href=/allocation/quiz/>配置测验</a>
+<a class=dash-tab href=/allocation/bl/>BL 配置器</a></nav><section class=section><div class=section-head><h2 class=section-title>两个工具</h2><span class=section-aside>先测风险档，再调结构</span></div><div class=tool-grid><a class=tool-card href=/allocation/quiz/><span class=tool-kicker>01 · 测验与规划</span>
+<span class=tool-title>我适合什么样的组合</span>
+<span class=tool-desc>十道题定风险档，再拿目标缺口算每月要投多少。不预测收益，只给区间。</span>
+<span class=tool-go>开始测验 →</span>
+</a><a class=tool-card href=/allocation/bl/><span class=tool-kicker>02 · BL 配置器</span>
+<span class=tool-title>我的观点值多少权重</span>
+<span class=tool-desc>以风险平价为基准，本机设定超配与低配，推送后看已定目标与调仓清单。</span>
+<span class=tool-go>查看目标 →</span></a></div></section><section class=section><div class=section-head><h2 class=section-title>回测核心指标</h2><span class=section-aside>2021-09-29 至 2026-12-11 · 1260 个交易日</span></div><div class="tile-grid tile-grid--5"><div class=tile><div class=tile-label>组合年化收益</div><div class="tile-value up">5.03<span class=tile-unit>%</span></div><div class=tile-note>累计 27.84% · 基准 0.48%</div></div><div class=tile><div class=tile-label>年化波动率</div><div class=tile-value>4.09<span class=tile-unit>%</span></div><div class=tile-note>60/40 基准 11.24%</div></div><div class=tile><div class=tile-label>夏普比率</div><div class=tile-value>1.22</div><div class=tile-note>基准 0.10 · 无风险 0%</div></div><div class=tile><div class=tile-label>最大回撤</div><div class="tile-value down">-6.63<span class=tile-unit>%</span></div><div class=tile-note>基准 -21.40%</div></div><div class=tile><div class=tile-label>样本长度</div><div class=tile-value>1260</div><div class=tile-note>共同交易日 · 已扣 5bp 成本</div></div></div><p class=ov-call>风险平价把 70% 的资金给债券，但债券的风险贡献是
++0.05%——真正的风险预算几乎由权益（46.45%）
+与黄金（53.49%）平分。
+这不是模型失灵，而是负相关资产在组合里的正常表现：它压低波动，也意味着收益弹性主要来自另外两条腿。</p></section><section class=section><div class=section-head><h2 class=section-title>组合净值曲线</h2><span class=section-aside>风险平价 vs 60/40 基准 · 已扣假设交易成本</span></div><div class=sheet><div class=readout-head><span>净值</span>
+<span>2021-09-29 起 · 初始 1.0</span></div><div class=chart data-chart-url=/charts/allocation/nav.json style=height:360px></div><p class=sheet-foot>黄线是风险平价组合，红线是沪深300ETF 60% + 5 年期国债 ETF 40% 的基准。
+两条线的差距主要来自 2022 年与 2024 年的权益回撤段：债券权重把回撤压住，代价是牛市段跟涨不足。</p></div></section><section class=section><div class=section-head><h2 class=section-title>权重与风险</h2><span class=section-aside>最新模型输出 · 截至 2026-12-11</span></div><div class=duo><div class=sheet><div class=readout-head><span>最新模型资金权重</span>
+<span>%</span></div><div class=chart data-chart-url=/charts/allocation/weights.json style=height:200px></div></div><div class=sheet><div class=readout-head><span>最新风险贡献分解</span>
+<span>120 日 EWMA 协方差</span></div><div class=chart data-chart-url=/charts/allocation/risk-contribution.json style=height:200px></div></div></div><p class=section-note>资金权重与风险贡献不是一回事：债券拿 70% 的钱，风险贡献却是
++0.05%。负值不是亏损，而是它与权益负相关、在组合里起到对冲作用；
+真正决定组合波动的，是权益与黄金这两条腿。</p></section><section class=section><div class=section-head><h2 class=section-title>资产相关性</h2><span class=section-aside>近 60 个交易日 · 截至 2026-12-11</span></div><div class=sheet><div class=readout-head><span>相关性矩阵</span>
+<span>沪深300 / 5 年国债 / 黄金</span></div><div class=chart data-chart-url=/charts/allocation/correlation.json style=height:260px></div><div class=corr-legend><span>反向（分散有效）</span>
+<span class=corr-legend-bar></span>
+<span>同涨同跌（分散失效）</span></div><p class=panel-note style=margin-top:var(--s3);line-height:1.75>股债 -0.03（对冲仍有效），
+股金 0.49，
+债金 0.11。
+等权组合分散化比率 1.17——大于 1 表示资产没一起走，分散确实压低了组合波动；
+这个数字掉到 1.05 附近，风险平价就该降杠杆了。</p></div></section><section class=section><div class=section-head><h2 class=section-title>历史回撤</h2><span class=section-aside>净值距历史高点的跌幅</span></div><div class=sheet><div class=readout-head><span>回撤曲线</span>
+<span>风险平价 vs 60/40 · %</span></div><div class=chart data-chart-url=/charts/allocation/drawdown.json style=height:280px></div><p class=sheet-foot>最大回撤 -6.63%，基准 -21.40%：
+风险平价把回撤压到基准的三分之一，但这不是「无风险」——债券与黄金同时回撤时，组合仍会跌。</p></div></section><section class=section><div class=section-head><h2 class=section-title>最新权重明细</h2><span class=section-aside>模型输出 · 不构成个性化配置建议</span></div><div class=sheet><div class=table-wrap style=border:0><table class=table style=min-width:0><thead><tr><th>资产类别</th><th>代理 ETF</th><th>代码</th><th class=num>资金权重</th><th class=num>风险贡献</th></tr></thead><tbody><tr><td>权益</td><td>沪深300ETF</td><td class=num>510300</td><td class=num>17.38%</td><td class=num>+46.45%</td></tr><tr><td>固收</td><td>5年期国债ETF</td><td class=num>511010</td><td class=num>70.00%</td><td class=num>+0.05%</td></tr><tr><td>黄金</td><td>黄金ETF</td><td class=num>518880</td><td class=num>12.62%</td><td class=num>+53.49%</td></tr></tbody></table></div></div></section><section class=section><div class=section-head><h2 class=section-title>方法与口径</h2><span class=section-aside>先看约束，再看结果</span></div><div class=duo><div class=sheet><div class=readout-head><span>回测方法与约束</span><span>120 日窗口 EWMA 协方差风险平价（λ=0.94）</span></div><ul class=section-note style=padding-left:1.1em;margin-top:var(--s3)><li>月度再平衡，单次单向换手上限 15%，权重在区间内自然漂移。</li><li>单资产 5%–70%，不加杠杆；交易额成本假设 5bp。</li><li>沪深300ETF 60% + 5年期国债ETF 40%，同频率与成本。</li><li>使用共同交易日和前复权价格；首月权重只使用此前数据，避免前视偏差。</li></ul></div><div class=sheet><div class=readout-head><span>数据来源与口径</span><span>截至 2026-12-11</span></div><div class=table-wrap style=border:0;margin-top:var(--s3)><table class=table style=min-width:0><tbody><tr><td>沪深300ETF <span class=num>510300</span></td><td>腾讯 ETF 前复权 K 线（备用源）</td><td class=num>2026-12-11</td></tr><tr><td>5年期国债ETF <span class=num>511010</span></td><td>腾讯 ETF 前复权 K 线（备用源）</td><td class=num>2026-12-11</td></tr><tr><td>黄金ETF <span class=num>518880</span></td><td>腾讯 ETF 前复权 K 线（备用源）</td><td class=num>2026-12-11</td></tr></tbody></table></div></div></div><p class=section-note>过往表现不预示未来收益。回测使用 5 年期国债 ETF 与黄金 ETF 作为资产类别代理，
+不代表完整可投资范围；费率、滑点与申赎限制未逐项模拟，结果只用于比较配置逻辑，不构成投资建议。</p></section></main><footer class=mast><div class="shell mast-grid"><div><p class=mast-title>马科维兹的鸡蛋</p><p class=mast-text>以资产配置为核心的数据驱动投研博客：宏观、权益、固收、商品、配置与随想。</p><p class=mast-text>本站内容仅供学习研究，不构成投资建议。数据来自国家统计局、中国人民银行、中证指数公司、东方财富等公开渠道，每条图表下标注口径。</p></div><div><p class=mast-col-title>栏目</p><a class=mast-link href=/macro/>宏观，Macro Vision</a>
+<a class=mast-link href=/equity/>权益，Equity Research</a>
+<a class=mast-link href=/bond/>固收，Fixed Income</a>
+<a class=mast-link href=/commodity/>商品，Commodity & Alternatives</a>
+<a class=mast-link href=/allocation/>配置，Portfolio Strategy</a>
+<a class=mast-link href=/thoughts/>随想，Investment Thoughts</a></div><div><p class=mast-col-title>维护</p><a class=mast-link href=/about/>关于这个站</a>
+<a class=mast-link href=/thoughts/>随想</a>
+<a class=mast-link href=/index.xml>订阅（RSS）</a><p class="mast-text num">© 2026 Markowitz</p></div></div></footer></body></html>
