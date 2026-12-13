@@ -1,16 +1,13 @@
 {{ define "main" }}
 
-<div class="page-meta">
-  <a class="link-muted" href="{{ .Site.Home.RelPermalink }}">首页</a>
-  <span> / </span><span>随想</span>
-</div>
-
 <header class="page-head">
-  <h1 class="page-title">随想</h1>
-  <p class="page-lede">{{ .Params.description | default "投资方法论、复盘与随笔。短、随手、不追热点。" }}</p>
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
 </header>
 
-{{/* ===== 写作入口 ===== */}}
+{{ partial "section-tabs.html" . }}
+
+{{/* ===== 01 写作入口 ===== */}}
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">写一篇</h2>
@@ -44,9 +41,13 @@
   </div>
 </section>
 
+{{/* 随想分「认知随笔 / 读书笔记」两个子栏目，概览要递归聚合，
+     否则根页只统计直接放在 thoughts/ 下的文章。 */}}
+{{ $posts := .RegularPagesRecursive }}
+
 {{/* 只统计随想自己的标签，避免混入研究类文章的标签 */}}
 {{ $counts := dict }}
-{{ range .RegularPages }}
+{{ range $posts }}
   {{ range .Params.tags }}
     {{ $counts = merge $counts (dict . (add (index $counts . | default 0) 1)) }}
   {{ end }}
@@ -57,6 +58,7 @@
 {{ end }}
 
 {{ if $tagList }}
+{{/* ===== 02 标签 ===== */}}
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">按标签翻</h2>
@@ -74,18 +76,27 @@
 </section>
 {{ end }}
 
+{{/* ===== 03 全部随想 ===== */}}
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">全部随想</h2>
-    <span class="section-aside">{{ len .RegularPages }} 篇，按日期倒序</span>
+    <span class="section-aside">{{ len $posts }} 篇，按日期倒序</span>
   </div>
+
   <div class="entries">
-    {{ range .RegularPages.ByDate.Reverse }}
+    {{ range $posts.ByDate.Reverse }}
       {{ partial "thought-card.html" . }}
     {{ else }}
-      <div class="chart-empty">还没有随想。<a class="link" href="{{ .Site.Home.RelPermalink }}write/">去写作台写第一篇</a></div>
+      <div class="chart-empty">
+        还没有随想。<a class="link" href="{{ .Site.Home.RelPermalink }}write/">去写作台写第一篇</a>——
+        一次判断、一笔交易、一本书，都可以是开头。
+      </div>
     {{ end }}
   </div>
+
+  <p class="section-note">
+    随想与研报分开：研报要求数据、图表与可复现的口径；随想只记录一个想清楚的念头，允许不完整，但不写没有依据的结论。
+  </p>
 </section>
 
 {{ end }}

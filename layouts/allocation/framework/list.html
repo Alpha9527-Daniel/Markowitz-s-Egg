@@ -1,0 +1,149 @@
+{{ define "main" }}
+
+{{/* 配置框架：把「为什么这样配」写清楚，不重复回测结果。
+     参数全部来自 data/allocation.json 的 parameters，避免方法论与回测两张皮。 */}}
+{{ $alloc := index hugo.Data "allocation" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}：先定风险预算，再定资产，最后才是权重。</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{ with $alloc }}
+{{ $p := .parameters }}
+
+{{/* ===== 01 四条约束 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">四条约束</h2>
+    <span class="section-aside">约束先于优化</span>
+  </div>
+
+  <div class="model-grid">
+    <div class="model">
+      <div class="model-name">协方差窗口<small>Risk Budget</small></div>
+      <div class="model-value">{{ $p.lookback_days }} 日</div>
+      <div class="model-sub">EWMA λ {{ $p.ewm_lambda }}</div>
+      <p class="model-note">用指数加权而不是等权，近期波动权重更高；窗口太短会把单日冲击当趋势，太长会钝化转折。</p>
+      <div class="model-foot">参数：lookback_days / ewm_lambda</div>
+    </div>
+
+    <div class="model">
+      <div class="model-name">权重边界<small>Weight Bounds</small></div>
+      <div class="model-value">5%–70%</div>
+      <div class="model-sub">{{ $p.weight_bounds }}</div>
+      <p class="model-note">单资产不低于 5%、不高于 70%，防止风险平价把低波动资产推到极端；上限也是流动性约束。</p>
+      <div class="model-foot">不加杠杆 · 不做空</div>
+    </div>
+
+    <div class="model">
+      <div class="model-name">再平衡<small>Rebalance</small></div>
+      <div class="model-value">月度</div>
+      <div class="model-sub">单次换手 ≤ {{ printf "%.0f%%" (mul $p.max_turnover 100) }}</div>
+      <p class="model-note">月度频率过滤日频噪声，换手上限控制交易成本；权重在区间内自然漂移，不强行拉回目标。</p>
+      <div class="model-foot">{{ $p.rebalance }}</div>
+    </div>
+
+    <div class="model">
+      <div class="model-name">交易成本<small>Cost</small></div>
+      <div class="model-value">{{ printf "%.0f" $p.cost_bps }}bp</div>
+      <div class="model-sub">双边交易额</div>
+      <p class="model-note">按双边交易额计，已计入净值；成本假设偏低时，高换手策略会被高估，这是回测最常见的偏差来源。</p>
+      <div class="model-foot">cost_bps = {{ $p.cost_bps }}</div>
+    </div>
+  </div>
+</section>
+
+{{/* ===== 02 参数表 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">模型参数</h2>
+    <span class="section-aside">当前回测使用的完整设定</span>
+  </div>
+
+  <div class="sheet">
+    <div class="table-wrap" style="border:0">
+      <table class="table" style="min-width:0">
+        <thead>
+          <tr><th>参数</th><th>设定</th><th>含义</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>策略</td><td>{{ $p.strategy }}</td><td>用协方差估计风险贡献，权重与风险贡献成反比</td></tr>
+          <tr><td>回看窗口</td><td>{{ $p.lookback_days }} 个交易日</td><td>只使用当月之前的收益，当月不参与当月权重</td></tr>
+          <tr><td>再平衡</td><td>{{ $p.rebalance }}</td><td>月度频率，单次单向换手上限 {{ printf "%.0f%%" (mul $p.max_turnover 100) }}</td></tr>
+          <tr><td>权重边界</td><td>{{ $p.weight_bounds }}</td><td>防止单一资产占满组合，兼顾流动性与可交易性</td></tr>
+          <tr><td>交易成本</td><td>{{ $p.cost_bps }}bp</td><td>按双边交易额计，已从净值扣除</td></tr>
+          <tr><td>基准</td><td>{{ $p.benchmark }}</td><td>同频率、同成本，避免「无成本基准」的假优势</td></tr>
+          <tr><td>无风险利率</td><td>{{ $p.sharpe_rf }}</td><td>夏普比率的分子端假设，偏低会高估夏普</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{{/* ===== 03 从研究到组合 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">从研究到组合</h2>
+    <span class="section-aside">三层决策，不混在一起做</span>
+  </div>
+
+  <div class="model-grid">
+    <div class="model">
+      <div class="model-name">01 宏观<small>Risk On / Off</small></div>
+      <div class="model-value">风险预算</div>
+      <p class="model-note">周期、流动性与实际利率决定「能不能承担风险」，不直接决定买哪只 ETF。</p>
+      <div class="model-foot"><a class="link" href="{{ $base }}macro/">宏观视野 →</a></div>
+    </div>
+
+    <div class="model">
+      <div class="model-name">02 资产<small>Proxy Selection</small></div>
+      <div class="model-value">选代理</div>
+      <p class="model-note">权益用沪深300ETF，债券用 5 年期国债 ETF，黄金用黄金 ETF；先保证可交易、可定价。</p>
+      <div class="model-foot"><a class="link" href="{{ $base }}equity/">权益研究 →</a> · <a class="link" href="{{ $base }}bond/">固收 →</a></div>
+    </div>
+
+    <div class="model">
+      <div class="model-name">03 权重<small>Risk Parity</small></div>
+      <div class="model-value">风险平价</div>
+      <p class="model-note">让每条资产腿对组合风险的贡献接近，而不是让资金权重相等；负相关资产会被放大权重。</p>
+      <div class="model-foot">λ {{ $p.ewm_lambda }} · {{ $p.lookback_days }} 日</div>
+    </div>
+
+    <div class="model">
+      <div class="model-name">04 执行<small>Rebalance</small></div>
+      <div class="model-value">再平衡</div>
+      <p class="model-note">月度检查、换手上限、成本扣除；回测与实盘用同一套约束，避免「回测很美的执行假设」。</p>
+      <div class="model-foot"><a class="link" href="{{ $base }}allocation/backtest/">组合回测 →</a></div>
+    </div>
+  </div>
+</section>
+
+{{/* ===== 04 不做什么 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">不做什么</h2>
+    <span class="section-aside">边界比参数更重要</span>
+  </div>
+
+  <p class="ov-call">
+    不做久期择时、不做单一资产集中、不加杠杆、不用演示净值。
+    风险平价的优势来自「不预测」，所以任何一处加入主观判断，都会让回测结果失去可复现性。
+  </p>
+
+  <ul class="section-note" style="padding-left:1.1em">
+    <li>不加杠杆：杠杆会放大波动，也会让负相关资产的对冲效果失真。</li>
+    <li>不做单一资产集中：权重上限 70%，防止「看似分散、实际单押」。</li>
+    <li>不用演示净值：没有真实 ETF 价格的资产，不进入回测，宁可不画。</li>
+    <li>不把回测当预测：它只验证约束下的行为，不保证未来收益。</li>
+  </ul>
+</section>
+
+{{ else }}
+<p class="notice">配置参数尚未生成。运行 <code>python scripts/update.py --allocation</code>。</p>
+{{ end }}
+
+{{ end }}

@@ -1,0 +1,122 @@
+{{ define "main" }}
+
+{{/* 衍生品 / 另类：没有可靠公开日频序列的资产，不硬画图。
+     这个页面明确「研究边界、缺什么数据、当前用什么替代」，避免用空白页或假净值填充。 */}}
+{{ $alloc := index hugo.Data "allocation" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{/* ===== 01 研究边界 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">另类资产，先划边界</h2>
+    <span class="section-aside">能不能定价，比叫什么名字重要</span>
+  </div>
+
+  <div class="model-grid">
+    <div class="model">
+      <div class="model-name">REITs<small>Real Estate</small></div>
+      <div class="model-value">未接入</div>
+      <p class="model-note">现金流稳定、对利率敏感，但派息率、NAV 折溢价与物业类型需要逐只拆；没有统一日频序列，先不放进风险平价模型。</p>
+      <div class="model-foot">需要：派息率 · NAV · 利率敏感度</div>
+    </div>
+
+    <div class="model">
+      <div class="model-name">商品 CTA<small>Managed Futures</small></div>
+      <div class="model-value">未接入</div>
+      <p class="model-note">趋势策略的收益来自展期与波动，不是商品价格本身；策略净值不公开、样本存续偏差大，不能用商品指数替代。</p>
+      <div class="model-foot">需要：策略净值 · 展期收益 · 费率</div>
+    </div>
+
+    <div class="model">
+      <div class="model-name">黄金 ETF<small>Gold Proxy</small></div>
+      <div class="model-value">已覆盖</div>
+      <p class="model-note">用场内黄金 ETF 表达黄金敞口，日频、可交易、有真实成交价；这是当前唯一进入组合回测的另类资产。</p>
+      <div class="model-foot">代理：518880 · 见配置页</div>
+    </div>
+
+    <div class="model">
+      <div class="model-name">现金 / 短债<small>Cash & Short Duration</small></div>
+      <div class="model-value">未单独建模</div>
+      <p class="model-note">现金是风险预算的「零久期」端点，收益低但回撤几乎为零；当前用债券 ETF 与权重上限间接表达，不单独占一条资产腿。</p>
+      <div class="model-foot">需要：货币基金 7 日年化 · 短债指数</div>
+    </div>
+  </div>
+</section>
+
+{{/* ===== 02 数据缺口 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">缺什么，不硬凑</h2>
+    <span class="section-aside">当前数据边界</span>
+  </div>
+
+  <div class="sheet">
+    <div class="table-wrap" style="border:0">
+      <table class="table" style="min-width:0">
+        <thead>
+          <tr><th>资产</th><th>定价需要的数据</th><th>当前状态</th><th>替代</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>REITs</td>
+            <td>派息率、NAV、物业类型、利率敏感度</td>
+            <td><span class="tag tag--gap">未接入</span></td>
+            <td>不纳入组合</td>
+          </tr>
+          <tr>
+            <td>商品 CTA</td>
+            <td>策略净值、展期收益、管理费与业绩报酬</td>
+            <td><span class="tag tag--gap">未接入</span></td>
+            <td>商品指数只做方向观察</td>
+          </tr>
+          <tr>
+            <td>黄金</td>
+            <td>COMEX 价格、黄金 ETF 净值</td>
+            <td><span class="tag tag--ok">已接入</span></td>
+            <td>518880 进回测</td>
+          </tr>
+          <tr>
+            <td>私募 / 场外衍生品</td>
+            <td>估值、流动性条款、对手方风险</td>
+            <td><span class="tag">不纳入</span></td>
+            <td>不进入公开回测</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sheet-foot">
+      另类资产最大的风险不是波动，而是「估值不透明 + 流动性错配」。没有可交易价格与统一估值口径，
+      回测出来的夏普没有意义；所以这一页只给研究边界，不给假净值。
+    </p>
+  </div>
+</section>
+
+{{/* ===== 03 与配置页的接口 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">与配置页的接口</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}allocation/">风险平价组合 →</a></span>
+  </div>
+
+  {{ with $alloc }}
+  <p class="ov-call">
+    当前组合只保留三条可交易腿：沪深300ETF、5 年期国债 ETF、黄金 ETF。
+    这不是说另类资产不重要，而是说在没有可靠日频价格之前，不把它们写进风险预算——
+    配置的第一步不是「加资产」，而是「确认每个资产都能被定价」。
+  </p>
+  {{ end }}
+
+  <p class="section-note">
+    后续如果接入 REITs 或商品 CTA，需要先补：① 至少 3 年日频净值；② 与现有三条腿的共同交易日；
+    ③ 费用与流动性假设。三项缺一项，回测就会把「不可交易」当成「低波动」。
+  </p>
+</section>
+
+{{ end }}

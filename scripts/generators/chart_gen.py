@@ -318,10 +318,10 @@ class ChartGenerator:
         prev = df.iloc[-21] if len(df) > 21 else df.iloc[0]
         cur = [round(float(latest[c]), 3) if pd.notna(latest[c]) else None for c in terms]
         pre = [round(float(prev[c]), 3) if pd.notna(prev[c]) else None for c in terms]
-        opt = _base_option("中国国债收益率曲线")
+        opt = _base_option()
         opt.update({
-            "grid": {"top": 50, "right": 30, "bottom": 40, "left": 60},
-            "legend": {"data": ["当前", "约1月前"], "textStyle": {"color": COLOR_TEXT}, "top": 10},
+            "grid": {"top": 30, "right": 30, "bottom": 40, "left": 60},
+            "legend": {"data": ["当前", "约1月前"], "textStyle": {"color": COLOR_TEXT}, "top": 4},
             "xAxis": {"type": "category", "data": term_labels,
                       "axisLine": _axis_line(), "axisLabel": {"color": COLOR_TEXT}},
             "yAxis": {"type": "value", "name": "%", "splitLine": _split_line(),
@@ -345,9 +345,10 @@ class ChartGenerator:
         dates = d["日期"].dt.strftime("%Y-%m-%d").tolist()
         data = [round(float(v), 2) for v in d["收盘"]]
         c = color or PALETTE[0]
-        opt = _base_option(name)
+        # 标题交给页面上的 sheet 头，图内不再画：标题、图例会抢同一块顶部留白
+        opt = _base_option()
         opt.update({
-            "grid": {"top": 40, "right": 30, "bottom": 40, "left": 70},
+            "grid": {"top": 16, "right": 30, "bottom": 40, "left": 70},
             "xAxis": {"type": "category", "data": dates,
                       "axisLine": _axis_line(), "axisLabel": {"color": COLOR_TEXT}},
             "yAxis": {"type": "value", "name": unit, "scale": True, "splitLine": _split_line(),

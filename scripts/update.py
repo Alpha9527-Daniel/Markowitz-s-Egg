@@ -615,6 +615,9 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
     ]))
 
     dd = result["drawdown"]
+    # 回撤图的纵轴按实际最大回撤取整，不固定 -100：-6%/-21% 的曲线落在 0 附近会看不出差别
+    dd_min = float(min(dd["strategy"].min(), dd["benchmark"].min()) * 100)
+    dd_floor = math.floor(dd_min / 5) * 5
     cg.save("drawdown", _alloc_line_chart(
         [d.strftime("%Y-%m-%d") for d in dd.index],
         [
@@ -625,7 +628,7 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
              "data": [round(float(v) * 100, 2) for v in dd["benchmark"]],
              "lineStyle": {"width": 2, "color": "#d33a30"}, "itemStyle": {"color": "#d33a30"}},
         ],
-        ymin=-100,
+        ymin=dd_floor if dd_floor < 0 else -5,
     ))
 
     w = result["current_weights"]

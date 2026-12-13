@@ -1,0 +1,123 @@
+{{ define "main" }}
+
+{{/* 组合回测：结果摘要 + 净值/回撤 + 复盘文章。
+     文章列表只列本栏目 RegularPages，不混入配置框架的方法论页。 */}}
+{{ $alloc := index hugo.Data "allocation" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}：回测只验证约束下的行为，不证明未来收益。</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{ with $alloc }}
+{{ $s := .metrics.strategy }}
+{{ $b := .metrics.benchmark }}
+
+{{/* ===== 01 回测摘要 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">回测摘要</h2>
+    <span class="section-aside">{{ .start_date }} 至 {{ .end_date }} · {{ .observations }} 个交易日</span>
+  </div>
+
+  <div class="tile-grid">
+    <div class="tile">
+      <div class="tile-label">年化收益</div>
+      <div class="tile-value up">{{ printf "%.2f" $s.annual_return }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">基准 {{ printf "%.2f%%" $b.annual_return }} · 累计 {{ printf "%.2f%%" $s.total_return }}</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">年化波动</div>
+      <div class="tile-value">{{ printf "%.2f" $s.volatility }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">基准 {{ printf "%.2f%%" $b.volatility }}</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">夏普比率</div>
+      <div class="tile-value">{{ printf "%.2f" $s.sharpe }}</div>
+      <div class="tile-note">基准 {{ printf "%.2f" $b.sharpe }}</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">最大回撤</div>
+      <div class="tile-value down">{{ printf "%.2f" $s.max_drawdown }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">基准 {{ printf "%.2f%%" $b.max_drawdown }}</div>
+    </div>
+  </div>
+</section>
+
+{{/* ===== 02 净值与回撤 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">净值与回撤</h2>
+    <span class="section-aside">风险平价 vs 60/40 基准</span>
+  </div>
+
+  <div class="sheet">
+    <div class="readout-head">
+      <span>组合净值</span>
+      <span>初始 1.0 · 已扣成本</span>
+    </div>
+    <div class="chart" data-chart-url="/charts/allocation/nav.json" style="height:320px"></div>
+  </div>
+
+  <div class="sheet" style="margin-top:var(--s4)">
+    <div class="readout-head">
+      <span>回撤曲线</span>
+      <span>净值距历史高点 · %</span>
+    </div>
+    <div class="chart" data-chart-url="/charts/allocation/drawdown.json" style="height:260px"></div>
+    <p class="sheet-foot">
+      风险平价的最大回撤 {{ printf "%.2f%%" $s.max_drawdown }}，基准 {{ printf "%.2f%%" $b.max_drawdown }}。
+      回撤更浅来自债券与黄金的缓冲，不代表组合不会跌；当三条腿同时回撤时，风险平价也会失效。
+    </p>
+  </div>
+</section>
+{{ end }}
+
+{{/* ===== 03 复盘文章 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">复盘文章</h2>
+    <span class="section-aside">{{ len .RegularPages }} 篇 · 按日期倒序</span>
+  </div>
+
+  {{ if .RegularPages }}
+  <div class="entries">
+    {{ range .RegularPages.ByDate.Reverse }}
+      {{ partial "timeline-item.html" . }}
+    {{ end }}
+  </div>
+  {{ else }}
+  <div class="chart-empty">还没有回测复盘。运行 <code>python scripts/update.py --allocation</code> 生成当期摘要。</div>
+  {{ end }}
+</section>
+
+{{/* ===== 04 口径 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">读结果前的三件事</h2>
+    <span class="section-aside">约束 · 成本 · 代理</span>
+  </div>
+
+  <div class="steps">
+    <div>
+      <h3 class="step-title">先看约束</h3>
+      <p class="step-text">权重上限 70%、单次换手上限 15%、不加杠杆。约束改了，结果就不能直接比较。</p>
+    </div>
+    <div>
+      <h3 class="step-title">再看成本</h3>
+      <p class="step-text">双边交易额按 5bp 计。真实费率、滑点与申赎限制更高时，高换手策略会被高估。</p>
+    </div>
+    <div>
+      <h3 class="step-title">最后看代理</h3>
+      <p class="step-text">三只 ETF 只是资产类别代理，不代表完整可投资范围；共同交易日对齐也会影响结果。</p>
+    </div>
+  </div>
+</section>
+
+{{ end }}

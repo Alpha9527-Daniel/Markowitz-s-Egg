@@ -89,7 +89,7 @@ def heatmap_option(corr: pd.DataFrame) -> Dict[str, Any]:
                 data.append({
                     "value": [j, i, 1],
                     "itemStyle": {"color": DIAG_FILL},
-                    "label": {"color": "#6b6459"},
+                    "label": {"color": "#8f887a"},
                     "tooltip": {"show": False},
                 })
                 continue
@@ -117,7 +117,7 @@ def heatmap_option(corr: pd.DataFrame) -> Dict[str, Any]:
             "splitArea": {"show": False},
             "axisLine": {"lineStyle": {"color": "#2a3038"}},
             "axisTick": {"show": False},
-            "axisLabel": {"color": "#a8a090", "fontSize": 11},
+            "axisLabel": {"color": "#d8d3c6", "fontSize": 12},
         },
         "yAxis": {
             "type": "category",
@@ -125,7 +125,7 @@ def heatmap_option(corr: pd.DataFrame) -> Dict[str, Any]:
             "splitArea": {"show": False},
             "axisLine": {"lineStyle": {"color": "#2a3038"}},
             "axisTick": {"show": False},
-            "axisLabel": {"color": "#a8a090", "fontSize": 11},
+            "axisLabel": {"color": "#d8d3c6", "fontSize": 12},
         },
         "series": [{
             "type": "heatmap",

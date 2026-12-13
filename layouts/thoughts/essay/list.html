@@ -1,0 +1,55 @@
+{{ define "main" }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">这个栏目写什么</h2>
+    <span class="section-aside">短、具体、可复盘</span>
+  </div>
+
+  <div class="steps">
+    <div>
+      <h3 class="step-title">判断复盘</h3>
+      <p class="step-text">当时看到了什么、忽略了什么、后来市场怎么走。重点不是证明自己对，而是留下可回溯的决策链。</p>
+    </div>
+    <div>
+      <h3 class="step-title">交易心态</h3>
+      <p class="step-text">仓位、止损、错过与拿不住。这些不写下来，下一次还会在同一个位置犯错。</p>
+    </div>
+    <div>
+      <h3 class="step-title">认知升级</h3>
+      <p class="step-text">一句话、一本书、一次对话如何改变了对资产或风险的看法；只写改变了决策的部分。</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">认知随笔</h2>
+    <span class="section-aside">{{ len .RegularPages }} 篇 · 按日期倒序</span>
+  </div>
+
+  {{ if .RegularPages }}
+  <div class="entries">
+    {{ range .RegularPages.ByDate.Reverse }}
+      {{ partial "thought-card.html" . }}
+    {{ end }}
+  </div>
+  {{ else }}
+  <div class="chart-empty">
+    还没有认知随笔。<a class="link" href="{{ .Site.Home.RelPermalink }}write/">去写作台写第一篇</a>。
+  </div>
+  {{ end }}
+
+  <p class="section-note">
+    这个栏目只收「自己的想法」；转述与摘录放进读书笔记，数据与图表放进研报，避免三类内容混在一起。
+  </p>
+</section>
+
+{{ end }}

@@ -1,0 +1,55 @@
+{{ define "main" }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">笔记怎么写</h2>
+    <span class="section-aside">不复述目录，只留可验证的部分</span>
+  </div>
+
+  <div class="steps">
+    <div>
+      <h3 class="step-title">核心论点</h3>
+      <p class="step-text">作者到底主张什么，前提是什么。一句话写不清，说明还没读懂，先别急着做摘录。</p>
+    </div>
+    <div>
+      <h3 class="step-title">可验证证据</h3>
+      <p class="step-text">哪些数据、案例或推演支撑这个论点；哪些只是叙事。把「事实」与「观点」分开，是读书笔记的第一道工序。</p>
+    </div>
+    <div>
+      <h3 class="step-title">对配置的启示</h3>
+      <p class="step-text">哪一条会改变资产权重、风险预算或再平衡规则。不能落到决策上的启发，先留在摘录里。</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">读书笔记</h2>
+    <span class="section-aside">{{ len .RegularPages }} 篇 · 按日期倒序</span>
+  </div>
+
+  {{ if .RegularPages }}
+  <div class="entries">
+    {{ range .RegularPages.ByDate.Reverse }}
+      {{ partial "thought-card.html" . }}
+    {{ end }}
+  </div>
+  {{ else }}
+  <div class="chart-empty">
+    还没有读书笔记。<a class="link" href="{{ .Site.Home.RelPermalink }}write/">去写作台写第一篇</a>。
+  </div>
+  {{ end }}
+
+  <p class="section-note">
+    读书笔记不追求「全书总结」：只留能验证、能改变决策的部分。转述尽量短，自己的判断尽量具体。
+  </p>
+</section>
+
+{{ end }}

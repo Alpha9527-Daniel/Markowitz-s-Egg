@@ -1,0 +1,108 @@
+{{ define "main" }}
+
+{{/* 能源：只做价格与方向的观察。库存、产量、裂解价差未接入，页面明确留白，
+     不用「能源短缺/过剩」这类没有数据支撑的结论填空。 */}}
+{{ $cmd := index hugo.Data "commodity" }}
+{{ $oil := index (where $cmd.items "key" "oil") 0 }}
+{{ $ng := index (where $cmd.items "key" "ng") 0 }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{/* ===== 01 能源读数 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">能源读数</h2>
+    <span class="section-aside">新浪外盘期货 · 截至 {{ with $cmd }}{{ .as_of }}{{ end }}</span>
+  </div>
+
+  <div class="tile-grid">
+    {{ with $oil }}
+    <div class="tile">
+      <div class="tile-label">{{ .name }}<span class="tile-sub">{{ .unit }}</span></div>
+      <div class="tile-value">{{ printf "%.2f" .value }}</div>
+      <div class="tile-note">
+        日 <span class="{{ if ge .daily 0.0 }}up{{ else }}down{{ end }}">{{ printf "%+.2f%%" .daily }}</span>
+        · 月 <span class="{{ if ge .monthly 0.0 }}up{{ else }}down{{ end }}">{{ printf "%+.2f%%" .monthly }}</span>
+      </div>
+    </div>
+    {{ end }}
+
+    {{ with $ng }}
+    <div class="tile">
+      <div class="tile-label">{{ .name }}<span class="tile-sub">{{ .unit }}</span></div>
+      <div class="tile-value">{{ printf "%.2f" .value }}</div>
+      <div class="tile-note">
+        日 <span class="{{ if ge .daily 0.0 }}up{{ else }}down{{ end }}">{{ printf "%+.2f%%" .daily }}</span>
+        · 月 <span class="{{ if ge .monthly 0.0 }}up{{ else }}down{{ end }}">{{ printf "%+.2f%%" .monthly }}</span>
+      </div>
+    </div>
+    {{ end }}
+  </div>
+
+  <p class="ov-call">
+    原油与天然气同属能源，但驱动不同：原油看全球需求与 OPEC+ 供给，天然气看区域库存与季节。
+    {{ if and $oil $ng }}{{ if lt (mul $oil.monthly $ng.monthly) 0.0 }}一个月维度两者背离，说明这不是总需求故事，而是区域与品种的供需差。{{ else }}一个月维度两者同向，能源内部更像同一个需求故事，继续看库存与供给是否印证。{{ end }}{{ end }}
+  </p>
+</section>
+
+{{/* ===== 02 价格走势 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">价格走势</h2>
+    <span class="section-aside">近一年 · 日线</span>
+  </div>
+
+  <div class="duo">
+    <div class="sheet">
+      <div class="readout-head">
+        <span>WTI 原油</span>
+        <span>美元/桶 · 近一年</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/commodity/oil.json" style="height:300px"></div>
+    </div>
+
+    <div class="sheet">
+      <div class="readout-head">
+        <span>天然气</span>
+        <span>美元/百万英热 · 近一年</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/commodity/ng.json" style="height:300px"></div>
+    </div>
+  </div>
+</section>
+
+{{/* ===== 03 观察框架 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">还要看什么</h2>
+    <span class="section-aside">价格之外的三个变量 · 本站暂未接入</span>
+  </div>
+
+  <div class="steps">
+    <div>
+      <h3 class="step-title">供给</h3>
+      <p class="step-text">OPEC+ 配额与实际产量、美国页岩油钻机数。价格先动、产量后到，供给数据滞后于价格，不能用当月产量解释当月价格。</p>
+    </div>
+    <div>
+      <h3 class="step-title">库存</h3>
+      <p class="step-text">EIA 商业原油库存、成品油裂解价差。库存是供需的结果，裂解价差才是炼厂利润与终端需求的连接点。</p>
+    </div>
+    <div>
+      <h3 class="step-title">需求</h3>
+      <p class="step-text">全球制造业 PMI、航空煤油与柴油消费。原油的需求端在海外，国内 PMI 只能解释一部分，别把两条线简单相加。</p>
+    </div>
+  </div>
+
+  <p class="section-note">
+    数据边界：本站目前只接入能源价格，没有库存、产量与裂解价差。页面上不写「供给过剩/短缺」的结论，
+    等 EIA 与 OPEC 月度数据接入后再补。
+  </p>
+</section>
+
+{{ end }}

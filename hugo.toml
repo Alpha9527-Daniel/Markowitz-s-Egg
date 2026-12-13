@@ -74,7 +74,7 @@ enableEmoji = true
     subs = [
       { slug = 'energy', name = '能源', nameEN = 'Energy' },
       { slug = 'metal', name = '金属', nameEN = 'Metal' },
-      { slug = 'alternatives', name = '衍生品', nameEN = 'Alternatives' },
+      { slug = 'alternatives', name = '另类资产', nameEN = 'Alternatives' },
     ]
 
   [[params.sections]]

@@ -22,8 +22,12 @@ function findChrome() {
 }
 const PATHS = ['/', '/macro/', '/macro/cycle/', '/macro/rate/', '/macro/liquidity/',
   '/macro/trade/', '/macro/fx/', '/macro/demographic/',
-  '/equity/', '/equity/unlock/', '/bond/', '/commodity/', '/allocation/', '/thoughts/',
-  '/macro/cycle/2026-11-23-three-cycle-models/', '/equity/industry/'];
+  '/equity/', '/equity/industry/', '/equity/diagnosis/', '/equity/unlock/', '/equity/events/',
+  '/bond/', '/bond/rate/', '/bond/credit/',
+  '/commodity/', '/commodity/energy/', '/commodity/metal/', '/commodity/alternatives/',
+  '/allocation/', '/allocation/framework/', '/allocation/backtest/',
+  '/thoughts/', '/thoughts/essay/', '/thoughts/book/',
+  '/macro/cycle/2026-11-23-three-cycle-models/'];
 
 const browser = await puppeteer.launch({
   executablePath: findChrome(),
@@ -43,14 +47,14 @@ for (const path of PATHS) {
     await page.goto(BASE + path, { waitUntil: 'networkidle2', timeout: 60000 });
     // ECharts 现在按需动态加载，等所有图表容器出 canvas（或出可见失败占位）再判定
     await page.waitForFunction(() => {
-      const els = Array.from(document.querySelectorAll('[data-chart-url]'));
+      const els = Array.from(document.querySelectorAll('[data-chart-url], [data-sd-chart]'));
       if (!els.length) return true;
       return els.every((el) => el.querySelector('canvas') || el.querySelector('.chart-fallback'));
     }, { timeout: 20000 }).catch(() => {});
     await new Promise((r) => setTimeout(r, 500));
     const info = await page.evaluate(() => {
       const de = document.documentElement;
-      const charts = document.querySelectorAll('[data-chart-url], [data-chart], [data-eq-chart]');
+      const charts = document.querySelectorAll('[data-chart-url], [data-chart], [data-eq-chart], [data-sd-chart]');
       let rendered = 0;
       charts.forEach((el) => { if (el.querySelector('canvas')) rendered++; });
       return {
