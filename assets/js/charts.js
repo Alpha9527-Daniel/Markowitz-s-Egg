@@ -55,12 +55,25 @@
     return absText(p && typeof p === 'object' && 'value' in p ? p.value : p);
   }
 
+  // 分时图的整点刻度：category 轴只有等距 interval，1 分钟数据跨午休时
+  // 会落出 11:29 / 13:58 这种毛边。约定 "market-clock" 时只放行 A 股看盘常用的
+  // 五个整点，其余返回空串（option 里配 interval: 0 让每根刻度都过一遍）。
+  var CLOCK_LABELS = ['09:30', '10:30', '11:30', '14:00', '15:00'];
+
+  function clockFormatter(value) {
+    return CLOCK_LABELS.indexOf(String(value)) === -1 ? '' : String(value);
+  }
+
   function revive(node) {
     if (!node || typeof node !== 'object') return;
     Object.keys(node).forEach(function (key) {
       var val = node[key];
       if (key === 'formatter' && val === 'abs') {
         node[key] = absFormatter;
+        return;
+      }
+      if (key === 'formatter' && val === 'market-clock') {
+        node[key] = clockFormatter;
         return;
       }
       revive(val);

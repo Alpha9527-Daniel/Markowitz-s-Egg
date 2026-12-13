@@ -1,9 +1,10 @@
 /**
  * 构建自托管的定制 ECharts bundle。
  *
- * 站点只用得到 line / bar / scatter / heatmap 四种图，加上 markLine、markArea、
- * dataZoom、tooltip、legend、grid、title、visualMap 这些组件。完整 echarts.min.js
- * 约 1 MB，按需注册后能砍掉一半以上，也不再依赖 jsdelivr CDN。
+ * 站点用到 line / bar / scatter / heatmap / candlestick 五种图（candlestick 供
+ * 个股诊断的 K 线），加上 markLine、markArea、dataZoom、tooltip、legend、grid、
+ * title、visualMap 这些组件。完整 echarts.min.js 约 1 MB，按需注册后能砍掉一半以上，
+ * 也不再依赖 jsdelivr CDN。
  *
  * 产物写到 static/js/vendor/，Hugo 会原样复制到 /js/vendor/；
  * 该文件被 .gitignore 忽略，由 npm run build:assets 在每次构建前生成。
@@ -19,7 +20,7 @@ mkdirSync(dirname(outfile), { recursive: true });
 
 const entry = `
 import * as echarts from 'echarts/core';
-import { LineChart, BarChart, ScatterChart, HeatmapChart } from 'echarts/charts';
+import { LineChart, BarChart, ScatterChart, HeatmapChart, CandlestickChart } from 'echarts/charts';
 import {
   TitleComponent, TooltipComponent, LegendComponent, GridComponent,
   DataZoomComponent, DataZoomInsideComponent, DataZoomSliderComponent,
@@ -30,7 +31,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers';
 
 echarts.use([
-  LineChart, BarChart, ScatterChart, HeatmapChart,
+  LineChart, BarChart, ScatterChart, HeatmapChart, CandlestickChart,
   TitleComponent, TooltipComponent, LegendComponent, GridComponent,
   DataZoomComponent, DataZoomInsideComponent, DataZoomSliderComponent,
   MarkLineComponent, MarkAreaComponent, MarkPointComponent,

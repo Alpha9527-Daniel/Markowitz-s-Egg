@@ -1,0 +1,19 @@
+{{ define "main" }}
+{{/* /equity/indices/ 兜底列表：正常入口只有概览卡片，这里防止直接访问 404。 */}}
+{{ $base := .Site.Home.RelPermalink }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ $base }}">首页</a>
+  <span> / </span><a class="link-muted" href="{{ $base }}equity/">权益</a>
+  <span> / </span><span>指数行情</span>
+</div>
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "equity-index-cards.html" (dict "base" $base) }}
+
+<p class="idx-back-foot"><a class="link link-muted" href="{{ $base }}equity/">← 返回权益概览</a></p>
+{{ end }}

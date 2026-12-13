@@ -16,9 +16,9 @@ blog/
 │   └── js/charts.js       # 图表加载唯一入口：按需载入 ECharts + fetch option JSON
 ├── content/               # 内容（七层栏目）
 │   ├── macro/             # 宏观（周期/流动性/全球/核心/利率/贸易/汇率/人口）
-│   ├── equity/            # 权益研究（行业洞察/解禁速览）
+│   ├── equity/            # 权益研究（指数速览/行业洞察/个股诊断/解禁速览/事件驱动）
 │   ├── bond/              # 固收（利率研判/信用观察）
-│   ├── commodity/         # 商品（能源/金属/衍生品）
+│   ├── commodity/         # 商品（能源/金属/另类资产）
 │   ├── allocation/        # 配置（配置框架/组合回测）
 │   ├── thoughts/          # 随想（手动深度文章）
 │   └── about.md           # 关于
@@ -27,20 +27,26 @@ blog/
 │                          #   real-rates、bond、commodity、
 │                          #   commodity-axis、allocation、sample-portfolios（首页样本组合）、
 │                          #   trade、trade-detail（进出口细项）、fx、population、policy-rates、
-│                          #   unlock、industry（行业总览快照）、freshness
+│                          #   unlock、industry（行业总览快照）、
+│                          #   stock-diagnosis（-index/-list 配套）、events（事件日历）、freshness
 ├── layouts/               # 主题模板
 │   ├── _default/          # baseof / list / single
-│   ├── thoughts/list.html # 随想列表（带标签云、空状态）
+│   ├── bond/              # 固收概览 + rate/credit 子页
+│   ├── commodity/         # 商品概览 + energy/metal/alternatives 子页
+│   ├── allocation/        # 配置概览 + framework/backtest 子页
+│   ├── thoughts/          # 随想列表 + essay/book 子页（带标签云、空状态）
+│   ├── macro/             # 宏观看板与六个专题页
+│   ├── equity/            # 权益看板与四个专题页
 │   └── partials/          # head/nav/hero-bar/freshness-banner/data-card/timeline/
 │                          #   signal-tag/thought-card/footer/chart-embed/stage-matrix/industry-cell
 ├── scripts/               # Python 数据管线
-│   ├── update.py          # 主入口（--all / 分模块 / --skip-network / --allow-stale / --freshness）
+│   ├── update.py          # 主入口（--all / 分模块 / --stock / --rebuild-industry / --events / --indices / --skip-network / --allow-stale）
 │   ├── fetchers/          # 采集层（统一 cached_table / tag_meta 降级登记）
 │   ├── generators/        # 派生层（图表 option、周期矩阵、回测、新鲜度）
 │   ├── utils/             # config / pipeline（缓存与执行报告）/ json_io（压缩原子写）
 │   ├── build-echarts.mjs  # 定制 ECharts bundle（esbuild 按需注册）
 │   └── audit.mjs          # 桌面两档宽度的页面巡检（Puppeteer）
-├── tests/                 # 纯函数单测（43 项，python -m unittest discover -s tests -v）
+├── tests/                 # 纯函数单测（69 项，python -m unittest discover -s tests -v）
 ├── static/
 │   ├── admin/             # Decap CMS 后台
 │   ├── charts/            # 自动生成的图表 JSON（紧凑格式）
@@ -170,7 +176,7 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
   数据由 `python scripts/update.py --industry-insight` 同步（读上游 Pages，**daily 只增不改、history 每次覆盖**，`--ii-code` 连前端一起覆盖、`--ii-prune` 清掉归档窗口外的快照）。已挂进 `--all`，拉不到只告警不中断。上游自己的 Actions 每天 06:00 更新，这边跟着搬。
   **旧的自动报告链路已停**（2026-11-29）：`update.py` 不再生成 `content/equity/industry/YYYY-MM-DD.md` 与那三张图，`--industry` 只留作提示入口：打印停用说明后退出（老脚本跑过来能看到该换成什么，而不是一句 `unrecognized arguments`）。看板自带 86 天日期切换，按日归档的旧文章没有增量价值。历史文章 `/equity/industry/2026-11-22/` 与 `static/charts/equity/` 下三张图已于 2026-11-29 一并下架；旧的抓取脚本 `scripts/fetchers/industry_data.py` 与其缓存 `.cache/data/industry_cache/` 同批删除。权益页那条"历史报告"链接是 `.RegularPages` 动态遍历，没有页面时整段不渲染，将来若再挂文章会自动出现。**`update.py` 现在对 `content/` 只读**：`update_macro` 不再写 `content/macro/dashboard/YYYY-MM-DD.md`（该目录连同两篇旧快照已于 2026-11-29 下架，`/macro/` 自己就是看板），`generators/markdown_gen.py` 已删除。脚本落盘的只有 `data/*.json`（站点读数）与 `static/charts/*.json`（图表 option），文章一律手写——自动产出的按日快照没有增量价值，还会把栏目列表冲成一串同标题的日期。
 - **首页（`layouts/index.html`）**：四块，从上到下——首屏、栏目、概览、随想。首屏（`partials/hero-bar.html`）分左右两栏：左边约 2/3 是一个窗口，按 7 秒轮播四张图——「普林格六阶段」（表）、`/charts/macro/quadrant.json`（增长 × 通胀）、`/charts/macro/money-credit-compact.json`（货币 × 信用）、`/charts/macro/inventory-quadrant-compact.json`（库存周期：营收 × 产成品存货）；日期旁一排气泡指示当前位置，页签和气泡都能点。**结论跟着当前视图走**：轮播到哪张，下面那句就只说那张的结论（六阶段的阶段名 + 逻辑 / 象限的落点 + 占优资产 / 货币-信用两轴读数 + 象限含义 / 库存的点位与方向），四句叠在同一个 grid 格里，高度恒等于最长那句，切换时不跳。右边 1/3 是样本组合同区间回测表（上证综指全收益 / 国债 10Y / 黄金 / 风险平价 / 60-40 / Black-Litterman 占位）。所有视图都叠在同一个 grid 格子里只淡出不隐藏（`visibility` 而非 `display:none`），这样 ECharts 初始化时量得到真实尺寸；四个 pane 的「图 + 图注」高度配平在同一档（341px），轮播时窗口不抖。首屏不再摆四个模型的并列读数——需要分歧细节的去 `/macro/cycle/`。「概览」是四行四栏，`layouts/partials/board-cell.html` 渲染单格：宏观（CPI / PPI / PMI / 信用脉冲）、股权（ERP、ERP 5 年分位、风险平价权重、风险贡献）、债券（10Y、期限利差 10Y−2Y、信用利差 AA、中美 10Y）、商品（金 / 油 / 铜、商品价格指数 6 个月）。数字全部取自现成 JSON 字段，模板里不做派生计算，口径跟着各数据文件走。页面面向专业读者，不放"怎么看这个站"的导览文案。
-- **固收 / 商品 / 配置 / 随想（2026-12-13）**：四个板块概览统一成宏观看板的骨架——`page-head`（标题 + 英文副题 + 导语）→ `section-tabs` → `section-head` + `tile-grid` 读数 → `sheet` 图表（标题只放 sheet 头，图内不重复画）→ `ov-call` 结论。子栏目也各自有 list 布局，不再因为找不到 `layouts/<section>/<sub>/list.html` 而回落到父级概览：固收拆「利率研判 / 信用观察」，商品拆「能源 / 金属 / 另类资产」，配置拆「配置框架 / 组合回测」，随想拆「认知随笔 / 读书笔记」。没有可靠日频数据的另类资产（REITs、商品 CTA）明确写研究边界，不画假净值。
+- **固收 / 商品 / 配置 / 随想（2026-12-13）**：四个板块概览统一成宏观看板的骨架——`page-head`（标题 + 英文副题 + 导语）→ `section-tabs` → `section-head` + `tile-grid` 读数 → `sheet` 图表（标题只放 sheet 头，图内不重复画）→ `ov-call` 结论。子栏目也各自有 list 布局，不再因为找不到 `layouts/<section>/<sub>/list.html` 而回落到父级概览：固收拆「利率研判 / 信用观察」，商品拆「能源 / 金属 / 衍生品」，配置拆「配置框架 / 组合回测」，随想拆「认知随笔 / 读书笔记」。没有可靠日频数据的另类资产（REITs、商品 CTA）明确写研究边界，不画假净值。
 - 改完 CSS 要重编译 Tailwind：`npx tailwindcss -i ./assets/css/main.css -o ./assets/css/main.built.css --minify`。
 
 ---
@@ -180,6 +186,18 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 当前 `scripts/` 下是**骨架**，已预留 `update.py` 主入口与 `utils/config.py` 配置。你可复用已有的数据脚本：
 
 - **行业洞察**：整页搬进站点，见上文「行业观测看板」；数据用 `python scripts/update.py --industry-insight` 从上游 Pages 同步（`--all` 也会顺带跑一次）。本站不再自己抓行业数据、不再生成按日归档的报告。
+- **个股诊断**（`/equity/diagnosis/`，2026-12 新增）：输入 6 位代码 / 简称搜索，首屏默认 `000001.SH`。首屏三张图——近十年蜡烛图（前复权日K，左轴）+ PE_TTM（右轴）、股息率走势；下方是财报健康度（陈杰森排雷框架的可量化部分）。数据管线 `fetchers/stock_diagnosis.py` + `generators/stock_diagnosis.py`，`python scripts/update.py --stock 000001.SH 600519.SH ...`（不带代码默认 000001）。**静态站无法实时抓任意代码**：搜索只在已生成股票间切换，未生成的会提示运行该命令；`data/stock-list.json`（5583 只代码-名称表）供前端 datalist 联想，`static/equity/diagnosis/data/<code>.json` 是 `data/` 数据的 web 副本（Hugo 不发布 `data/`，前端 fetch 不到，必须另存一份）。数据源五个坑：
+  - 日线走新浪 `stock_zh_a_hist_sina`（带 sh/sz 前缀），**东财 push2 的 `stock_zh_a_hist_em` 常限流**；百度股市通 `stock_zh_valuation_baidu` 给 PE_TTM（近十年）。
+  - **个股股息率历史接口已下线**（乐咕 `stock_a_indicator_lg` 移除）：用分红明细「每 10 股派息 ÷ 10」滚动 12 个月，除以当日**不复权**收盘价自算；`stock_a_gxl_lg` 是全 A 股息率，不是个股的，别混。
+  - 财报三表用新浪 `stock_financial_report_sina(symbol="sz000001", indicator="资产负债表")`（注意参数是 symbol 不是 stock）；财务摘要 `stock_financial_abstract` 给 ROE/现金流/扣非等现成指标。季度数据是年初至今累计，同比必须同年同期比。
+  - 质押率用东财 `stock_gpzy_pledge_ratio_em(date=)` 全市场快照按代码筛，**接口间歇性返回 None**：按交易日往前找、单日失败继续，最多 8 天；失败就留 None 让前端显示「暂缺」。
+  - 健康度五项核心：应收/营收>50%、经营现金流/净利<30%、扣非/净利<50%、商誉/净资产>30%、质押率>80%。审计意见、四季度调节、保理出表等定性项拿不到，只写进 note，不假装能算。银行天生高应收/低现金流，note 里明确行业差异。
+  - **行业标注**：申万一级行业，`data/stock-industry.json`（4901 只 code→行业固化表）随仓库提交，CI 直接读表，不联网。`python scripts/update.py --rebuild-industry` 用 `index_first_info_sw` + `index_stock_cons` 抓 31 个行业成分反查重建（约 20 秒，不依赖东财 push2），手工维护、季度更新一次即可。
+  - **CI 固化**：所有 AKShare 调用统一走 `fetchers/stock_diagnosis.py::_call_with_retry`（指数退避重试 3 次，质押 2 次），接口清单/参数/口径固定在模块级 `SOURCES` 契约里，升级 akshare 后按表逐项回归。`deploy.yml` 的 `--all` 已覆盖个股诊断，`persist` 步骤额外 `git add static/equity/diagnosis/data`（前端 fetch 的 payload 副本不在 `data/` 下，漏 add 会导致线上切换股票读旧数据）。
+  - **结论措辞合规**：健康度结论只描述触线项数（`summary.score` 为「单项触线/多项触线/接近阈值/未见触线」），`summary.level`（ok/warn/danger）单独给前端判色，与文案解耦；「回避/警惕/稳健」等带行动建议的词已移除。测试 `tests/test_equity_new.py::WordingTest` 把推荐词列为禁词防回归。
+- **事件驱动**（`/equity/events/`，2026-12 新增）：未来 180 天大事件时间轴（宏观政策/科技产业/消费假日/财报窗口/行业主题五类，可按类别与影响度筛选），呼应「珠海航展→航空股拉升」式的主题催化——两会国防预算单列为行业主题。`generators/event_calendar.py` 内置**人工核实**的日历（非每日抓取），`python scripts/update.py --events`。日期来自官方公告与主办方（2026-12-08 核实）：节假日依国务院 2027 放假安排、FOMC 依美联储 2027 日程、CES/MWC/GTC/COMPUTEX 依主办方。`build()` 按今天算窗口与倒计时，只保留窗口内事件；「确定/惯例/待定」三级确定性显式标注，不预测涨跌。改日历直接编辑生成器顶部的 `_RAW` 列表。
+
+- **指数速览**（权益概览顶部 + `/equity/indices/<key>/`，2026-12 新增）：概览页最上方四张卡（上证 / 沪深300 / 创业板指 / 科创50），显示最新交易日点位、涨跌与 1 分钟分时缩略图；点卡片进各自详情页（当日分时＋成交量、近 60 个交易日、1/5/20/60 日区间表现），页首与页尾都有「返回权益概览」。**这类详情页不加入导航或二级页签**，只从卡片进入。数据管线 `fetchers/index_quote.py` + `generators/index_quote.py`，`python scripts/update.py --indices`（`--all` 已覆盖）。数据源是新浪 `stock_zh_a_hist_min_sina`（1 分钟，取最后一天）与 `index_zh_daily_sina`（近 90 日），**不用东财 push2**——指数分钟线是高频接口，一旦限流就是四张卡同时空掉。三个口径坑：① 缩略图 path 在 Python 里按 viewBox 200×56 算好坐标，模板只摆位置，`preserveAspectRatio="none"` + `non-scaling-stroke` 保证拉伸后线宽不变；② 分时时间轴用 `formatter: "market-clock"`（`charts.js` 约定，只放 09:30 / 10:30 / 11:30 / 14:00 / 15:00），category 轴等距 interval 跨午休会落出 11:29 / 13:58 这种毛边；③ 成交量 y 轴按 97 分位封顶，否则 15:00 收盘集合竞价那一根会把其余 238 根压成一条线。昨收取日线里严格早于分时交易日的最后一根收盘，不能取「分时前一天」。
 - **宏观**：`/macro/` 是概览页（周期矩阵 / 利率走廊 / 流动性图谱 / 进出口贸易 / 全球汇率 / 人口趋势 六节），
   每节一组居中数据方块（`partials/tile.html` + `.tile-grid`）加一句点评，明细在六个专题页：
   `layouts/macro/{cycle,rate,liquidity,trade,fx,demographic}/list.html`。概览页只放读数不画图，图表都在专题页。
@@ -206,6 +224,7 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 - **利率页一次下了三张图**（2026-12-01）：LPR 阶梯、SHIBOR 期限结构、中国国债收益率曲线。LPR 阶梯与走廊图信息重复（都是政策利率台阶），后两张曲线上游时常断档。`fetch_shibor` 与 `shibor` 抓取项一并删除，别再从 `macro_data.py` 找它。现在这页是上二下三：中国核心利率 + 走廊图，下面美债实际利率、中美国债 10Y 与利差、中美利差 bp。
 - **十年日频序列必须用时间轴**：`xAxis.type: "time"` + `[[日期字符串, 值], ...]`，用 `category` 轴配 `%y-%m` 标签会在同一格叠出十几个点、tooltip 分不清是哪天。`dataZoom` 要加 `showDataShadow: False`，否则长序列的缩略波形会把整条填成密集灰带，看着像脏数据（三处 slider 已统一）。
 - 四个更新器都是「产物即契约」：字段名与 `layouts/{commodity,bond,allocation}/list.html`、`layouts/macro/*/list.html` 的读法一一对应，改字段名等于改模板。
+- **ECharts 定制 bundle 必须注册图类型**（2026-12-08 修）：`build-echarts.mjs` 的 `echarts.use([...])` 原先只有 Line/Bar/Scatter/Heatmap，个股诊断加蜡烛图时必须在 `echarts/charts` 里 import `CandlestickChart` 并 use，否则 `setOption` 直接不画。同时把依赖从 `echarts@5.5.1` 升到 **5.6.0**——5.5.1 有 `candlestick + line` 共存时 `restorePipelines → getProgressive` 的 bug（任何蜡烛图叠第二条线都崩，与数据量/dataZoom 无关），5.6.0 修复；改完 `npm install && npm run build:assets` 重出 bundle。别直接拿 CDN 的完整 `echarts.min.js` 覆盖 static——`build:assets` 会把它换回定制版，改动不持久。
 - **ECharts 的 `tooltip.valueFormatter` 必须是函数，JSON 里存不了**（2026-12-06 修）：进出口图原写成字符串 `"{value}%"`，悬停时 ECharts 抛 `f is not a function`，表现是**只有准线、没有提示框**——控制台不报页面可见的错，很容易当成「本来就不显示」。要带单位就改用模板 `formatter: "{b}<br/>{a0}  {c0}%"`，或者干脆不写。同理 `label.formatter` / `axisLabel.formatter` 用字符串模板是合法的，只有 valueFormatter 这类回调不行。
 - **汇率页（2026-12 改版）**：上半是中间价 × 离岸的十年走势，下面是「其他汇率」——日元、欧元各一张双轴图
   （兑人民币用中间价、兑美元用市场日线）。原来那节「中美 10Y 利差 · 名义与实际」整块撤掉，

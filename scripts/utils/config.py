@@ -27,6 +27,8 @@ POPULATION_CACHE = DATA_DIR / "population_cache"
 POLICY_CACHE = DATA_DIR / "policy_cache"
 UNLOCK_CACHE = DATA_DIR / "unlock_cache"
 SAMPLE_CACHE = DATA_DIR / "sample_cache"
+STOCK_CACHE = DATA_DIR / "stock_diagnosis_cache"
+INDEX_CACHE = DATA_DIR / "index_quote_cache"
 
 # 七层栏目 → 二级子栏目（与 hugo.toml params.sections 对应）
 SECTIONS = {
@@ -42,9 +44,12 @@ SECTIONS = {
         }
     },
     "equity": {
-        "name": "权益研究",
+        "name": "权益",
         "subs": {
             "industry": "行业洞察",
+            "diagnosis": "个股诊断",
+            "unlock": "解禁速览",
+            "events": "事件驱动",
         }
     },
     "bond": {

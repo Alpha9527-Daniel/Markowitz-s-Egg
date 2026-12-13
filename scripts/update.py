@@ -39,7 +39,7 @@ from utils.config import (
     CHARTS_DIR, SNAPSHOT_DIR,
     MACRO_CACHE, COMMODITY_CACHE, ALLOCATION_CACHE, INDUSTRIAL_CACHE,
     CREDIT_CACHE, LIQUIDITY_CACHE, RATES_CACHE, POLICY_CACHE, TRADE_CACHE, POPULATION_CACHE,
-    UNLOCK_CACHE, SAMPLE_CACHE, FINANCE_CACHE, FX_CACHE,
+    UNLOCK_CACHE, SAMPLE_CACHE, FINANCE_CACHE, FX_CACHE, STOCK_CACHE, INDEX_CACHE,
 )
 
 TODAY = datetime.now().strftime("%Y-%m-%d")
@@ -912,6 +912,98 @@ def update_unlock(use_cache: bool = True, offline: bool = False):
           f"{st['next30']['mv']:.0f} 亿元；表格 {len(payload['upcoming'])} 只）")
 
 
+def update_stock_diagnosis(codes: list[str] | None = None, use_cache: bool = True,
+                           offline: bool = False):
+    """个股诊断：单只 A 股 → data/stock-diagnosis-<code>.json + 两张图。
+
+    codes 为空时默认 000001.SH（平安银行）。多只时逐只抓，单只失败不影响其他。
+    股票名单缓存供前端搜索框联想；默认股票另写一份 index 模板读的摘要。
+    """
+    print("\n[个股诊断] 财务排雷与十年走势")
+    STOCK_CACHE.mkdir(parents=True, exist_ok=True)
+    from fetchers.stock_diagnosis import (
+        fetch_dividend, fetch_financials, fetch_industry, fetch_pe, fetch_pledge,
+        fetch_price, fetch_stock_list, norm_code,
+    )
+    from generators.stock_diagnosis import build, write_outputs
+
+    # 股票名单（搜索联想）：失败不阻断诊断主体
+    try:
+        stock_list, list_meta = fetch_stock_list(STOCK_CACHE, use_cache=use_cache, offline=offline)
+        write_json(SNAPSHOT_DIR / "stock-list.json", stock_list)
+        name_map = {x["code"]: x["name"] for x in stock_list}
+        print(f"  股票名单 → {len(stock_list)} 只（{list_meta.get('source', '—')}）")
+    except Exception as exc:  # noqa: BLE001
+        report.fallback("个股诊断", "名单", f"获取失败：{exc}")
+        name_map = {}
+        print(f"  ⚠️ 股票名单获取失败，名称用代码占位：{exc}")
+
+    # codes 为空时保留已生成的股票全部重跑（避免 --all 把多只清单重置成 1 只）；
+    # 若从未生成过，才回退到默认 000001.SH。
+    if not codes:
+        index_path = SNAPSHOT_DIR / "stock-diagnosis-index.json"
+        prior = []
+        if index_path.exists():
+            try:
+                prior = json.loads(index_path.read_text(encoding="utf-8")).get("stocks", [])
+            except Exception:
+                prior = []
+        codes = list(prior) if prior else ["000001.SH"]
+    targets = codes
+    done = []
+    for raw in targets:
+        pure, sina = norm_code(raw)
+        if not sina:
+            report.error("个股诊断", raw, "无法识别的股票代码")
+            print(f"  ⚠️ {raw}: 代码无法识别，跳过")
+            continue
+        try:
+            price, m_price = fetch_price(pure, sina, STOCK_CACHE, use_cache=use_cache, offline=offline)
+            pe, m_pe = fetch_pe(pure, STOCK_CACHE, use_cache=use_cache, offline=offline)
+            div, m_div = fetch_dividend(pure, sina, STOCK_CACHE, use_cache=use_cache, offline=offline)
+            fin, m_fin = fetch_financials(pure, sina, STOCK_CACHE, use_cache=use_cache, offline=offline)
+            pledge, m_pledge = fetch_pledge(pure, STOCK_CACHE, use_cache=use_cache, offline=offline)
+            industry, m_industry = fetch_industry(pure, SNAPSHOT_DIR)
+
+            if price is None or price.empty:
+                report.missing("个股诊断", raw, "行情为空")
+                print(f"  ⚠️ {raw}: 行情为空，跳过")
+                continue
+
+            payload = build(
+                {"price": price, "pe": pe, "dividend": div,
+                 "financials": fin, "pledge": pledge},
+                {"name": name_map.get(pure), "industry": industry,
+                 "price": m_price, "pe": m_pe, "dividend": m_div,
+                 "financials": m_fin, "pledge": m_pledge, "industry_meta": m_industry},
+                pure, sina, updated=TODAY,
+            )
+            paths = write_outputs(
+                payload, price, pe, div,
+                SNAPSHOT_DIR, CHARTS_DIR / "equity" / "diagnosis", pure,
+                web_dir=Path(__file__).resolve().parent.parent / "static" / "equity" / "diagnosis" / "data",
+            )
+            done.append(pure)
+            h = payload["health"]["summary"]
+            print(f"  {pure} {payload['name']}（{industry or '行业—'}）: {payload['as_of']} 收盘 "
+                  f"{payload['price']['close'] if payload['price'] else '—'}，"
+                  f"PE {payload['peTTM']}，股息率 {payload['divYield']}%，"
+                  f"排雷 {h['danger']}红/{h['warn']}黄/{h['ok']}绿，{len(paths)} 张图")
+            # 默认股票写一份 index 摘要给 Hugo 直接渲染首屏
+            if pure == "000001":
+                write_json(SNAPSHOT_DIR / "stock-diagnosis.json", payload)
+        except Exception as exc:  # noqa: BLE001
+            traceback.print_exc()
+            report.error("个股诊断", raw, f"{type(exc).__name__}: {exc}")
+            print(f"  ⚠️ {raw}: {type(exc).__name__} {exc}")
+
+    # 已生成清单（供前端快速判断哪些代码可查）
+    write_json(SNAPSHOT_DIR / "stock-diagnosis-index.json",
+               {"stocks": done, "default": "000001", "updated": TODAY})
+    print(f"[个股诊断] 完成 → {len(done)} 只，清单 {SNAPSHOT_DIR / 'stock-diagnosis-index.json'}")
+    return done
+
+
 def update_trade(use_cache: bool = True, offline: bool = False):
     """进出口：海关月度 → data/trade.json + 同比图"""
     print("\n[进出口] 开始更新...")
@@ -1022,6 +1114,38 @@ def update_industry_insight(code: bool = False, prune: bool = False,
     return result
 
 
+def update_events():
+    """事件驱动：未来 180 天大事件日历 → data/events.json（人工核实，不联网）。"""
+    print("\n[事件驱动] 未来 180 天大事件日历")
+    from datetime import date
+    from generators.event_calendar import build, write
+
+    payload = build(today=date.today(), window_days=180)
+    path = write(payload, SNAPSHOT_DIR / "events.json")
+    print(f"[事件驱动] 完成 → {path}（{payload['total']} 个事件，"
+          f"{payload['high_count']} 个高影响，窗口 {payload['window']['start']} ~ "
+          f"{payload['window']['end']}）")
+    return payload
+
+
+def update_index_quotes(use_cache: bool = True, offline: bool = False):
+    """指数速览：上证/沪深300/创业板/科创50 的当日分时 + 近期日线 → 概览卡片与详情页。"""
+    print("\n[指数速览] 四个宽基指数的当日分时与近期走势")
+    from fetchers.index_quote import fetch_all
+    from generators.index_quote import build, write_outputs
+
+    rows = fetch_all(INDEX_CACHE, use_cache=use_cache, offline=offline)
+    payload = build(rows)
+    if not payload["order"]:
+        report.missing("指数速览", "全部", "四个指数均无可用数据")
+        print("  ⚠️ 四个指数都没有数据，保留旧文件")
+        return None
+    paths = write_outputs(payload, SNAPSHOT_DIR / "index-quotes.json", CHARTS_DIR)
+    print(f"[指数速览] 完成 → {paths[0]}（{len(payload['order'])} 只，"
+          f"截至 {payload['as_of']}，图表 {len(paths) - 1} 张）")
+    return payload
+
+
 def update_freshness():
     """扫描 data/*.json 的日期字段，输出宏观页统一的新鲜度提示。"""
     from generators.freshness import build, write
@@ -1052,9 +1176,16 @@ def main():
     parser.add_argument("--money-credit", action="store_true", help="仅货币-信用周期（M2 × 信用脉冲）")
     parser.add_argument("--policy", action="store_true", help="仅政策利率层（OMO 隔夜 / 7 天逆回购）")
     parser.add_argument("--unlock", action="store_true", help="仅解禁速览（月度解禁 × 大盘收益）")
+    parser.add_argument("--stock", nargs="*", metavar="CODE",
+                        help="个股诊断：跟一个或多个股票代码，如 000001.SH 600519；"
+                             "只给 --stock 不带代码则默认 000001.SH")
+    parser.add_argument("--rebuild-industry", action="store_true",
+                        help="重建个股行业固化表（申万一级成分反查，约 20 秒；CI 不跑）")
     parser.add_argument("--portfolios", action="store_true", help="仅首页样本组合回测")
     parser.add_argument("--trade", action="store_true", help="仅进出口贸易（海关月度）")
     parser.add_argument("--population", action="store_true", help="仅人口趋势（世界银行 WDI）")
+    parser.add_argument("--events", action="store_true", help="仅事件驱动（未来180天大事件日历）")
+    parser.add_argument("--indices", action="store_true", help="仅指数速览（上证/沪深300/创业板/科创50 分时）")
     parser.add_argument("--freshness", action="store_true", help="仅扫描数据新鲜度")
     parser.add_argument("--industry-insight", action="store_true", help="同步行业看板 Industry-Insight 数据")
     parser.add_argument("--ii-code", action="store_true", help="同步时连前端代码一起覆盖")
@@ -1066,6 +1197,9 @@ def main():
                         help="允许「网络失败但已回退旧缓存」以 0 退出；默认严格模式返回 1")
     args = parser.parse_args()
 
+    # --stock 单独出现（nargs="*" 返回空列表）也当作选中，默认 000001.SH
+    stock_selected = args.stock is not None
+
     if args.industry:
         print("--industry 已停用：行业报告不再由本站生成，改由 /equity/industry/ 看板承担。")
         print("如需同步看板数据：python scripts/update.py --industry-insight")
@@ -1076,6 +1210,13 @@ def main():
     # 旧版把 use_cache 写成 not offline，反而让部分只认 use_cache 的模块在离线时去抓网络。
     use_cache = True
     report.configure(offline=offline, strict=not args.allow_stale)
+
+    # 行业固化表重建：一次性维护动作，完成即退出（不进常规任务列表）
+    if args.rebuild_industry:
+        from fetchers.stock_diagnosis import rebuild_industry_map
+        m = rebuild_industry_map(SNAPSHOT_DIR)
+        print(f"[个股诊断] 行业固化表重建完成 → {len(m)} 只（{SNAPSHOT_DIR / 'stock-industry.json'}）")
+        sys.exit(0)
 
     tasks = [
         ("macro", args.macro, lambda: update_macro(use_cache=use_cache, offline=offline)),
@@ -1097,8 +1238,13 @@ def main():
         ("population", args.population,
          lambda: update_population(use_cache=use_cache, offline=offline)),
         ("unlock", args.unlock, lambda: update_unlock(use_cache=use_cache, offline=offline)),
+        ("stock", stock_selected,
+         lambda: update_stock_diagnosis(codes=args.stock, use_cache=use_cache, offline=offline)),
         ("portfolios", args.portfolios,
          lambda: update_sample_portfolios(use_cache=use_cache, offline=offline)),
+        ("events", args.events, update_events),
+        ("indices", args.indices,
+         lambda: update_index_quotes(use_cache=use_cache, offline=offline)),
         ("industry-insight", args.industry_insight or args.ii_code or args.ii_prune,
          lambda: update_industry_insight(code=args.ii_code, prune=args.ii_prune,
                                          offline=offline)),

@@ -57,6 +57,9 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Run data update
+        # --all 已包含个股诊断（update_stock_diagnosis）：读 data/stock-industry.json
+        # 固化表标注行业，对 --stock 清单里的每只股票抓十年行情/估值/财报并重试退避。
+        # 行业表用 python scripts/update.py --rebuild-industry 单独维护，CI 不重建。
         # --allow-stale：接口临时失败但命中旧缓存时放行（日志里记一条降级），不因为外部
         # 接口抖动就让整次部署失败。完全没有数据（missing）或步骤崩溃（error）仍会非 0
         # 退出，拦住「带着半套空数据上线」；要恢复严格模式，删掉这个参数即可。
@@ -67,7 +70,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data static/charts
+          # data：Hugo 站点数据；static/charts：图表 option；
+          # static/equity/diagnosis/data：个股诊断前端 fetch 的 payload 副本（不在 data/ 下）
+          git add data static/charts static/equity/diagnosis/data
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh market data"
             git push

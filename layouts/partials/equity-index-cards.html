@@ -1,0 +1,45 @@
+{{/*
+  权益概览顶部的指数速览卡片：四个宽基，点卡片进各自的分时详情。
+  数据来自 data/index-quotes.json（Python 管线预生成），这里只做排版：
+  走势 path 已经在生成器里算好坐标，模板不做缩放或取样。
+*/}}
+{{ $q := index hugo.Data "index-quotes" }}
+{{ $base := .base }}
+{{ with $q }}
+{{ with .order }}
+<section class="section idx-first">
+  <div class="section-head">
+    <h2 class="section-title">指数速览</h2>
+    <span class="section-aside"><span class="link-muted">点卡片看当日分时与近期走势 →</span></span>
+  </div>
+  <div class="idx-grid">
+    {{ range . }}
+    {{ $it := index $q.indices . }}
+    {{ with $it }}
+    <a class="idx-card {{ if .up }}is-up{{ else }}is-down{{ end }}"
+       href="{{ $base }}equity/indices/{{ .key }}/">
+      <div class="idx-card-top">
+        <span class="idx-card-name">{{ .name }}</span>
+        <span class="idx-card-date">{{ substr .date 5 5 }}</span>
+      </div>
+      <div class="idx-card-quote">
+        <b class="idx-card-close">{{ printf "%.2f" .close }}</b>
+        <span class="idx-card-chg">{{ printf "%+.2f" .chg }}<span class="idx-card-pct">（{{ printf "%+.2f%%" .chg_pct }}）</span></span>
+      </div>
+      <svg class="idx-spark" viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true">
+        <path class="idx-spark-area" d="{{ .spark.area }}"/>
+        <line class="idx-spark-base" x1="2" x2="198" y1="{{ .spark.base_y }}" y2="{{ .spark.base_y }}"/>
+        <path class="idx-spark-line" d="{{ .spark.line }}" vector-effect="non-scaling-stroke"/>
+        <circle class="idx-spark-dot" cx="{{ .spark.last_x }}" cy="{{ .spark.last_y }}" r="2.2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="idx-card-foot"><span>{{ .spark.t0 }}</span><span>{{ .spark.t1 }}</span><span>{{ .spark.t2 }}</span></div>
+    </a>
+    {{ end }}
+    {{ end }}
+  </div>
+  <p class="panel-foot">
+    {{ $q.as_of }} · 1 分钟分时（新浪财经）· 涨跌相对上一交易日收盘，红涨绿跌。
+  </p>
+</section>
+{{ end }}
+{{ end }}

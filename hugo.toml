@@ -44,14 +44,16 @@ enableEmoji = true
     ]
 
   [[params.sections]]
-    name = '权益研究'
+    name = '权益'
     nameEN = 'Equity Research'
     slug = 'equity'
     icon = '📈'
-    description = '行业景气与拥挤、解禁供给压力。'
+    description = '行业景气与拥挤、个股财务诊断、解禁供给与事件驱动。'
     subs = [
       { slug = 'industry', name = '行业洞察', nameEN = 'Industry Insight' },
+      { slug = 'diagnosis', name = '个股诊断', nameEN = 'Stock Diagnosis' },
       { slug = 'unlock', name = '解禁速览', nameEN = 'Unlock Calendar' },
+      { slug = 'events', name = '事件驱动', nameEN = 'Event Calendar' },
     ]
 
   [[params.sections]]

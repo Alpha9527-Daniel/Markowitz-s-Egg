@@ -1,0 +1,78 @@
+{{ define "main" }}
+{{/* 指数详情：一个宽基一页（/equity/indices/<key>/），从权益概览的卡片进入。
+     不带二级页签——它不属于权益的常驻子栏目，只作为卡片的落地页，顶部给返回。 */}}
+{{ $q := index hugo.Data "index-quotes" }}
+{{ $it := index $q.indices .Params.code }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ $base }}">首页</a>
+  <span> / </span><a class="link-muted" href="{{ $base }}equity/">权益</a>
+  <span> / </span><span>{{ .Title }}</span>
+</div>
+
+{{ with $it }}
+<a class="idx-back" href="{{ $base }}equity/">← 权益概览</a>
+
+<header class="idx-detail-head">
+  <div class="idx-detail-title">
+    <h1 class="page-title">{{ $.Title }}<span class="page-title-en">{{ $.Params.nameEN }}</span></h1>
+    <span class="idx-detail-code">{{ substr .code 0 6 }}.{{ if hasPrefix .key "sh" }}SH{{ else }}SZ{{ end }}</span>
+  </div>
+  <p class="idx-detail-lede">{{ .date }} 收盘 · 1 分钟分时（新浪财经）· 涨跌相对上一交易日收盘</p>
+</header>
+
+<div class="idx-hero {{ if .up }}is-up{{ else }}is-down{{ end }}">
+  <div class="idx-hero-main">
+    <span class="idx-hero-close">{{ printf "%.2f" .close }}</span>
+    <span class="idx-hero-chg">
+      {{ printf "%+.2f" .chg }}<small>（{{ printf "%+.2f%%" .chg_pct }}）</small>
+    </span>
+  </div>
+  <dl class="idx-stats">
+    <div><dt>今开</dt><dd>{{ printf "%.2f" .open }}</dd></div>
+    <div><dt>最高</dt><dd>{{ printf "%.2f" .high }}</dd></div>
+    <div><dt>最低</dt><dd>{{ printf "%.2f" .low }}</dd></div>
+    <div><dt>昨收</dt><dd>{{ printf "%.2f" .prev_close }}</dd></div>
+    <div><dt>成交额</dt><dd>{{ printf "%.0f" .amount_yi }} 亿</dd></div>
+    <div><dt>振幅</dt><dd>{{ printf "%.2f%%" .amplitude }}</dd></div>
+  </dl>
+</div>
+
+<section class="section">
+  <div class="panel-head">
+    <h3 class="panel-title">当日分时</h3>
+    <span class="panel-note">上：点位（虚线＝昨收）· 下：成交量（手）</span>
+  </div>
+  <div class="chart idx-chart" data-chart-url="/charts/equity/index/{{ .key }}-intraday.json" style="height:400px"></div>
+</section>
+
+<section class="section">
+  <div class="panel-head">
+    <h3 class="panel-title">近 60 个交易日</h3>
+    <span class="panel-note">收盘价 · 不复权 · 末点为最新</span>
+  </div>
+  <div class="chart idx-chart" data-chart-url="/charts/equity/index/{{ .key }}-daily.json" style="height:220px"></div>
+  <div class="idx-perf">
+    {{ $p := .perf }}
+    {{ range $k := slice "1d" "5d" "20d" "60d" }}
+    {{ $v := index $p $k }}
+    <span class="idx-perf-item">
+      <span class="idx-perf-label">{{ if eq $k "1d" }}近 1 日{{ else if eq $k "5d" }}近 5 日{{ else if eq $k "20d" }}近 20 日{{ else }}近 60 日{{ end }}</span>
+      {{ with $v }}<b class="{{ if gt . 0.0 }}up{{ else if lt . 0.0 }}down{{ end }}">{{ printf "%+.2f%%" . }}</b>{{ else }}<b class="idx-flat">—</b>{{ end }}
+    </span>
+    {{ end }}
+  </div>
+  <p class="panel-foot">
+    数据源：新浪财经指数 1 分钟分时与日线。分时在盘中会随时更新，收盘后稳定；
+    「近 60 个交易日」按收盘价连续回溯，不含复权处理（指数无复权概念）。
+    本页只呈现指数走势，不构成投资建议。
+  </p>
+</section>
+
+<p class="idx-back-foot"><a class="link link-muted" href="{{ $base }}equity/">← 返回权益概览</a></p>
+{{ else }}
+<p class="notice">指数数据未生成，运行 <code>python scripts/update.py --indices</code>。</p>
+{{ end }}
+
+{{ end }}

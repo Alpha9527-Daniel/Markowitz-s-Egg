@@ -40,23 +40,28 @@ def _num(v: Any) -> float | None:
 
 
 def _judge(rows: List[Dict[str, Any]]) -> str:
-    """从快照算一句核心结论：得分分布 + 高低估值两端。"""
+    """从快照算一句核心结论：估值、拥挤、景气三端，不再依赖综合得分。"""
     if not rows:
         return ""
-    hi_score = [r["name"] for r in rows if (r.get("score") or 0) >= 1]
-    lo_score = [r["name"] for r in rows if (r.get("score") or 0) <= -1]
-    pe = [(r["name"], r["pePct"]) for r in rows if r.get("pePct") is not None]
-    pe.sort(key=lambda x: x[1], reverse=True)
-    parts = []
-    if hi_score:
-        parts.append(f"模型得分 ≥ +1 的只 {len(hi_score)} 个（{'、'.join(hi_score[:3])}）")
-    else:
-        parts.append("没有行业模型得分 ≥ +1")
-    if lo_score:
-        parts.append(f"≤ −1 的有 {len(lo_score)} 个")
-    if pe:
-        parts.append(f"PE 分位最高 {pe[0][0]} {pe[0][1]:.0f}%、最低 {pe[-1][0]} {pe[-1][1]:.0f}%")
-    return "；".join(parts) + "。"
+
+    def _extreme(key: str, label: str, unit: str = "%") -> str:
+        vals = [(r["name"], r[key]) for r in rows if r.get(key) is not None]
+        if not vals:
+            return ""
+        vals.sort(key=lambda x: x[1], reverse=True)
+        # 标签以拉丁字母结尾（ROE）时补一个空格，中文结尾（分位）直接接「最高」
+        sep = " " if label[-1].isascii() else ""
+        return (f"{label}{sep}最高 {vals[0][0]} {vals[0][1]:.0f}{unit}、"
+                f"最低 {vals[-1][0]} {vals[-1][1]:.0f}{unit}")
+
+    parts = [
+        p for p in (
+            _extreme("pePct", "PE 分位"),
+            _extreme("turnoverPct", "换手分位"),
+            _extreme("roeCap", "加权 ROE"),
+        ) if p
+    ]
+    return "；".join(parts) + "。" if parts else ""
 
 
 def build(board_dir: Path, out_json: Path) -> Dict[str, Any]:
