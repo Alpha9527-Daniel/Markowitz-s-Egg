@@ -1171,16 +1171,40 @@ def update_industry_insight(code: bool = False, prune: bool = False,
     return result
 
 
-def update_events():
-    """事件驱动：未来 180 天大事件日历 → data/events.json（人工核实，不联网）。"""
-    print("\n[事件驱动] 未来 180 天大事件日历")
+def update_events(use_cache: bool = True, offline: bool = False):
+    """事件驱动：人工核定清单 + 华尔街见闻抓取 → data/events.json。
+
+    抓取失败或离线时降级用 .cache/event_feed.json；连缓存都没有就只出人工清单。
+    """
+    print("\n[事件驱动] 未来 180 天大事件日历（人工清单 + 自动抓取）")
     from datetime import date
     from generators.event_calendar import build, write
 
-    payload = build(today=date.today(), window_days=180)
+    feed = None
+    if not offline:
+        try:
+            from fetchers.event_feed import fetch, load_cache
+            feed = fetch(days=180)
+            print(f"  [抓取] {feed['count']} 条候选，状态 {feed['status']}")
+        except Exception as exc:  # noqa: BLE001 - 抓取失败不能拦住整次构建
+            print(f"  ⚠️ 事件抓取失败：{type(exc).__name__}: {exc}")
+    if not feed and use_cache:
+        try:
+            from fetchers.event_feed import load_cache
+            feed = load_cache()
+            if feed:
+                print(f"  [抓取·缓存] {feed.get('count', 0)} 条候选（截至 {feed.get('as_of', '?')}）")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  ⚠️ 抓取缓存不可用：{exc}")
+    if not feed:
+        print("  [抓取] 本次没有可用抓取数据，只出人工核定清单")
+
+    payload = build(today=date.today(), window_days=180, feed=feed)
     path = write(payload, SNAPSHOT_DIR / "events.json")
+    meta = payload.get("feed_meta") or {}
     print(f"[事件驱动] 完成 → {path}（{payload['total']} 个事件，"
-          f"{payload['high_count']} 个高影响，窗口 {payload['window']['start']} ~ "
+          f"{payload['high_count']} 个高影响，自动融合 {meta.get('added', 0)} 条，"
+          f"去重 {meta.get('deduped', 0)} 条，窗口 {payload['window']['start']} ~ "
           f"{payload['window']['end']}）")
     return payload
 
@@ -1301,7 +1325,8 @@ def main():
          lambda: update_stock_diagnosis(codes=args.stock, use_cache=use_cache, offline=offline)),
         ("portfolios", args.portfolios,
          lambda: update_sample_portfolios(use_cache=use_cache, offline=offline)),
-        ("events", args.events, update_events),
+        ("events", args.events,
+         lambda: update_events(use_cache=use_cache, offline=offline)),
         ("indices", args.indices,
          lambda: update_index_quotes(use_cache=use_cache, offline=offline)),
         ("chain", args.chain, lambda: update_chain(use_cache=use_cache, offline=offline)),

@@ -1,5 +1,11 @@
 {{ define "main" }}
 
+{{/* 随想根页 = 两个子栏目的入口：认知随笔 / 读书笔记。
+     全文列表、标签云都归各自子栏目，根页只负责分流。 */}}
+{{ $base := .Site.Home.RelPermalink }}
+{{ $essay := .Site.GetPage "/thoughts/essay" }}
+{{ $book := .Site.GetPage "/thoughts/book" }}
+
 <header class="page-head">
   <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
   <p class="page-lede">{{ .Params.description }}</p>
@@ -7,95 +13,49 @@
 
 {{ partial "section-tabs.html" . }}
 
-{{/* ===== 01 写作入口 ===== */}}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">写一篇</h2>
-    <span class="section-aside">网页写作台，保存即热更新</span>
+    <h2 class="section-title">两个入口</h2>
+    <span class="section-aside">自己的想法与读过的书，分开记</span>
   </div>
 
-  <div class="write-cta">
-    <div class="write-cta-copy">
-      <p class="write-cta-title">不用记命令：打开写作台，像写文档一样写。</p>
-      <p class="write-cta-text">左边是清单，右边是编辑器。标题、日期、标签、摘要各占一格，正文用 Markdown，<code>##</code> 打小标题，右上角“大纲”能看全文结构。保存后文件落在 <code>content/thoughts/</code>，标签自动成链。</p>
-    </div>
-    <div class="write-cta-actions">
-      <a class="btn btn--gold" href="{{ .Site.Home.RelPermalink }}write/">打开写作台</a>
-      <a class="btn" href="{{ .Site.Home.RelPermalink }}write/?new=1">直接开新的</a>
-    </div>
-  </div>
-
-  <div class="steps" style="margin-top:var(--s5)">
-    <div>
-      <h3 class="step-title">标签怎么加</h3>
-      <p class="step-text">编辑器里有标签一格，逗号分隔，短词、2–4 个为宜。同一标签自动聚合到 <code>/tags/标签名/</code>；复用已有标签，别给同类起两个名字。</p>
-    </div>
-    <div>
-      <h3 class="step-title">正文写多长</h3>
-      <p class="step-text">一段话说清一个判断就够。随想不是研报：研报要有数据和图表，随想只需要一个想清楚的念头。</p>
-    </div>
-    <div>
-      <h3 class="step-title">服务没开怎么办</h3>
-      <p class="step-text">保存走本地服务 <code>python scripts/write_server.py</code>。没开也能写：正文暂存在浏览器里，可复制或下载成 .md，再放进 <code>content/thoughts/</code>。</p>
-    </div>
+  <div class="tool-grid">
+    <a class="tool-card" href="{{ $base }}thoughts/essay/">
+      <span class="tool-kicker">01 · 认知随笔</span>
+      <span class="tool-title">判断怎么形成，又怎么被修正</span>
+      <span class="tool-desc">复盘、交易心态、认知升级。只写改变了决策的想法，留下可回溯的判断链。</span>
+      <span class="tool-go">{{ with $essay }}{{ len .RegularPages }} 篇 · {{ end }}进入认知随笔 →</span>
+    </a>
+    <a class="tool-card" href="{{ $base }}thoughts/book/">
+      <span class="tool-kicker">02 · 读书笔记</span>
+      <span class="tool-title">哪一句话改变了决策</span>
+      <span class="tool-desc">不复述目录，只留能验证的论据与能落到配置上的启示。</span>
+      <span class="tool-go">{{ with $book }}{{ len .RegularPages }} 篇 · {{ end }}进入读书笔记 →</span>
+    </a>
   </div>
 </section>
 
-{{/* 随想分「认知随笔 / 读书笔记」两个子栏目，概览要递归聚合，
-     否则根页只统计直接放在 thoughts/ 下的文章。 */}}
-{{ $posts := .RegularPagesRecursive }}
-
-{{/* 只统计随想自己的标签，避免混入研究类文章的标签 */}}
-{{ $counts := dict }}
-{{ range $posts }}
-  {{ range .Params.tags }}
-    {{ $counts = merge $counts (dict . (add (index $counts . | default 0) 1)) }}
-  {{ end }}
-{{ end }}
-{{ $tagList := slice }}
-{{ range $name, $n := $counts }}
-  {{ $tagList = $tagList | append (dict "name" $name "count" $n) }}
-{{ end }}
-
-{{ if $tagList }}
-{{/* ===== 02 标签 ===== */}}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">按标签翻</h2>
-    <span class="section-aside">{{ len $tagList }} 个标签</span>
+    <h2 class="section-title">分类边界</h2>
+    <span class="section-aside">三类内容不混在一起</span>
   </div>
-  <div class="entry-tags">
-    {{ range sort $tagList "count" "desc" }}
-      {{ $name := .name }}
-      {{ $cnt := .count }}
-      {{ with site.GetPage (printf "/tags/%s" $name) }}
-        <a href="{{ .RelPermalink }}" class="tag">{{ $name }} <span class="num">{{ $cnt }}</span></a>
-      {{ end }}
-    {{ end }}
+  <div class="steps">
+    <div>
+      <h3 class="step-title">认知随笔</h3>
+      <p class="step-text">自己的想法。一次判断、一笔交易、一个念头的修正。</p>
+    </div>
+    <div>
+      <h3 class="step-title">读书笔记</h3>
+      <p class="step-text">转述与摘录。重点写清作者的论点、证据，以及对配置的启示。</p>
+    </div>
+    <div>
+      <h3 class="step-title">研报与看板</h3>
+      <p class="step-text">数据与图表、可复现的口径。需要图表的判断不放进随想。</p>
+    </div>
   </div>
-</section>
-{{ end }}
-
-{{/* ===== 03 全部随想 ===== */}}
-<section class="section">
-  <div class="section-head">
-    <h2 class="section-title">全部随想</h2>
-    <span class="section-aside">{{ len $posts }} 篇，按日期倒序</span>
-  </div>
-
-  <div class="entries">
-    {{ range $posts.ByDate.Reverse }}
-      {{ partial "thought-card.html" . }}
-    {{ else }}
-      <div class="chart-empty">
-        还没有随想。<a class="link" href="{{ .Site.Home.RelPermalink }}write/">去写作台写第一篇</a>——
-        一次判断、一笔交易、一本书，都可以是开头。
-      </div>
-    {{ end }}
-  </div>
-
   <p class="section-note">
-    随想与研报分开：研报要求数据、图表与可复现的口径；随想只记录一个想清楚的念头，允许不完整，但不写没有依据的结论。
+    要写一篇，打开<a class="link" href="{{ $base }}write/">本地写作台</a>：保存后文件落在 <code>content/thoughts/</code>，标签自动成链。
   </p>
 </section>
 

@@ -164,9 +164,117 @@ def _impact_rank(impact: str) -> int:
     return {"高": 0, "中": 1, "低": 2}.get(impact, 3)
 
 
+# ---------------------------------------------------------------- 自动抓取事件融合
+
+# 关键词 → (类别, 板块方向)：只做宽口径归类，不臆造具体个股
+_FEED_RULES = [
+    (("议息", "利率", "央行", "政策利率", "LPR", "降准", "降息", "CPI", "PPI", "通胀",
+      "非农", "就业", "GDP", "经济数据", "零售", "工业", "PMI", "财政", "预算"),
+     "macro", ["全市场", "利率敏感"]),
+    (("财报", "业绩", "季报", "年报", "披露"), "earnings", ["业绩窗口"]),
+    (("发布会", "大会", "峰会", "论坛", "展", "新品", "发布", "AI", "人工智能",
+      "半导体", "芯片", "机器人", "智能驾驶"),
+     "tech", ["科技产业", "成长股"]),
+    (("休市", "假期", "假日", "春节", "元旦"), "consumer", ["全市场"]),
+]
+
+
+def _classify_feed(title: str, region: str) -> tuple[str, list[str]]:
+    for keys, cat, sectors in _FEED_RULES:
+        if any(k in title for k in keys):
+            return cat, list(sectors)
+    # 未命中归行业主题：只说主题催化，不强行塞板块
+    return "theme", ["主题催化"]
+
+
+def _feed_label(day: str) -> str:
+    d = date.fromisoformat(day)
+    return f"{d.month}月{d.day}日"
+
+
+def _normal_title(title: str) -> str:
+    """去重用的标题指纹：去掉标点、空白与年份，避免同一事件两种写法。"""
+    return "".join(c for c in title if "\u4e00" <= c <= "\u9fff" or c.isalnum()).lower()
+
+
+def fuse_feed(events: list[dict], feed: dict | None, today: date,
+              end: date, max_items: int = 260) -> tuple[list[dict], dict]:
+    """把抓取候选融合进人工事件：同日近题去重，自动事件按 4 星→高、3 星→中。
+
+    自动事件不写板块逻辑，只给「数据/事件本身」的中性说明与观察方向，
+    明确标注 source=feed，避免把自动条目误当成人工核实结论。
+    """
+    meta = {"fetched": False, "as_of": "", "source": "", "raw": 0,
+            "added": 0, "deduped": 0, "truncated": 0}
+    if not feed or feed.get("status") not in ("ok", "partial"):
+        return events, meta
+    items = feed.get("items") or []
+    if not items:
+        return events, meta
+
+    meta.update(fetched=True, as_of=feed.get("as_of", ""),
+                source=feed.get("source", ""), raw=len(items))
+
+    seen = {(_normal_title(e["title"]), e["date"]) for e in events}
+    # 也按标题跨日去重：同一事件被接口连报多天时只留最早一条
+    seen_title = {_normal_title(e["title"]) for e in events}
+    added = 0
+    for it in sorted(items, key=lambda x: (x.get("date", ""), x.get("time", ""))):
+        day = it.get("date", "")
+        if not day:
+            continue
+        dt = date.fromisoformat(day)
+        if not (today <= dt <= end):
+            continue
+        title = (it.get("title") or "").strip()
+        fp = _normal_title(title)
+        if (fp, day) in seen or fp in seen_title:
+            meta["deduped"] += 1
+            continue
+        if added >= max_items:
+            meta["truncated"] += 1
+            continue
+        seen.add((fp, day))
+        seen_title.add(fp)
+        cat, sectors = _classify_feed(title, it.get("region", ""))
+        impact = "高" if it.get("importance", 0) >= 4 else "中"
+        region = it.get("region") or "海外"
+        time = it.get("time") or ""
+        foresight = (it.get("foresight") or "").strip()
+        logic = (f"{region} · {time} 发布。{foresight[:120]}"
+                 if foresight else f"{region} · {time} 发布，属外部日历收录的公开事件。")
+        watch = (f"对照接口给出的预期与实际值，观察对{ '、'.join(sectors) }的风险偏好影响；"
+                 "具体口径以官方发布为准。")
+        events.append({
+            "date": day,
+            "date_end": None,
+            "label": _feed_label(day),
+            "title": title,
+            "category": cat,
+            "category_name": CATEGORIES[cat][0],
+            "color": CATEGORIES[cat][1],
+            "certainty": "确定",
+            "impact": impact,
+            "days_to": (dt - today).days,
+            "sectors": sectors,
+            "logic": logic,
+            "watch": watch,
+            "source": "feed",
+            "region": region,
+            "time": time,
+            "url": it.get("url", ""),
+        })
+        added += 1
+    meta["added"] = added
+    return events, meta
+
+
 def build(today: date | None = None, window_days: int = 180,
-          verified: str = "2026-12-08") -> Dict[str, Any]:
-    """组装事件日历 payload：算倒计时、按月分组、统计类别分布。"""
+          verified: str = "2026-12-08", feed: dict | None = None) -> Dict[str, Any]:
+    """组装事件日历 payload：算倒计时、按月分组、统计类别分布。
+
+    feed 是 fetchers/event_feed.fetch 的抓取结果；不传则只出人工清单。
+    """
     today = today or date.today()
     end = today + timedelta(days=window_days)
 
@@ -193,6 +301,7 @@ def build(today: date | None = None, window_days: int = 180,
             "watch": watch,
         })
 
+    events, feed_meta = fuse_feed(events, feed, today, end)
     events.sort(key=lambda e: (e["date"], _impact_rank(e["impact"])))
 
     # 按月分组（时间轴的自然分段）
@@ -218,6 +327,7 @@ def build(today: date | None = None, window_days: int = 180,
         "as_of": today.isoformat(),
         "window": {"start": today.isoformat(), "end": end.isoformat(), "days": window_days},
         "verified": verified,
+        "feed_meta": feed_meta,
         "total": len(events),
         "high_count": len(high),
         "sector_count": len({s for e in events for s in e["sectors"]}),
@@ -230,9 +340,11 @@ def build(today: date | None = None, window_days: int = 180,
         "judge": (f"未来 {window_days} 天共 {len(events)} 个事件，其中 {len(high)} 个高影响；"
                   f"最近的是「{nearest['title']}」（{nearest['label']}）。"
                   if nearest else f"未来 {window_days} 天暂无可核验事件。"),
-        "note": ("日期来自官方公告与主办方公布（2026-12-08 核实）：节假日依国务院 2027 放假安排，"
-                 "FOMC 依美联储 2027 会议日程，CES / MWC / GTC / COMPUTEX 依主办方公布日期。"
+        "note": ("人工清单的日期来自官方公告与主办方公布（2026-12-08 核实）：节假日依国务院 2027 放假安排，"
+                 "FOMC 依美联储 2027 会议日程，CES / MWC / GTC / COMPUTEX 依主办方公布日期；"
                  "标注「惯例」的按历年规律给代表日、「待定」的以官方公告为准。"
+                 "其余卡片由华尔街见闻财经日历自动抓取（卡片标「抓取」），只保留 3 星以上、"
+                 "按标题去重，板块方向为宽口径归类、逻辑为接口原文，不代表人工核实的板块判断。"
                  "影响板块与观察方向是研究性梳理，不构成对涨跌的预测或投资建议；"
                  "事件驱动的实质是「预期先于事实」，催化窗口常在事件前，落地后需防兑现回落。"),
     }

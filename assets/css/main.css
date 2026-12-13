@@ -2429,6 +2429,12 @@ ul.section-note li::marker { color: var(--gold); }
 }
 .ev-badge-cat { background: color-mix(in oklab, currentColor 10%, transparent); }
 .ev-badge-cert { color: var(--muted); }
+.ev-badge-src { color: var(--gold-ink); border-color: color-mix(in oklab, var(--gold) 45%, var(--rule)); }
+.ev-feed-note {
+  margin: 0 0 var(--s5); padding: 10px 14px; font-size: 12.5px; color: var(--muted);
+  border-left: 2px solid var(--gold); background: color-mix(in oklab, var(--gold) 6%, transparent);
+}
+.ev-feed-note strong { color: var(--gold-ink); font-weight: 500; }
 .ev-cert-确定 { color: var(--down); border-color: color-mix(in oklab, var(--down) 45%, var(--rule)); }
 .ev-cert-惯例 { color: var(--warn); border-color: color-mix(in oklab, var(--warn) 45%, var(--rule)); }
 .ev-cert-待定 { color: var(--muted); }

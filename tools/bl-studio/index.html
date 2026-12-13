@@ -90,7 +90,7 @@
 
   <section>
     <h2>四 · 保存为目标</h2>
-    <p class="lede">保存后写入 <code>data/bl-target.json</code>。公开页与调仓清单都不会因这次点击立即变化，需要你提交并推送后由流水线刷新。</p>
+    <p class="lede">保存即写入 <code>data/bl-target.json</code>，并自动提交推送到 GitHub；流水线随后生成调仓清单、刷新公开页。没有配置远端时仍会保存到本地，界面会明确提示未推送。</p>
     <div class="save-box">
       <label>备注（可选，会写进目标文件）
         <input type="text" id="note" placeholder="例：降低权益波动敞口，黄金维持">
@@ -102,7 +102,7 @@
 
   <p class="foot">
     启动：<code>python scripts/bl_studio.py</code> · 自检：<code>python scripts/bl_studio.py --check</code><br>
-    保存后依次执行 <code>git add data/bl-target.json</code> → <code>git commit</code> → <code>git push</code>。CI 的 <code>--bl</code> 会生成 <code>data/bl-rebalance.json</code>，公开页 <code>/allocation/bl/</code> 只读展示目标与调仓清单。
+    保存按钮已自动执行 <code>git add</code> → <code>git commit</code> → <code>git push</code>（只提交目标文件）。CI 的 <code>--bl</code> 会生成 <code>data/bl-rebalance.json</code>，公开页 <code>/allocation/bl/</code> 只读展示目标与调仓清单。
   </p>
 </div>
 
@@ -184,7 +184,12 @@
       body:JSON.stringify({tilts:tilts,note:$('note').value})})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .then(function(d){
-        $('msg').textContent='已写入 data/bl-target.json（'+d.target.set_at+'）。现在提交并推送这个文件，流水线会刷新公开页。';
+        var p=d.push||{}, msg='已写入 data/bl-target.json（'+d.target.set_at+'）。';
+        if(p.error){ msg+='目标已保存，但自动推送失败：'+p.error; }
+        else if(p.pushed){ msg+='已提交 '+p.sha+' 并推送，流水线正在刷新公开页与调仓清单。'; }
+        else if(p.committed){ msg+='已提交 '+p.sha+' 到本地；'+(p.note||'未推送')+'。'; }
+        else { msg+=(p.note||'内容未变化，无需提交')+'。'; }
+        $('msg').textContent=msg;
       })
       .catch(function(e){$('msg').textContent='保存失败：'+e.message;});
   });

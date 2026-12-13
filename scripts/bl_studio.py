@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from generators import bl_config
+from utils import autopush
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -77,6 +78,14 @@ def save_target(cfg: dict, tilts: list[float], note: str = "") -> dict:
                    encoding="utf-8")
     tmp.replace(TARGET_PATH)
     return target
+
+
+def commit_and_push_target(target: dict) -> dict:
+    """保存目标后自动提交并推送；推送状态单独返回，不影响本地保存。"""
+    tilts = target.get("tilts") or []
+    desc = " / ".join(f"{i + 1}:{t:+.1f}" for i, t in enumerate(tilts)) or "零观点"
+    message = f"config: 更新 BL 目标 {target.get('set_at', '')}（{desc}）"
+    return autopush.commit_and_push(["data/bl-target.json"], message)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -149,7 +158,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(preview(self.cfg, tilts))
         if self.path == "/api/save":
             note = obj.get("note", "")
-            return self._json({"status": "ok", "target": save_target(self.cfg, tilts, str(note))})
+            target = save_target(self.cfg, tilts, str(note))
+            result = {"status": "ok", "target": target}
+            try:
+                result["push"] = commit_and_push_target(target)
+            except Exception as e:  # noqa: BLE001 - 推送失败不能吞掉已保存的目标
+                result["push"] = {"committed": False, "pushed": False,
+                                  "error": f"{type(e).__name__}: {e}"}
+            return self._json(result)
         self._json({"error": "not found"}, 404)
 
 

@@ -19,6 +19,12 @@
 {{ partial "section-tabs.html" . }}
 
 {{ with $e }}
+{{ with .feed_meta }}{{ if .fetched }}
+<p class="ev-feed-note">
+  人工核定清单之外，自动融合 <strong>{{ .added }}</strong> 条华尔街见闻事件（3 星以上、按标题去重
+  {{ .deduped }} 条）；标「抓取」的卡片板块方向为宽口径归类，不代表人工核实的判断。
+</p>
+{{ end }}{{ end }}
 
 {{/* --- 概览指标卡 --- */}}
 <section class="section ev-first">
@@ -94,6 +100,7 @@
           <div class="ev-card-top">
             <h3 class="ev-title">{{ .title }}</h3>
             <span class="ev-badges">
+              {{ if eq (.source | default "manual") "feed" }}<span class="ev-badge ev-badge-src">抓取</span>{{ end }}
               <span class="ev-badge ev-badge-cat" style="color:{{ .color }};border-color:{{ .color }}">{{ .category_name }}</span>
               <span class="ev-badge ev-badge-cert ev-cert-{{ .certainty }}">{{ .certainty }}</span>
             </span>
