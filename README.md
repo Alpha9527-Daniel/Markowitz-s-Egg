@@ -112,23 +112,14 @@ python scripts/update.py --skip-network --all --allow-stale   # 离线全量跑�
 
 ## 二、部署到 GitHub Pages
 
-1. **创建仓库**：在 GitHub 新建仓库，名称为 `alpha9527-daniel.github.io`（与用户名一致，即为站点主域名）。
-2. **推送代码**：
-   ```bash
-   cd blog
-   git init
-   git add .
-   git commit -m "init: 马科维兹的鸡蛋博客骨架"
-   git branch -M main
-   git remote add origin git@github.com:alpha9527-daniel/alpha9527-daniel.github.io.git
-   git push -u origin main
-   ```
-3. **启用 Pages**：仓库 Settings → Pages → Source 选 `gh-pages` 分支 → Save。
-4. **首次构建**：推送后 GitHub Actions 会自动跑 `deploy.yml` 构建并部署。也可在 Actions 页手动点 "Run workflow"。
-5. 访问 `https://alpha9527-daniel.github.io/`。
+仓库：`Alpha9527-Daniel/Markowitz-s-Egg`（不是 `username.github.io` 的特殊仓库，所以站点带仓库路径）。
 
-> 注意：`hugo.toml` 里的 `baseURL` 已设为 `https://alpha9527-daniel.github.io/`。若换仓库名或自定义域名，需同步修改。
-
+- **站点地址**：`https://alpha9527-daniel.github.io/Markowitz-s-Egg/`，`hugo.toml` 的 `baseURL` 已同步带 `/Markowitz-s-Egg/` 后缀；换仓库名或自定义域名必须同步改，否则全站链接会错。
+- **推送**：`git remote add origin github-alpha:Alpha9527-Daniel/Markowitz-s-Egg.git` → `git push origin main`。本机 `~/.ssh/config` 的 `github-alpha` 别名指向 `id_ed25519_alpha`（账号 Alpha9527-Daniel）；全局 `url.https://github.com/.insteadof git@github.com:` 会把普通 SSH 形式重写成 HTTPS，所以必须用这个别名。
+- **提交身份**：仓库本地配置 `AlphaDaniel <322848325+Alpha9527-Daniel@users.noreply.github.com>`（GitHub noreply 私密邮箱，不暴露真实地址）。
+- **Pages**：仓库 Settings → Pages → Source 选 `gh-pages` 分支 → Save。`deploy.yml` 用 `peaceiris/actions-gh-pages@v4` 把 `public/` 推到 `gh-pages`。
+- **自动跑数**：`deploy.yml` 在 push main、每个工作日北京时间 18:00（UTC 10:00）和手动触发时运行：`npm run build:assets` → 单测 → `python scripts/update.py --all --allow-stale` → 回写 `data/`、`static/charts/`、`static/equity/diagnosis/data/`、`static/allocation/` → `hugo --minify` → 移除 `public/admin` → 发布。事件日历的自动抓取也在这个流程里，失败时降级缓存。
+- **本机自动推送**：BL 调参台保存目标、随想写作台点「发布」，都只提交各自文件并 push 到 `origin/main`；没有远端时明确提示「尚未上线」，不会假装发布成功。
 ---
 
 ## 三、后台发文（Decap CMS，仅本地）
