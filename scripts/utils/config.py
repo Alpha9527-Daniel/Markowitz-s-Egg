@@ -29,6 +29,7 @@ UNLOCK_CACHE = DATA_DIR / "unlock_cache"
 SAMPLE_CACHE = DATA_DIR / "sample_cache"
 STOCK_CACHE = DATA_DIR / "stock_diagnosis_cache"
 INDEX_CACHE = DATA_DIR / "index_quote_cache"
+CHAIN_CACHE = DATA_DIR / "chain_cache"
 
 # 七层栏目 → 二级子栏目（与 hugo.toml params.sections 对应）
 SECTIONS = {

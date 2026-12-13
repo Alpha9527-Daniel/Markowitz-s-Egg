@@ -54,6 +54,7 @@ enableEmoji = true
       { slug = 'diagnosis', name = '个股诊断', nameEN = 'Stock Diagnosis' },
       { slug = 'unlock', name = '解禁速览', nameEN = 'Unlock Calendar' },
       { slug = 'events', name = '事件驱动', nameEN = 'Event Calendar' },
+      { slug = 'chain', name = '产业链', nameEN = 'Value Chain' },
     ]
 
   [[params.sections]]

@@ -16,7 +16,7 @@ blog/
 │   └── js/charts.js       # 图表加载唯一入口：按需载入 ECharts + fetch option JSON
 ├── content/               # 内容（七层栏目）
 │   ├── macro/             # 宏观（周期/流动性/全球/核心/利率/贸易/汇率/人口）
-│   ├── equity/            # 权益研究（指数速览/行业洞察/个股诊断/解禁速览/事件驱动）
+│   ├── equity/            # 权益研究（指数速览/行业洞察/个股诊断/解禁速览/事件驱动/产业链拆解）
 │   ├── bond/              # 固收（利率研判/信用观察）
 │   ├── commodity/         # 商品（能源/金属/另类资产）
 │   ├── allocation/        # 配置（配置框架/组合回测）
@@ -46,7 +46,7 @@ blog/
 │   ├── utils/             # config / pipeline（缓存与执行报告）/ json_io（压缩原子写）
 │   ├── build-echarts.mjs  # 定制 ECharts bundle（esbuild 按需注册）
 │   └── audit.mjs          # 桌面两档宽度的页面巡检（Puppeteer）
-├── tests/                 # 纯函数单测（69 项，python -m unittest discover -s tests -v）
+├── tests/                 # 纯函数单测（87 项，python -m unittest discover -s tests -v）
 ├── static/
 │   ├── admin/             # Decap CMS 后台
 │   ├── charts/            # 自动生成的图表 JSON（紧凑格式）
@@ -224,6 +224,7 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 - **利率页一次下了三张图**（2026-12-01）：LPR 阶梯、SHIBOR 期限结构、中国国债收益率曲线。LPR 阶梯与走廊图信息重复（都是政策利率台阶），后两张曲线上游时常断档。`fetch_shibor` 与 `shibor` 抓取项一并删除，别再从 `macro_data.py` 找它。现在这页是上二下三：中国核心利率 + 走廊图，下面美债实际利率、中美国债 10Y 与利差、中美利差 bp。
 - **十年日频序列必须用时间轴**：`xAxis.type: "time"` + `[[日期字符串, 值], ...]`，用 `category` 轴配 `%y-%m` 标签会在同一格叠出十几个点、tooltip 分不清是哪天。`dataZoom` 要加 `showDataShadow: False`，否则长序列的缩略波形会把整条填成密集灰带，看着像脏数据（三处 slider 已统一）。
 - 四个更新器都是「产物即契约」：字段名与 `layouts/{commodity,bond,allocation}/list.html`、`layouts/macro/*/list.html` 的读法一一对应，改字段名等于改模板。
+- **产业链拆解**（`/equity/chain/`，2026-12 新增）：两屏。屏一＝双链分层全景（AI 链 / 集成电路链各占一行，上游—中游—下游三列**上下对齐**，共用的环节落在同一列）；屏二＝国产化率 × 价值捕获四象限（阈值 40%，纵向分高/低价值），点环节跳转到屏三的明细行。屏三给每个环节的口径、年份、代表公司与观察指标，屏四写清四条边界。**结构与行情分两层**：`data/chain-spec.json` 是人工维护的清单（16 环节 / 52 家公司 / 国产化率 / 价值捕获 / 观察指标），`data/chain.json` 由 `generators/chain.py` 把清单与当日快照合成，`python scripts/update.py --chain`（`--all` 已覆盖）。四个口径要点：① 行情走新浪全市场快照 `stock_zh_a_spot_sina`（一次 70 页约 8 秒），**不用东财 push2**——本项目已被限过一次；② 环节规模用「清单内合计成交额」而不是市值，快照不返回股本，逐只取要打 52 次接口，且清单不是全口径、市值合计会系统性低估；③ 国产化率一律带口径与年份，设备有 21%（新购额）/ 35%（保有量）/ 55%（招标额）三套口径，混用会直接把象限摆错；④ 「存储与接口芯片」是两条链共用的环节（`chain: "both"`），屏一两行都显示但矩阵只计一次，所以两行相加比 16 多一个。40% 阈值是本站约定、不是行业标准，页面上写明了。代表公司是精选 2–4 家、不是行业全成分，成交额与涨跌只代表这份清单。
 - **ECharts 定制 bundle 必须注册图类型**（2026-12-08 修）：`build-echarts.mjs` 的 `echarts.use([...])` 原先只有 Line/Bar/Scatter/Heatmap，个股诊断加蜡烛图时必须在 `echarts/charts` 里 import `CandlestickChart` 并 use，否则 `setOption` 直接不画。同时把依赖从 `echarts@5.5.1` 升到 **5.6.0**——5.5.1 有 `candlestick + line` 共存时 `restorePipelines → getProgressive` 的 bug（任何蜡烛图叠第二条线都崩，与数据量/dataZoom 无关），5.6.0 修复；改完 `npm install && npm run build:assets` 重出 bundle。别直接拿 CDN 的完整 `echarts.min.js` 覆盖 static——`build:assets` 会把它换回定制版，改动不持久。
 - **ECharts 的 `tooltip.valueFormatter` 必须是函数，JSON 里存不了**（2026-12-06 修）：进出口图原写成字符串 `"{value}%"`，悬停时 ECharts 抛 `f is not a function`，表现是**只有准线、没有提示框**——控制台不报页面可见的错，很容易当成「本来就不显示」。要带单位就改用模板 `formatter: "{b}<br/>{a0}  {c0}%"`，或者干脆不写。同理 `label.formatter` / `axisLabel.formatter` 用字符串模板是合法的，只有 valueFormatter 这类回调不行。
 - **汇率页（2026-12 改版）**：上半是中间价 × 离岸的十年走势，下面是「其他汇率」——日元、欧元各一张双轴图

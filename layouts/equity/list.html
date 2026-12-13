@@ -86,7 +86,31 @@
   {{ end }}
 </section>
 
-{{/* ===== 02 个股诊断 ===== */}}
+{{/* ===== 02 产业链拆解 ===== */}}
+{{ $chain := index hugo.Data "chain" }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">产业链拆解</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}equity/chain/">AI 链与集成电路链的 16 个环节 →</a></span>
+  </div>
+
+  {{ with $chain }}
+  <div class="tile-grid">
+    {{ range .quadrants }}
+    <a class="tile ch-ov-tile" href="{{ $base }}equity/chain/#ch-quad-{{ .id }}">
+      <div class="tile-label">{{ .name }}</div>
+      <div class="tile-value">{{ len .items }}<span class="tile-unit">个环节</span></div>
+      <div class="tile-note">{{ .note }}</div>
+    </a>
+    {{ end }}
+  </div>
+  <p class="ov-call">{{ .call }}</p>
+  {{ else }}
+  <p class="notice">产业链数据未生成，运行 <code>python scripts/update.py --chain</code>。</p>
+  {{ end }}
+</section>
+
+{{/* ===== 03 个股诊断 ===== */}}
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">个股诊断</h2>
@@ -132,7 +156,7 @@
   {{ end }}
 </section>
 
-{{/* ===== 03 解禁速览 ===== */}}
+{{/* ===== 04 解禁速览 ===== */}}
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">解禁速览</h2>
@@ -154,7 +178,7 @@
   {{ end }}
 </section>
 
-{{/* ===== 04 事件驱动 ===== */}}
+{{/* ===== 05 事件驱动 ===== */}}
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">事件驱动</h2>

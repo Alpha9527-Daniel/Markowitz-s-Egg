@@ -1,0 +1,178 @@
+{{ define "main" }}
+
+{{/* 产业链拆解：屏一＝双链分层全景（上下对照），屏二＝国产化率 × 价值捕获四象限，
+     屏三＝环节明细（口径、代表公司、观察指标），屏四＝口径边界。
+
+     数据分两层：结构与口径来自 data/chain-spec.json（人工清单），行情来自
+     data/chain.json（新浪全市场快照，--chain 生成）。模板不做估计。 */}}
+{{ $c := index hugo.Data "chain" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{ with $c }}
+
+{{ if ne .quote.status "ok" }}
+<div class="notice">
+  行情未接入（{{ .quote.status }}）：环节仍按清单渲染，成交额与涨跌显示「—」。
+  运行 <code>python scripts/update.py --chain</code> 重试。
+</div>
+{{ end }}
+
+{{/* ===== 01 双链分层全景 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">两条链，同一套分层</h2>
+    <span class="section-aside">{{ .counts.stages }} 个环节 · {{ .counts.companies }} 家公司 · 截至 {{ .as_of }}</span>
+  </div>
+
+  {{ range .chains }}
+  <div class="ch-chain">
+    <div class="ch-chain-head">
+      <h3 class="ch-chain-name">{{ .name }}<span class="ch-chain-en">{{ .en }}</span></h3>
+      <p class="ch-chain-lede">{{ .lede }}</p>
+    </div>
+
+    <div class="ch-row">
+      {{ range $i, $row := .rows }}
+      {{ if $i }}<div class="ch-arrow" aria-hidden="true">→</div>{{ end }}
+      <div class="ch-stage">
+        <div class="ch-stage-head">
+          <span class="ch-stage-tier">{{ $row.name }}</span>
+          <span class="ch-stage-sub">{{ $row.sub }}</span>
+        </div>
+        <div class="ch-chips">
+          {{ range $row.stages }}
+          <a class="ch-chip{{ if eq .chain "both" }} is-shared{{ end }}" href="#ch-{{ .id }}">
+            <span class="ch-chip-name">{{ .name }}</span>
+            <span class="ch-chip-chg {{ .chg_cls }}">{{ .chg_txt }}</span>
+          </a>
+          {{ end }}
+        </div>
+        <div class="ch-stage-foot">
+          <span>{{ len $row.stages }} 个环节</span>
+          <span>合计成交 {{ $row.amount_txt }}</span>
+        </div>
+        <p class="ch-stage-note">{{ $row.note }}</p>
+      </div>
+      {{ end }}
+    </div>
+  </div>
+  {{ end }}
+
+  <p class="section-note">
+    每段按国产化率从低到高排，最靠前的最难替代。虚线框的环节两条链共用（存储与接口芯片），
+    在下方矩阵里只计一次，所以两行相加会比重合数多一个。
+  </p>
+</section>
+
+{{/* ===== 02 卡脖子矩阵 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">哪一段卡住，哪一段站稳</h2>
+    <span class="section-aside">国产化率 × 价值捕获 · 阈值 {{ .threshold }}%</span>
+  </div>
+
+  <p class="ov-call">{{ .call }}</p>
+
+  <div class="ch-quad">
+    {{ range .quadrants }}
+    <div class="ch-quad-cell ch-quad-{{ .id }}" id="ch-quad-{{ .id }}">
+      <div class="ch-quad-head">
+        <span class="ch-quad-name">{{ .name }}</span>
+        <span class="ch-quad-n">{{ len .items }}</span>
+      </div>
+      <p class="ch-quad-note">{{ .note }}</p>
+      <div class="ch-nodes">
+        {{ range .items }}
+        <a class="ch-node" href="#ch-{{ .id }}">
+          <span class="ch-node-name">{{ .name }}</span>
+          <span class="ch-node-loc">{{ .loc_mid }}%</span>
+        </a>
+        {{ end }}
+      </div>
+    </div>
+    {{ end }}
+  </div>
+
+  <p class="section-note">
+    横向＝国产化率，{{ .threshold }}% 是本站约定、不是行业标准，换阈值四象限的边界会整体挪动；
+    纵向＝价值捕获，高相当于毛利率 35% 以上或占下游成本 20% 以上，依据写在每个环节的说明里。
+  </p>
+</section>
+
+{{/* ===== 03 环节明细 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">环节明细</h2>
+    <span class="section-aside">每个国产化率都带口径与年份</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table ch-table">
+      <thead>
+        <tr>
+          <th>环节</th>
+          <th class="num">国产化率</th>
+          <th>口径 · 年份</th>
+          <th>代表公司</th>
+          <th>观察指标</th>
+          <th>替代难度</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .stages }}
+        <tr id="ch-{{ .id }}">
+          <td class="ch-cell-stage">
+            <span class="ch-cell-tag">{{ if eq .chain "both" }}共有{{ else if eq .chain "ai" }}AI 链{{ else }}集成电路{{ end }}</span>
+            <span class="ch-cell-name">{{ .name }}</span>
+            <span class="ch-cell-desc">{{ .desc }}</span>
+          </td>
+          <td class="num ch-cell-loc">
+            <span class="ch-loc">{{ .loc.mid }}%</span>
+            <span class="ch-loc-range">{{ .loc.lo }}–{{ .loc.hi }}%</span>
+          </td>
+          <td class="ch-cell-cal">
+            <span>{{ .loc.caliber }}</span>
+            <span class="ch-year">{{ .loc.year }}</span>
+          </td>
+          <td class="ch-cell-co">
+            {{ range .companies }}<span class="ch-co">{{ .name }}</span>{{ end }}
+          </td>
+          <td class="ch-cell-ind">{{ .indicator }}</td>
+          <td class="ch-cell-barrier">
+            <span class="ch-barrier is-{{ .barrier.level }}">{{ .barrier.level }}</span>
+            <span class="ch-barrier-note">{{ .barrier.note }}</span>
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{/* ===== 04 口径边界 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">这套矩阵的边界</h2>
+    <span class="section-aside">读之前先看四条</span>
+  </div>
+
+  <div class="ch-basis">
+    <p><b>清单不是全口径。</b>{{ .basis.list }}</p>
+    <p><b>规模用成交额，不用市值。</b>{{ .quote.note }}</p>
+    <p><b>国产化率必须带口径。</b>{{ .basis.caliber }}</p>
+    <p><b>价值捕获只有高/低两档。</b>{{ .basis.value }}</p>
+    <p><b>数据只有这些。</b>行情来自新浪全市场快照（{{ .as_of }}）；国产化率与价值捕获是公开研报口径的近似值，
+      不是本站测算，只用来定位象限，不做点位预测，也不构成任何标的推荐。</p>
+  </div>
+</section>
+
+{{ end }}
+
+{{ end }}

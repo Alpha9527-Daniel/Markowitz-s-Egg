@@ -39,7 +39,7 @@ from utils.config import (
     CHARTS_DIR, SNAPSHOT_DIR,
     MACRO_CACHE, COMMODITY_CACHE, ALLOCATION_CACHE, INDUSTRIAL_CACHE,
     CREDIT_CACHE, LIQUIDITY_CACHE, RATES_CACHE, POLICY_CACHE, TRADE_CACHE, POPULATION_CACHE,
-    UNLOCK_CACHE, SAMPLE_CACHE, FINANCE_CACHE, FX_CACHE, STOCK_CACHE, INDEX_CACHE,
+    UNLOCK_CACHE, SAMPLE_CACHE, FINANCE_CACHE, FX_CACHE, STOCK_CACHE, INDEX_CACHE, CHAIN_CACHE,
 )
 
 TODAY = datetime.now().strftime("%Y-%m-%d")
@@ -705,6 +705,26 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
           f"{payload['observations']} 个交易日）")
 
 
+def update_chain(use_cache: bool = True, offline: bool = False):
+    """产业链拆解：人工清单 + 当日快照 → data/chain.json"""
+    print("\n[产业链] AI 链与集成电路链的环节快照")
+    from fetchers.chain_quote import fetch_chain_quotes
+    from generators import chain as chain_gen
+
+    spec = chain_gen.load_spec(SNAPSHOT_DIR / "chain-spec.json")
+    codes = [c["code"] for st in spec["stages"] for c in st["companies"]]
+    quotes, meta = fetch_chain_quotes(
+        codes, CHAIN_CACHE, SNAPSHOT_DIR / "index-quotes.json",
+        use_cache=use_cache, offline=offline,
+    )
+    payload = chain_gen.build(spec, quotes, meta)
+    path = chain_gen.write_outputs(payload, SNAPSHOT_DIR)
+    c, q = payload["counts"], payload["quote"]
+    print(f"  {c['stages']} 个环节 / {c['companies']} 家公司，"
+          f"行情覆盖 {c['quoted_stages']} 段（{q['status']}）")
+    print(f"  截至 {payload['as_of']} → {path}")
+
+
 def update_sample_portfolios(use_cache: bool = True, offline: bool = False):
     """首页样本组合：上证综指 / 国债 10Y / 黄金 / 风险平价 / 60-40 → data/sample-portfolios.json"""
     print("\n[样本组合] 开始更新...")
@@ -1186,6 +1206,7 @@ def main():
     parser.add_argument("--population", action="store_true", help="仅人口趋势（世界银行 WDI）")
     parser.add_argument("--events", action="store_true", help="仅事件驱动（未来180天大事件日历）")
     parser.add_argument("--indices", action="store_true", help="仅指数速览（上证/沪深300/创业板/科创50 分时）")
+    parser.add_argument("--chain", action="store_true", help="仅产业链拆解（AI 链 / 集成电路链的环节快照）")
     parser.add_argument("--freshness", action="store_true", help="仅扫描数据新鲜度")
     parser.add_argument("--industry-insight", action="store_true", help="同步行业看板 Industry-Insight 数据")
     parser.add_argument("--ii-code", action="store_true", help="同步时连前端代码一起覆盖")
@@ -1245,6 +1266,7 @@ def main():
         ("events", args.events, update_events),
         ("indices", args.indices,
          lambda: update_index_quotes(use_cache=use_cache, offline=offline)),
+        ("chain", args.chain, lambda: update_chain(use_cache=use_cache, offline=offline)),
         ("industry-insight", args.industry_insight or args.ii_code or args.ii_prune,
          lambda: update_industry_insight(code=args.ii_code, prune=args.ii_prune,
                                          offline=offline)),
