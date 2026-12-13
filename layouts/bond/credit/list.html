@@ -1,0 +1,107 @@
+{{ define "main" }}
+
+{{/* 信用观察：只做「最近是否在恶化」的观察，不冒充历史分位。
+     信用利差只有近 3 个月连续曲线，这是数据边界，不是页面缺陷。 */}}
+{{ $lq := index hugo.Data "liquidity" }}
+{{ $cs := index (where $lq.indicators "id" "credit_spread") 0 }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{ with $cs }}
+{{/* ===== 01 信用温度 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">信用温度</h2>
+    <span class="section-aside">中债 · 截至 {{ .as_of }}</span>
+  </div>
+
+  <div class="tile-grid tile-grid--5">
+    <div class="tile">
+      <div class="tile-label">信用利差<span class="tile-sub">AA 5Y − 国债</span></div>
+      <div class="tile-value">{{ printf "%.1f" .value }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">{{ .tag }} · 中位 {{ printf "%.1f" .median_bp }}bp</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">近 3 月分位</div>
+      <div class="tile-value">{{ printf "%.0f" .percentile }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">{{ .window }}</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">20 日变动</div>
+      <div class="tile-value">{{ printf "%+.1f" .chg_20d_bp }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">走阔速度</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">等级溢价<span class="tile-sub">AA−AAA</span></div>
+      <div class="tile-value">{{ printf "%+.1f" .premium_chg_20d }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">近 20 日 · 资质下沉定价</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">走阔天数<span class="tile-sub">近 20 日</span></div>
+      <div class="tile-value">{{ printf "%.0f" .widen_days_20 }}<span class="tile-unit">/20</span></div>
+      <div class="tile-note">趋势性而非单日冲击</div>
+    </div>
+  </div>
+</section>
+
+{{/* ===== 02 利差走势 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">利差走势</h2>
+    <span class="section-aside">近 3 个月 · AA 5Y 中票对国债</span>
+  </div>
+
+  <div class="sheet">
+    <div class="readout-head">
+      <span>信用利差</span>
+      <span>{{ .as_of }} · bp</span>
+    </div>
+    <div class="chart" data-chart-url="/charts/macro/credit-spread.json" style="height:320px"></div>
+    <p class="sheet-foot">
+      这三个月里利差从低位抬到 {{ printf "%.1f" .value }}bp，且近 20 个交易日有 {{ printf "%.0f" .widen_days_20 }} 天在走阔。
+      看信用不能只看总利差：无风险利率下行也会推高利差，必须同时看等级溢价是否同向——
+      两者一起走阔，才是资质下沉的实质性信用收缩。
+    </p>
+  </div>
+</section>
+
+{{/* ===== 03 状态与边界 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">状态与边界</h2>
+    <span class="section-aside">先看状态，再谈点位</span>
+  </div>
+
+  {{ with $lq.regime }}
+  <div class="lq-regime lq-regime--{{ .tone }}">
+    <span class="lq-regime-name">{{ .name }}</span>
+    <span class="lq-regime-asset">{{ .asset }}</span>
+  </div>
+  {{ end }}
+
+  <p class="ov-call">{{ .judge }}</p>
+
+  <ul class="section-note" style="padding-left:1.1em">
+    {{ range $lq.limitations }}<li>{{ . }}</li>{{ end }}
+  </ul>
+
+  <p class="section-note">
+    本站不把信用利差分位当估值锚：它回答的是「最近是否在恶化」，不是「处于历史什么位置」。
+    真要判断信用周期，还需要中债估值全曲线、等级利差与到期分布，这些数据未接入前不硬凑结论。
+  </p>
+</section>
+{{ else }}
+<p class="notice">信用利差数据未生成，运行 <code>python scripts/update.py --liquidity</code>。</p>
+{{ end }}
+
+{{ end }}

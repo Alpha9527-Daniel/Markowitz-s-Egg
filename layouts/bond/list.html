@@ -1,76 +1,156 @@
 {{ define "main" }}
 
+{{/* 固收概览 = 底仓看板：先看曲线位置，再看信用温度，最后落到组合角色。
+     数据取现成 JSON 字段；口径注释放页尾，不在模板里做派生计算。 */}}
 {{ $bond := index hugo.Data "bond" }}
-
-<div class="page-meta">
-  <a class="link-muted" href="{{ .Site.Home.RelPermalink }}">首页</a>
-  <span> / </span><span>固收</span>
-</div>
+{{ $lq := index hugo.Data "liquidity" }}
+{{ $alloc := index hugo.Data "allocation" }}
+{{ $credit := index (where $lq.indicators "id" "credit_spread") 0 }}
+{{ $bw := dict }}
+{{ with $alloc }}{{ with index (where .weights "asset_class" "固收") 0 }}{{ $bw = . }}{{ end }}{{ end }}
+{{ $base := .Site.Home.RelPermalink }}
 
 <header class="page-head">
-  <h1 class="page-title">固收</h1>
-  <p class="page-lede">底仓资产：收益率曲线走到哪里、期限利差说明了什么、组合里的债券该占多重。</p>
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
 </header>
 
+{{ partial "section-tabs.html" . }}
+
+{{/* ===== 01 利率关键点位 ===== */}}
 {{ with $bond }}
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">利率，关键点位</h2>
-    <span class="section-aside">中债，截至 {{ .as_of }}</span>
+    <span class="section-aside">中债 · 截至 {{ .as_of }}</span>
   </div>
-  <div class="stat-grid">
-    {{ with .cn10y }}
-    <div class="stat">
-      <div class="stat-label">10Y 国债收益率</div>
-      <div class="stat-value">{{ printf "%.2f%%" .value }}</div>
-      <div class="stat-note num">
-        {{ with .daily_bp }}日 {{ printf "%+.1f" . }}bp{{ end }}
-        {{ with .monthly_bp }}，月 {{ printf "%+.1f" . }}bp{{ end }}
-      </div>
-      <div class="stat-note">{{ .from }} 以来 {{ printf "%.0f" .percentile }}% 分位</div>
+
+  <div class="tile-grid tile-grid--5">
+    <div class="tile">
+      <div class="tile-label">10Y 国债<span class="tile-sub">长端</span></div>
+      <div class="tile-value">{{ printf "%.2f" .cn10y.value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">日 {{ if eq .cn10y.daily_bp 0.0 }}持平{{ else }}{{ printf "%+.1f" .cn10y.daily_bp }}bp{{ end }} · 月 {{ printf "%+.1f" .cn10y.monthly_bp }}bp</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">2Y 国债<span class="tile-sub">短端</span></div>
+      <div class="tile-value">{{ printf "%.2f" .cn2y.value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">政策利率的映射</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">期限利差<span class="tile-sub">10Y−2Y</span></div>
+      <div class="tile-value">{{ printf "%.0f" (mul .spread_10y2y 100) }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">{{ if lt .spread_10y2y 0.5 }}曲线偏平 · 长端定价谨慎{{ else }}曲线偏陡 · 长端含通胀或供给溢价{{ end }}</div>
+    </div>
+
+    {{ with $credit }}
+    <div class="tile">
+      <div class="tile-label">信用利差<span class="tile-sub">AA 5Y</span></div>
+      <div class="tile-value">{{ printf "%.1f" .value }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">近 3 月 {{ printf "%.0f" .percentile }}% 分位 · {{ .tag }}</div>
     </div>
     {{ end }}
-    {{ with .cn2y }}
-    <div class="stat">
-      <div class="stat-label">2Y 国债收益率</div>
-      <div class="stat-value">{{ printf "%.2f%%" .value }}</div>
-      <div class="stat-note num">短端，政策利率的映射</div>
-    </div>
-    {{ end }}
-    {{ with .spread_10y2y }}
-    <div class="stat">
-      <div class="stat-label">期限利差 10Y−2Y</div>
-      <div class="stat-value">{{ printf "%.0f" (mul . 100) }}bp</div>
-      <div class="stat-note">{{ if lt . 0.5 }}曲线偏平，长端对增长预期悲观{{ else }}曲线偏陡，长端定价了通胀或供给{{ end }}</div>
-    </div>
-    {{ end }}
-    <div class="stat">
-      <div class="stat-label">信用利差</div>
-      <div class="stat-value" style="font-size:18px">未接入</div>
-      <div class="stat-note">3Y AAA 中票利差需要中债估值接口，暂以国债曲线代替</div>
+
+    <div class="tile">
+      <div class="tile-label">10Y 历史分位<span class="tile-sub">2002 起</span></div>
+      <div class="tile-value">{{ printf "%.0f" .cn10y.percentile }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">当前处于历史最低区间</div>
     </div>
   </div>
 </section>
 {{ end }}
 
-<div class="grid grid-cols-1 lg:grid-cols-2" style="gap:var(--s5);margin-top:var(--s5)">
-  <section class="panel">
-    <div class="panel-head"><h2 class="panel-title">国债收益率曲线</h2><span class="panel-note">期限结构，当前 vs 一个月前</span></div>
-    <div id="bond-yield-curve" data-chart-url="/charts/bond/yield-curve.json" class="chart" style="height:290px"></div>
-  </section>
-  <section class="panel">
-    <div class="panel-head"><h2 class="panel-title">10Y 国债收益率走势</h2><span class="panel-note">近一年</span></div>
-    <div id="bond-10y-trend" data-chart-url="/charts/bond/cn-10y.json" class="chart" style="height:290px"></div>
-  </section>
-  <section class="panel" style="grid-column:1/-1">
-    <div class="panel-head"><h2 class="panel-title">期限利差 10Y−2Y</h2><span class="panel-note">曲线陡峭度</span></div>
-    <div id="bond-term-spread" data-chart-url="/charts/bond/cn-term-spread.json" class="chart" style="height:290px"></div>
-  </section>
-</div>
+{{/* ===== 02 曲线与位置 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">曲线与位置</h2>
+    <span class="section-aside">形状比单点更重要</span>
+  </div>
 
-<p class="panel-foot">
-  收益率下行意味着债券价格上涨，但票息空间同时被压缩——这是固收在低利率环境里最需要权衡的一对矛盾。
-  本站不做久期择时，只在配置层用 5 年国债 ETF 表达债券仓位。
+  <div class="sheet">
+    <div class="readout-head">
+      <span>国债收益率曲线</span>
+      <span>当前 vs 约一月前 · 2 / 5 / 10 / 30Y</span>
+    </div>
+    <div class="chart" data-chart-url="/charts/bond/yield-curve.json" style="height:320px"></div>
+    <p class="sheet-foot">
+      曲线看三件事：水平（10Y 在什么分位）、斜率（10−2 的陡平）、变化（一个月前的同期限对比）。
+      短端被政策利率按住、长端提前定价弱增长时，曲线会先变平；倒挂才是更强的衰退信号，当前仍是正陡但绝对水平很低。
+    </p>
+  </div>
+
+  <div class="duo" style="margin-top:var(--s4)">
+    <div class="sheet">
+      <div class="readout-head">
+        <span>10Y 国债收益率</span>
+        <span>{{ with $bond }}{{ .as_of }}{{ end }} · 2002 年至今</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/bond/cn-10y.json" style="height:300px"></div>
+    </div>
+
+    <div class="sheet">
+      <div class="readout-head">
+        <span>期限利差 10Y−2Y</span>
+        <span>曲线陡峭度 · 2002 年至今</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/bond/cn-term-spread.json" style="height:300px"></div>
+    </div>
+  </div>
+
+  <p class="section-note">
+    读数边界：收益率下行意味着债券价格上涨，但票息空间同时被压缩——这是低利率环境里固收最需要权衡的一对矛盾。
+    本站不做久期择时，只在配置层用 5 年期国债 ETF 表达债券仓位。
+  </p>
+</section>
+
+{{/* ===== 03 底仓，在组合里的位置 ===== */}}
+{{ with $alloc }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">底仓，在组合里的位置</h2>
+    <span class="section-aside">截至 {{ $alloc.end_date }} · <a class="link link-muted" href="{{ $base }}allocation/">配置页的风险平价回测 →</a></span>
+  </div>
+
+  <div class="tile-grid">
+    <div class="tile">
+      <div class="tile-label">模型债券权重</div>
+      <div class="tile-value">{{ printf "%.0f" $bw.weight }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">{{ $bw.name }} {{ $bw.symbol }}</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">风险贡献</div>
+      <div class="tile-value">{{ printf "%+.2f" $bw.risk_contribution }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">负值＝对冲，不是亏损</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">股债相关性<span class="tile-sub">60 日</span></div>
+      <div class="tile-value">{{ printf "%+.2f" $alloc.correlation.pairs.equity_bond }}</div>
+      <div class="tile-note">近 {{ $alloc.correlation.window }} 个交易日 · 截至 {{ $alloc.correlation.as_of }}</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">组合年化波动</div>
+      <div class="tile-value">{{ printf "%.2f" $alloc.metrics.strategy.volatility }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">60/40 基准 {{ printf "%.2f%%" $alloc.metrics.benchmark.volatility }}</div>
+    </div>
+  </div>
+
+  <p class="ov-call">
+    债券在这里不是收益来源，而是波动预算：{{ printf "%.0f%%" $bw.weight }} 的资金权重只贡献
+    {{ printf "%+.2f%%" $bw.risk_contribution }} 的风险，靠的是与权益
+    {{ printf "%+.2f" $alloc.correlation.pairs.equity_bond }} 的负相关。
+    代价是票息被低利率压缩——久期只能当风险敞口管，不做方向择时。
+  </p>
+</section>
+{{ end }}
+
+<p class="section-note">
+  口径：中债国债到期收益率，截至 {{ with $bond }}{{ .as_of }}{{ end }}；信用利差为 5Y AA 中票减 5Y 国债，
+  只有近 3 个月历史，分位回答的是「最近是否在恶化」，不是「处于历史什么位置」。
+  DR001 / DR007 用银银间回购定盘利率替代，与存款类机构质押式回购日间差 0–5bp。
 </p>
 
 {{ end }}

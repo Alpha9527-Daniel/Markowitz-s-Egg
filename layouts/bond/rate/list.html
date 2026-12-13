@@ -1,0 +1,150 @@
+{{ define "main" }}
+
+{{/* 利率研判：不重复宏观利率走廊的结论，只回答「曲线现在在哪里、斜率说明什么」。
+     资金面只保留四个接口读数，详细的政策传导在 /macro/rate/。 */}}
+{{ $bond := index hugo.Data "bond" }}
+{{ $lq := index hugo.Data "liquidity" }}
+{{ $pol := index hugo.Data "policy-rates" }}
+{{ $snap := index hugo.Data "market-snapshot" }}
+{{ $kpi := slice }}{{ with $snap.macro }}{{ with .kpi }}{{ $kpi = . }}{{ end }}{{ end }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{/* ===== 01 曲线三问 ===== */}}
+{{ with $bond }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">曲线三问</h2>
+    <span class="section-aside">水平 · 斜率 · 位置 · 截至 {{ .as_of }}</span>
+  </div>
+
+  <div class="tile-grid tile-grid--5">
+    <div class="tile">
+      <div class="tile-label">10Y 水平</div>
+      <div class="tile-value">{{ printf "%.2f" .cn10y.value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">日 {{ if eq .cn10y.daily_bp 0.0 }}持平{{ else }}{{ printf "%+.1f" .cn10y.daily_bp }}bp{{ end }} · 月 {{ printf "%+.1f" .cn10y.monthly_bp }}bp</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">2Y 水平</div>
+      <div class="tile-value">{{ printf "%.2f" .cn2y.value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">短端，政策利率的映射</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">10Y−2Y</div>
+      <div class="tile-value">{{ printf "%.0f" (mul .spread_10y2y 100) }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">{{ if lt .spread_10y2y 0.5 }}偏平 · 长端对增长谨慎{{ else }}偏陡 · 长端含通胀或供给溢价{{ end }}</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">10Y 月变动</div>
+      <div class="tile-value">{{ printf "%+.1f" .cn10y.monthly_bp }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">近 22 个交易日</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">10Y 历史分位<span class="tile-sub">2002 起</span></div>
+      <div class="tile-value">{{ printf "%.0f" .cn10y.percentile }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">处于历史最低区间</div>
+    </div>
+  </div>
+</section>
+{{ end }}
+
+{{/* ===== 02 曲线 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">收益率曲线</h2>
+    <span class="section-aside">当前 vs 约一月前</span>
+  </div>
+
+  <div class="sheet">
+    <div class="readout-head">
+      <span>国债收益率曲线</span>
+      <span>2 / 5 / 10 / 30Y · 中债</span>
+    </div>
+    <div class="chart" data-chart-url="/charts/bond/yield-curve.json" style="height:330px"></div>
+    <p class="sheet-foot">
+      先看曲线的三个点：短端（2Y）反映政策利率与资金面，长端（10Y / 30Y）反映增长与通胀预期；
+      两者之间的距离就是期限溢价。曲线整体下移是「牛平」的必要条件，但只有短端下行更快时才是真正的牛陡。
+    </p>
+  </div>
+
+  <div class="duo" style="margin-top:var(--s4)">
+    <div class="sheet">
+      <div class="readout-head">
+        <span>10Y 国债收益率</span>
+        <span>2002 年至今</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/bond/cn-10y.json" style="height:300px"></div>
+    </div>
+
+    <div class="sheet">
+      <div class="readout-head">
+        <span>期限利差 10Y−2Y</span>
+        <span>曲线陡峭度 · 2002 年至今</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/bond/cn-term-spread.json" style="height:300px"></div>
+    </div>
+  </div>
+</section>
+
+{{/* ===== 03 资金面接口 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">资金面接口</h2>
+    <span class="section-aside"><a class="link link-muted" href="{{ $base }}macro/rate/">政策利率与 DR 走廊 →</a></span>
+  </div>
+
+  <div class="tile-grid">
+    {{ with $pol.omo_1d }}
+    <div class="tile">
+      <div class="tile-label">OMO 1D<span class="tile-sub">隔夜逆回购</span></div>
+      <div class="tile-value">{{ printf "%.2f" .value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">{{ .date }}{{ with .amount }} · {{ printf "%.0f" . }} 亿{{ end }}</div>
+    </div>
+    {{ end }}
+
+    {{ with index (where $lq.indicators "id" "dr001") 0 }}
+    <div class="tile">
+      <div class="tile-label">DR001</div>
+      <div class="tile-value">{{ printf "%.2f" .value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">近一年 {{ printf "%.0f" .percentile }}% 分位 · {{ .tag }}</div>
+    </div>
+    {{ end }}
+
+    {{ with index (where $lq.indicators "id" "fdr007") 0 }}
+    <div class="tile">
+      <div class="tile-label">DR007</div>
+      <div class="tile-value">{{ printf "%.2f" .value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">近一年 {{ printf "%.0f" .percentile }}% 分位 · {{ .tag }}</div>
+    </div>
+    {{ end }}
+
+    {{ with index (where $kpi "label" "LPR 1Y") 0 }}
+    <div class="tile">
+      <div class="tile-label">LPR 1Y</div>
+      <div class="tile-value">{{ .value }}</div>
+      <div class="tile-note">{{ .percentile }}</div>
+    </div>
+    {{ end }}
+  </div>
+
+  <p class="ov-call">
+    利率研判的顺序是「先水平、再斜率、后资金面」：水平决定票息安全垫，斜率决定久期该放在哪一段，
+    资金面只决定入场时点。三者同向时才是趋势，单日 DR 的尖峰不改曲线。
+  </p>
+  <p class="section-note">
+    资金面读数用银银间回购定盘利率（FDR001 / FDR007）替代 DR，日间差 0–5bp；
+    OMO 口径自 2026 年 11 月改为隔夜品种，跨期限比较时不要直接减点差。
+  </p>
+</section>
+
+{{ end }}
