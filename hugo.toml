@@ -25,7 +25,7 @@ enableEmoji = true
   currency = '¥'
 
   # --------------------------------------------------------
-  # 七层栏目体系（一级 + 二级）
+  # 栏目体系（六个一级栏目 + 二级子栏目）
   # 这是导航与首页 dashboard 的数据源，改这里即可增删栏目
   # --------------------------------------------------------
   [[params.sections]]
@@ -48,7 +48,7 @@ enableEmoji = true
     nameEN = 'Equity Research'
     slug = 'equity'
     icon = '📈'
-    description = '行业景气与拥挤、个股财务诊断、解禁供给与事件驱动。'
+    description = '行业景气与拥挤、个股财务诊断、解禁供给、事件驱动与产业链拆解。'
     subs = [
       { slug = 'industry', name = '行业洞察', nameEN = 'Industry Insight' },
       { slug = 'diagnosis', name = '个股诊断', nameEN = 'Stock Diagnosis' },
@@ -85,7 +85,7 @@ enableEmoji = true
     nameEN = 'Portfolio Strategy'
     slug = 'allocation'
     icon = '⚖️'
-    description = '从单资产研究落地到组合构建、再平衡与风控。'
+    description = '从单资产研究到组合构建：风险自测、BL 配置器与真实 ETF 回测。'
     subs = [
       { slug = 'framework', name = '配置框架', nameEN = 'Allocation Framework' },
       { slug = 'backtest', name = '组合回测', nameEN = 'Portfolio Backtest' },

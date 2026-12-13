@@ -1,6 +1,6 @@
 {{ define "main" }}
 
-{{/* 衍生品 / 另类：没有可靠公开日频序列的资产，不硬画图。
+{{/* 另类资产：没有可靠公开日频序列的资产，不硬画图。
      这个页面明确「研究边界、缺什么数据、当前用什么替代」，避免用空白页或假净值填充。 */}}
 {{ $alloc := index hugo.Data "allocation" }}
 {{ $base := .Site.Home.RelPermalink }}

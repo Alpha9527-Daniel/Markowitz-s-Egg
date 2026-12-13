@@ -41,7 +41,7 @@ collections:
 
   # —— 宏观：各子栏目 ——
   - name: "macro_cycle"
-    label: "宏观 · 周期观察"
+    label: "宏观 · 周期矩阵"
     folder: "content/macro/cycle"
     create: true
     slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
@@ -55,30 +55,6 @@ collections:
   - name: "macro_liquidity"
     label: "宏观 · 流动性图谱"
     folder: "content/macro/liquidity"
-    create: true
-    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
-    fields:
-      - { label: "标题", name: "title", widget: "string" }
-      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
-      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
-      - { label: "摘要", name: "summary", widget: "text", required: false }
-      - { label: "正文", name: "body", widget: "markdown" }
-
-  - name: "macro_global"
-    label: "宏观 · 全球格局"
-    folder: "content/macro/global"
-    create: true
-    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
-    fields:
-      - { label: "标题", name: "title", widget: "string" }
-      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
-      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
-      - { label: "摘要", name: "summary", widget: "text", required: false }
-      - { label: "正文", name: "body", widget: "markdown" }
-
-  - name: "macro_core"
-    label: "宏观 · 核心指标矩阵"
-    folder: "content/macro/core"
     create: true
     slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
     fields:
@@ -149,18 +125,6 @@ collections:
       - { label: "摘要", name: "summary", widget: "text", required: false }
       - { label: "正文", name: "body", widget: "markdown" }
 
-  - name: "equity_valuation"
-    label: "权益 · 估值定价"
-    folder: "content/equity/valuation"
-    create: true
-    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
-    fields:
-      - { label: "标题", name: "title", widget: "string" }
-      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
-      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
-      - { label: "摘要", name: "summary", widget: "text", required: false }
-      - { label: "正文", name: "body", widget: "markdown" }
-
   # —— 固收 ——
   - name: "bond_rate"
     label: "固收 · 利率研判"
@@ -212,7 +176,7 @@ collections:
       - { label: "正文", name: "body", widget: "markdown" }
 
   - name: "commodity_alternatives"
-    label: "商品 · 衍生品"
+    label: "商品 · 另类资产"
     folder: "content/commodity/alternatives"
     create: true
     slug: "{{year}}-{{month}}-{{day}}-{{slug}}"

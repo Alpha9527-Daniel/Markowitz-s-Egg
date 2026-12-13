@@ -31,7 +31,7 @@ STOCK_CACHE = DATA_DIR / "stock_diagnosis_cache"
 INDEX_CACHE = DATA_DIR / "index_quote_cache"
 CHAIN_CACHE = DATA_DIR / "chain_cache"
 
-# 七层栏目 → 二级子栏目（与 hugo.toml params.sections 对应）
+# 一级栏目 → 二级子栏目（与 hugo.toml params.sections 对应）
 SECTIONS = {
     "macro": {
         "name": "宏观",
@@ -51,6 +51,7 @@ SECTIONS = {
             "diagnosis": "个股诊断",
             "unlock": "解禁速览",
             "events": "事件驱动",
+            "chain": "产业链",
         }
     },
     "bond": {
@@ -65,7 +66,7 @@ SECTIONS = {
         "subs": {
             "energy": "能源",
             "metal": "金属",
-            "alternatives": "衍生品",
+            "alternatives": "另类资产",
         }
     },
     "allocation": {
@@ -73,6 +74,8 @@ SECTIONS = {
         "subs": {
             "framework": "配置框架",
             "backtest": "组合回测",
+            "quiz": "配置测验",
+            "bl": "BL 配置器",
         }
     },
 }

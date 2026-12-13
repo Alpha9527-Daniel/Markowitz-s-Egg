@@ -14,13 +14,14 @@ blog/
 ├── assets/
 │   ├── css/main.css       # Tailwind 入口 + 自定义样式（颜色 token 唯一来源）
 │   └── js/charts.js       # 图表加载唯一入口：按需载入 ECharts + fetch option JSON
-├── content/               # 内容（七层栏目）
-│   ├── macro/             # 宏观（周期/流动性/全球/核心/利率/贸易/汇率/人口）
+├── content/               # 内容（六个一级栏目）
+│   ├── macro/             # 宏观（周期/利率/流动性/贸易/汇率/人口）
 │   ├── equity/            # 权益研究（指数速览/行业洞察/个股诊断/解禁速览/事件驱动/产业链拆解）
 │   ├── bond/              # 固收（利率研判/信用观察）
 │   ├── commodity/         # 商品（能源/金属/另类资产）
 │   ├── allocation/        # 配置（配置框架/组合回测/配置测验/BL 配置器）
 │   ├── thoughts/          # 随想（手动深度文章）
+│   ├── write/             # 本地写作台（线上只读降级）
 │   └── about.md           # 关于
 ├── data/                  # 站点读数：market-snapshot（首页 KPI）、cycle-matrix、money-credit、
 │                          #   industrial、macro-indicators、liquidity、money-flow（货币/社融/存款）、
@@ -28,7 +29,9 @@ blog/
 │                          #   commodity-axis、allocation、sample-portfolios（首页样本组合）、
 │                          #   trade、trade-detail（进出口细项）、fx、population、policy-rates、
 │                          #   unlock、industry（行业总览快照）、
-│                          #   stock-diagnosis（-index/-list 配套）、events（事件日历）、freshness
+│                          #   stock-diagnosis（-index/-list 配套）、events（事件日历）、
+│                          #   chain-spec（产业链人工清单）、chain（环节快照）、
+│                          #   bl-config（BL 配置器参数）、freshness
 ├── layouts/               # 主题模板
 │   ├── _default/          # baseof / list / single
 │   ├── bond/              # 固收概览 + rate/credit 子页
@@ -36,11 +39,14 @@ blog/
 │   ├── allocation/        # 配置概览 + framework/backtest/quiz/bl 子页
 │   ├── thoughts/          # 随想列表 + essay/book 子页（带标签云、空状态）
 │   ├── macro/             # 宏观看板与六个专题页
-│   ├── equity/            # 权益看板与四个专题页
-│   └── partials/          # head/nav/hero-bar/freshness-banner/data-card/timeline/
+│   ├── equity/            # 权益看板与五个专题页
+│   ├── indices/           # 指数详情页（不上导航，只从权益顶部四张卡进）
+│   ├── write/             # 本地写作台
+│   └── partials/          # head/nav/hero-bar/freshness-banner/tile/board-cell/model-cards/
+│                          #   equity-index-cards/timeline-item/trail-strip/section-tabs/
 │                          #   signal-tag/thought-card/footer/chart-embed/stage-matrix/industry-cell
 ├── scripts/               # Python 数据管线
-│   ├── update.py          # 主入口（--all / 分模块 / --stock / --rebuild-industry / --events / --indices / --skip-network / --allow-stale）
+│   ├── update.py          # 主入口（--all / 分模块如 --chain --bl --portfolios / --skip-network / --allow-stale）
 │   ├── fetchers/          # 采集层（统一 cached_table / tag_meta 降级登记）
 │   ├── generators/        # 派生层（图表 option、周期矩阵、回测、新鲜度）
 │   ├── utils/             # config / pipeline（缓存与执行报告）/ json_io（压缩原子写）
@@ -49,7 +55,10 @@ blog/
 ├── tests/                 # 纯函数单测（96 项，python -m unittest discover -s tests -v）
 ├── static/
 │   ├── admin/             # Decap CMS 后台
+│   ├── allocation/        # BL 参数副本（data/ 不发布，前端 fetch 这份）
+│   ├── brand/             # 站点图标（svg / png / ico）
 │   ├── charts/            # 自动生成的图表 JSON（紧凑格式）
+│   ├── equity/            # 行业看板与个股诊断的前端数据（data/ 的 web 副本）
 │   └── js/vendor/         # build:assets 生成的 echarts.min.js（gitignore，不入库）
 ├── hugo.toml              # 站点配置（栏目/作者/品牌）
 ├── tailwind.config.js     # 只留字体与插件；颜色 token 不在此重复定义
@@ -75,12 +84,12 @@ hugo server -D              # 启动本地预览，打开 http://localhost:1313
 > 每次修改 `assets/css/main.css`、模板里的 Tailwind 类，或 `scripts/build-echarts.mjs`
 > 的组件清单后，需重新 `npm run build:assets`。`static/js/vendor/echarts.min.js`
 > 不入库，靠这条命令生成；缺了它，页面上的图表会显示可见的失败占位而不是空白。
-> 没有图表容器的页面不加载 ECharts（约 617 KB），图表 JSON 带按构建日期翻版的 `?v=` 指纹。
+> 没有图表容器的页面不加载 ECharts（约 628 KB），图表 JSON 带按构建日期翻版的 `?v=` 指纹。
 
 ### 工程校验
 
 ```bash
-python -m unittest discover -s tests -v              # 43 项纯函数测试
+python -m unittest discover -s tests -v              # 96 项纯函数测试
 npm run build:assets                                  # CSS + 定制 ECharts
 hugo --minify                                         # 生产构建
 node scripts/audit.mjs                                # 需先起 hugo server；自动定位 Chrome，1280/1920 两档
@@ -129,12 +138,12 @@ Decap CMS 通过 GitHub OAuth 认证。你需要自建一个 OAuth 服务（免�
 3. 把部署好的 OAuth 地址填入 `static/admin/config.yml` 的 `backend.base_url`（当前为占位符 `decapcms-auth.example.com`）。
 
 登录后即可在浏览器里：
-- **新建/编辑文章**：选择对应栏目（宏观·周期观察、权益·行业洞察……或随想），点「新建」填写标题、日期、标签、正文。
+- **新建/编辑文章**：选择对应栏目（宏观·周期矩阵、权益·行业洞察……或随想），点「新建」填写标题、日期、标签、正文。
 - **保存发布**：点「发布」后 Decap CMS 会生成 commit 提交到 `main` 分支，触发自动构建部署。
 
 ### 3.2 后台里怎么选栏目
 
-后台左侧集合列表与七层栏目一一对应，例如「宏观 · 周期观察」对应 `content/macro/cycle/`。随想文章对应「随想文章」集合。
+后台左侧集合列表与栏目目录一一对应，例如「宏观 · 周期矩阵」对应 `content/macro/cycle/`。随想文章对应「随想文章」集合。
 
 ---
 
@@ -171,12 +180,12 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 - **资产相关性**：`scripts/generators/correlation.py` 读本地 ETF 缓存算 60 日收益相关矩阵，输出 `static/charts/allocation/correlation.json` 与 `data/allocation.json` 的 `correlation` 段；已挂进 `update.py --allocation`，不联网。色阶是手写的（ECharts 的 visualMap 在 heatmap 上按维度索引着色，同值不同格会串色）。
 - **库存（基钦）周期**：两轴定义收在 `scripts/generators/inventory.py`，图和文字共用一套，避免各写一遍后漂移。需求轴是营业收入**单月**同比的 3 个月均值——累计同比自带年内衰减（年初高、年末低），散点会被一条季节性斜带盖住；单月口径由累计值相减得到，先用 3 倍 MAD 缩尾压掉基数修订造成的尖峰。四象限按两轴的历史中位数分割，不用 0：存货同比长期为正，以 0 分割等于永远站在「高库存」一侧。阶段看方向（3 个月变动），位置看水平（相对中位数），两者不一致时以方向为准，页面会把错位写出来。
 - **全球利率层**：美债 10Y 实际利率（FRED `DFII10`）与 10Y 盈亏平衡通胀（`T10YIE`）走 FRED 的 CSV 直出，免 key；中美利差用 akshare 的中美国债收益率配对表，同一张表同一天同一个收盘时点。两个坑：① 这台机器上 `requests` 走系统代理会稳定 ReadTimeout，而 `curl` 走同一条隧道 1 秒返回，所以抓取走子进程 curl；② 带自定义 `-A` UA 的 curl 会被 FRED 限流卡满超时（rc=28，0 字节），必须不带 UA。实际利差要求名义与实际落在**同一个交易日**（inner join，不 ffill），否则读者拿 `名义 = 实际 + 通胀差` 会算不平。中国没有 TIPS，中国实际利率用 10Y − CPI 近似，CPI 按次月中旬生效，避免用当月未公布的数据。
-- **行业观测看板（Industry-Insight）**：整页搬进站点，不再 iframe 嵌别人。页面是 `layouts/equity/industry/list.html`——一个**不带站点外壳的完整 HTML**（没有 `{{ define "main" }}`，所以 `baseof` 不参与），路由在 `/equity/industry/`，侧栏底部有回权益的入口。前端与数据在 `static/equity/industry/`：`app.js`、`style.css`、`local.css`、`data/{latest,dates,etf,news}.json` + `data/daily/YYYYMMDD.json`（86 天）+ `data/history/<code>.json`（31 个行业）。**本站的改动只写 `local.css`**（窄屏折叠侧栏、顶栏折行、回链），不写进 `style.css`——`--ii-code` 会用上游文件整份覆盖 `style.css`，写在里面的补丁会被静默冲掉，手机上立刻横向溢出而且不报错。覆盖后 `_patch_css()` 还会把 Google Fonts 的 `@import` 和字体栈重打一遍。
+- **行业观测看板（Industry-Insight）**：整页搬进站点，不再 iframe 嵌别人。页面是 `layouts/equity/industry/list.html`——一个**不带站点外壳的完整 HTML**（没有 `{{ define "main" }}`，所以 `baseof` 不参与），路由在 `/equity/industry/`，侧栏底部有回权益的入口。前端与数据在 `static/equity/industry/`：`app.js`、`style.css`、`local.css`、`data/{latest,dates,etf,news}.json` + `data/daily/YYYYMMDD.json`（89 天）+ `data/history/<code>.json`（31 个行业）。**本站的改动只写 `local.css`**（窄屏折叠侧栏、顶栏折行、回链），不写进 `style.css`——`--ii-code` 会用上游文件整份覆盖 `style.css`，写在里面的补丁会被静默冲掉，手机上立刻横向溢出而且不报错。覆盖后 `_patch_css()` 还会把 Google Fonts 的 `@import` 和字体栈重打一遍。
   `app.js` 里写死了 `var DATA = 'data/'`，页面在 `/equity/industry/` 时正好解析到 `/equity/industry/data/`——**所以前端代码一行没改**，只动了三处：① 删掉 `@import` 的 Google Fonts（取不到会拖住整份样式表，且本站一直不发外部字体请求），等宽字体补了 Cascadia/Consolas 系统栈；② 窄屏补丁（`@media (max-width: 900px)`：侧栏收起、顶栏折行、表格自己横向滚）写在 `local.css` 里，不碰上游 `style.css`——上游按桌面设计，390px 下整页会横向溢出；③ 侧栏底部加 `← 权益` 回链。桌面端观感与上游一致。
   数据由 `python scripts/update.py --industry-insight` 同步（读上游 Pages，**daily 只增不改、history 每次覆盖**，`--ii-code` 连前端一起覆盖、`--ii-prune` 清掉归档窗口外的快照）。已挂进 `--all`，拉不到只告警不中断。上游自己的 Actions 每天 06:00 更新，这边跟着搬。
-  **旧的自动报告链路已停**（2026-11-29）：`update.py` 不再生成 `content/equity/industry/YYYY-MM-DD.md` 与那三张图，`--industry` 只留作提示入口：打印停用说明后退出（老脚本跑过来能看到该换成什么，而不是一句 `unrecognized arguments`）。看板自带 86 天日期切换，按日归档的旧文章没有增量价值。历史文章 `/equity/industry/2026-11-22/` 与 `static/charts/equity/` 下三张图已于 2026-11-29 一并下架；旧的抓取脚本 `scripts/fetchers/industry_data.py` 与其缓存 `.cache/data/industry_cache/` 同批删除。权益页那条"历史报告"链接是 `.RegularPages` 动态遍历，没有页面时整段不渲染，将来若再挂文章会自动出现。**`update.py` 现在对 `content/` 只读**：`update_macro` 不再写 `content/macro/dashboard/YYYY-MM-DD.md`（该目录连同两篇旧快照已于 2026-11-29 下架，`/macro/` 自己就是看板），`generators/markdown_gen.py` 已删除。脚本落盘的只有 `data/*.json`（站点读数）与 `static/charts/*.json`（图表 option），文章一律手写——自动产出的按日快照没有增量价值，还会把栏目列表冲成一串同标题的日期。
+  **旧的自动报告链路已停**（2026-11-29）：`update.py` 不再生成 `content/equity/industry/YYYY-MM-DD.md` 与那三张图，`--industry` 只留作提示入口：打印停用说明后退出（老脚本跑过来能看到该换成什么，而不是一句 `unrecognized arguments`）。看板自带 89 天日期切换，按日归档的旧文章没有增量价值。历史文章 `/equity/industry/2026-11-22/` 与 `static/charts/equity/` 下三张图已于 2026-11-29 一并下架；旧的抓取脚本 `scripts/fetchers/industry_data.py` 与其缓存 `.cache/data/industry_cache/` 同批删除。权益页那条"历史报告"链接是 `.RegularPages` 动态遍历，没有页面时整段不渲染，将来若再挂文章会自动出现。**`update.py` 现在对 `content/` 只读**：`update_macro` 不再写 `content/macro/dashboard/YYYY-MM-DD.md`（该目录连同两篇旧快照已于 2026-11-29 下架，`/macro/` 自己就是看板），`generators/markdown_gen.py` 已删除。脚本落盘的只有 `data/*.json`（站点读数）与 `static/charts/*.json`（图表 option），文章一律手写——自动产出的按日快照没有增量价值，还会把栏目列表冲成一串同标题的日期。
 - **首页（`layouts/index.html`）**：四块，从上到下——首屏、栏目、概览、随想。首屏（`partials/hero-bar.html`）分左右两栏：左边约 2/3 是一个窗口，按 7 秒轮播四张图——「普林格六阶段」（表）、`/charts/macro/quadrant.json`（增长 × 通胀）、`/charts/macro/money-credit-compact.json`（货币 × 信用）、`/charts/macro/inventory-quadrant-compact.json`（库存周期：营收 × 产成品存货）；日期旁一排气泡指示当前位置，页签和气泡都能点。**结论跟着当前视图走**：轮播到哪张，下面那句就只说那张的结论（六阶段的阶段名 + 逻辑 / 象限的落点 + 占优资产 / 货币-信用两轴读数 + 象限含义 / 库存的点位与方向），四句叠在同一个 grid 格里，高度恒等于最长那句，切换时不跳。右边 1/3 是样本组合同区间回测表（上证综指全收益 / 国债 10Y / 黄金 / 风险平价 / 60-40 / Black-Litterman 占位）。所有视图都叠在同一个 grid 格子里只淡出不隐藏（`visibility` 而非 `display:none`），这样 ECharts 初始化时量得到真实尺寸；四个 pane 的「图 + 图注」高度配平在同一档（341px），轮播时窗口不抖。首屏不再摆四个模型的并列读数——需要分歧细节的去 `/macro/cycle/`。「概览」是四行四栏，`layouts/partials/board-cell.html` 渲染单格：宏观（CPI / PPI / PMI / 信用脉冲）、股权（ERP、ERP 5 年分位、风险平价权重、风险贡献）、债券（10Y、期限利差 10Y−2Y、信用利差 AA、中美 10Y）、商品（金 / 油 / 铜、商品价格指数 6 个月）。数字全部取自现成 JSON 字段，模板里不做派生计算，口径跟着各数据文件走。页面面向专业读者，不放"怎么看这个站"的导览文案。
-- **固收 / 商品 / 配置 / 随想（2026-12-13）**：四个板块概览统一成宏观看板的骨架——`page-head`（标题 + 英文副题 + 导语）→ `section-tabs` → `section-head` + `tile-grid` 读数 → `sheet` 图表（标题只放 sheet 头，图内不重复画）→ `ov-call` 结论。子栏目也各自有 list 布局，不再因为找不到 `layouts/<section>/<sub>/list.html` 而回落到父级概览：固收拆「利率研判 / 信用观察」，商品拆「能源 / 金属 / 衍生品」，配置拆「配置框架 / 组合回测」，随想拆「认知随笔 / 读书笔记」。没有可靠日频数据的另类资产（REITs、商品 CTA）明确写研究边界，不画假净值。
+- **固收 / 商品 / 配置 / 随想（2026-12-13）**：四个板块概览统一成宏观看板的骨架——`page-head`（标题 + 英文副题 + 导语）→ `section-tabs` → `section-head` + `tile-grid` 读数 → `sheet` 图表（标题只放 sheet 头，图内不重复画）→ `ov-call` 结论。子栏目也各自有 list 布局，不再因为找不到 `layouts/<section>/<sub>/list.html` 而回落到父级概览：固收拆「利率研判 / 信用观察」，商品拆「能源 / 金属 / 另类资产」，配置拆「配置框架 / 组合回测 / 配置测验 / BL 配置器」，随想拆「认知随笔 / 读书笔记」。没有可靠日频数据的另类资产（REITs、商品 CTA）明确写研究边界，不画假净值。
 - **配置测验（`/allocation/quiz/`，2026-12 新增）**：十道题（年龄/收入稳定性/结余率/期限/负债/备用金/经历/亏损反应/收入相关性/偏好）→ 0–30 分 → 五档风险等级 → 大类权重（权益/固收/黄金），再接目标缺口测算：本金 + 月投入 + 年限 + 目标 → 低/中/高三档情景下的期末金额、缺口与「需要的月投入」。**收益率三档是情景假设而非预测**，页面用「情景」而非「预期」措辞；金额用月复利、按风险档给区间。答案与目标参数写进 URL（`?a=...&p=...&m=...&n=...&t=...`），可分享同一个结果。全部前端计算，无后端。
 - **BL 配置器（`/allocation/bl/`，2026-12 新增）**：风险平价做先验，观点只负责调整。四个滑块 = 权益 / 固收 / 商品 / 「沪深300 − 科创50」，单位是 σ：0 表示没有观点，后验权重必须与先验逐位相同（这是算法自检）；±1 表示认为该判断能兑现约 1σ。算式：Π = δ·Σ·w_rp → Q = P·Π + tilt·σ_view → Ω = τ·diag(PΣPᵀ) → μ = Π + ΣPᵀ(PΣPᵀ+Ω)⁻¹(Q−PΠ) → 带上下界的均值-方差求解。数据侧 `fetchers/allocation_data.py::fetch_bl_panel`（四资产 ETF，三年）与 `generators/bl_config.py`，`python scripts/update.py --bl`（`--all` 已覆盖），产物 `data/bl-config.json` + `static/allocation/bl-config.json`（Hugo 不发布 `data/`，前端 fetch 不到）。三个口径坑：① 债券年化波动只有 0.8%，纯均值-方差会把任何一点收益差放大成角点解，求解时对偏离先验加二次惩罚 κ=1.5；② 588000 在 2026-11-27 有 +17.4% 的跳空（超出 ETF 10% 涨跌幅限制，属复权口径异常），日收益按 ±10.5% 截尾并把截尾数量写进 payload；③ 零观点不能靠求解器"收敛到"先验，要直接返回先验，否则浮点误差在平坦方向上能放大出半个百分点。
 - 改完 CSS 要重编译 Tailwind：`npx tailwindcss -i ./assets/css/main.css -o ./assets/css/main.built.css --minify`。
@@ -414,7 +423,7 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 | 要改什么 | 改哪里 |
 |---|---|
 | 博客名 / 作者 | `hugo.toml` 的 `title`、`[params] author/brandCN/brandEN` |
-| 增删栏目 | `hugo.toml` 的 `[[params.sections]]`，同时加对应 `content/<slug>/` 目录和 `static/admin/config.yml` 集合 |
+| 增删栏目 | `hugo.toml` 的 `[[params.sections]]`，同时加对应 `content/<slug>/` 目录；需要后台发文再加 `static/admin/config.yml` 集合（纯看板页不必加） |
 | 换域名 | `hugo.toml` 的 `baseURL`，自定义域名再加 `static/CNAME` 文件 |
 | 后台仓库地址 | `static/admin/config.yml` 的 `backend.repo` |
 | 定时时间 | `.github/workflows/deploy.yml` 的 `schedule.cron` |
@@ -427,7 +436,7 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 
 ## 八、路线图
 
-- [x] Hugo 骨架 + 七层栏目 + 深色主题
+- [x] Hugo 骨架 + 六个栏目 + 深色主题
 - [x] Decap CMS 后台
 - [x] GitHub Actions 自动部署
 - [x] 行业观测看板整页搬进站点（Industry-Insight，前端 + 数据同步）
@@ -440,4 +449,5 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 - [x] 自托管定制 ECharts（按需加载）、OG/Twitter 元信息、首屏 tab 键盘可访问性
 - [ ] 搜索功能（Pagefind）
 - [ ] 暗黑/浅色切换
-- [ ] Black-Litterman 组合（首页样本组合表里已留占位行）
+- [x] Black-Litterman 配置器（`/allocation/bl/`，风险平价先验 + 观点滑块）
+- [ ] 样本组合表里的 Black-Litterman 回测行（仍是占位，未接净值）
