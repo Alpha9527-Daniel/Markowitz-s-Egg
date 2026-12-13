@@ -705,6 +705,25 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
           f"{payload['observations']} 个交易日）")
 
 
+def update_bl(use_cache: bool = True, offline: bool = False):
+    """BL 配置器：风险平价先验 → 观点后验的静态参数（data/bl-config.json）"""
+    print("\n[BL 配置器] 四资产协方差与风险平价先验")
+    from fetchers.allocation_data import fetch_bl_panel
+    from generators import bl_config
+
+    prices, sources = fetch_bl_panel(str(ALLOCATION_CACHE), years=3,
+                                     use_cache=use_cache, offline=offline)
+    payload = bl_config.build(prices, sources)
+    bl_config.write_outputs(
+        payload, SNAPSHOT_DIR,
+        Path(__file__).resolve().parent.parent / "static" / "allocation" / "bl-config.json",
+    )
+    vols = " / ".join(f"{a['name']} {a['vol'] * 100:.1f}%" for a in payload["assets"])
+    wts = " / ".join(f"{a['name']} {a['weight_rp'] * 100:.1f}%" for a in payload["assets"])
+    print(f"  截至 {payload['as_of']}，年化波动：{vols}")
+    print(f"  风险平价先验：{wts}")
+
+
 def update_chain(use_cache: bool = True, offline: bool = False):
     """产业链拆解：人工清单 + 当日快照 → data/chain.json"""
     print("\n[产业链] AI 链与集成电路链的环节快照")
@@ -1188,6 +1207,7 @@ def main():
     parser.add_argument("--bond", action="store_true", help="仅固收")
     parser.add_argument("--cycle", action="store_true", help="仅周期矩阵")
     parser.add_argument("--allocation", action="store_true", help="仅资产配置回测")
+    parser.add_argument("--bl", action="store_true", help="仅 BL 配置器（四资产协方差 + 风险平价先验）")
     parser.add_argument("--industrial", action="store_true", help="仅工业增加值与库存周期")
     parser.add_argument("--axis", action="store_true", help="仅商品轴（普林格商品腿）")
     parser.add_argument("--indicators", action="store_true", help="仅 P0 宏观指标层")
@@ -1272,6 +1292,7 @@ def main():
                                          offline=offline)),
         ("allocation", args.allocation,
          lambda: update_allocation(use_cache=use_cache, offline=offline)),
+        ("bl", args.bl, lambda: update_bl(use_cache=use_cache, offline=offline)),
         # 放在最后：全量更新后立刻按新日期扫描，个别模块失败也能在页面/日志里看出来
         ("freshness", args.freshness, update_freshness),
     ]

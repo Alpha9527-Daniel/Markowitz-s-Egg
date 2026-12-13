@@ -89,6 +89,8 @@ enableEmoji = true
     subs = [
       { slug = 'framework', name = '配置框架', nameEN = 'Allocation Framework' },
       { slug = 'backtest', name = '组合回测', nameEN = 'Portfolio Backtest' },
+      { slug = 'quiz', name = '配置测验', nameEN = 'Portfolio Check-up' },
+      { slug = 'bl', name = 'BL 配置器', nameEN = 'BL Builder' },
     ]
 
   [[params.sections]]

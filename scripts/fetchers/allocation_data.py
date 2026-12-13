@@ -207,3 +207,72 @@ def fetch_price_panel(
     if len(prices) < 300:
         raise RuntimeError(f"共同交易日仅 {len(prices)} 天，无法执行回测")
     return prices, sources
+
+
+# ---------------------------------------------------------------------------
+# BL 配置器的四资产面板
+# 与回测的三资产（300/债/金）不同：BL 要在权益内部再做「沪深300 vs 科创50」
+# 的相对观点，所以权益拆成两只 ETF，先验也随之变成 4 资产风险平价。
+# ---------------------------------------------------------------------------
+BL_ASSETS = {
+    "equity": {
+        "symbol": "510300",
+        "name": "沪深300ETF",
+        "asset_class": "权益",
+        "color": "#c2181f",
+    },
+    "growth": {
+        "symbol": "588000",
+        "name": "科创50ETF",
+        "asset_class": "权益",
+        "color": "#6f86d6",
+    },
+    "bond": {
+        "symbol": "511010",
+        "name": "5年期国债ETF",
+        "asset_class": "固收",
+        "color": "#a8801f",
+    },
+    "gold": {
+        "symbol": "518880",
+        "name": "黄金ETF",
+        "asset_class": "商品",
+        "color": "#e7c96a",
+    },
+}
+
+
+def fetch_bl_panel(
+    cache_dir: str,
+    years: int = 3,
+    use_cache: bool = True,
+    offline: bool = False,
+) -> tuple[pd.DataFrame, list[dict]]:
+    """BL 配置器用的四资产共同交易日价格矩阵。
+
+    与回测面板共用同一套缓存目录与降级逻辑（东财 → 腾讯 → 旧缓存），
+    只是资产集合不同、窗口短一些：BL 的协方差用近 500 日，3 年数据足够。
+    """
+    cache = Path(cache_dir)
+    cache.mkdir(parents=True, exist_ok=True)
+    end = pd.Timestamp.now().normalize()
+    start = end - pd.DateOffset(years=years)
+
+    series = []
+    sources = []
+    for key, cfg in BL_ASSETS.items():
+        df, meta = fetch_one(cfg["symbol"], cache, start, end, use_cache, offline)
+        series.append(df.rename(columns={"close": key}).set_index("date")[key])
+        sources.append({
+            "key": key,
+            **cfg,
+            **meta,
+            "last_date": df["date"].max().strftime("%Y-%m-%d"),
+            "rows": len(df),
+        })
+        print(f"  [BL] {cfg['name']}({cfg['symbol']}): {len(df)} 条，{meta['source']}")
+
+    prices = pd.concat(series, axis=1, join="inner").dropna().sort_index()
+    if len(prices) < 250:
+        raise RuntimeError(f"共同交易日仅 {len(prices)} 天，不足以估计协方差")
+    return prices, sources

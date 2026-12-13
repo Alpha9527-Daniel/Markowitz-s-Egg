@@ -19,7 +19,7 @@ blog/
 │   ├── equity/            # 权益研究（指数速览/行业洞察/个股诊断/解禁速览/事件驱动/产业链拆解）
 │   ├── bond/              # 固收（利率研判/信用观察）
 │   ├── commodity/         # 商品（能源/金属/另类资产）
-│   ├── allocation/        # 配置（配置框架/组合回测）
+│   ├── allocation/        # 配置（配置框架/组合回测/配置测验/BL 配置器）
 │   ├── thoughts/          # 随想（手动深度文章）
 │   └── about.md           # 关于
 ├── data/                  # 站点读数：market-snapshot（首页 KPI）、cycle-matrix、money-credit、
@@ -33,7 +33,7 @@ blog/
 │   ├── _default/          # baseof / list / single
 │   ├── bond/              # 固收概览 + rate/credit 子页
 │   ├── commodity/         # 商品概览 + energy/metal/alternatives 子页
-│   ├── allocation/        # 配置概览 + framework/backtest 子页
+│   ├── allocation/        # 配置概览 + framework/backtest/quiz/bl 子页
 │   ├── thoughts/          # 随想列表 + essay/book 子页（带标签云、空状态）
 │   ├── macro/             # 宏观看板与六个专题页
 │   ├── equity/            # 权益看板与四个专题页
@@ -46,7 +46,7 @@ blog/
 │   ├── utils/             # config / pipeline（缓存与执行报告）/ json_io（压缩原子写）
 │   ├── build-echarts.mjs  # 定制 ECharts bundle（esbuild 按需注册）
 │   └── audit.mjs          # 桌面两档宽度的页面巡检（Puppeteer）
-├── tests/                 # 纯函数单测（87 项，python -m unittest discover -s tests -v）
+├── tests/                 # 纯函数单测（96 项，python -m unittest discover -s tests -v）
 ├── static/
 │   ├── admin/             # Decap CMS 后台
 │   ├── charts/            # 自动生成的图表 JSON（紧凑格式）
@@ -177,6 +177,8 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
   **旧的自动报告链路已停**（2026-11-29）：`update.py` 不再生成 `content/equity/industry/YYYY-MM-DD.md` 与那三张图，`--industry` 只留作提示入口：打印停用说明后退出（老脚本跑过来能看到该换成什么，而不是一句 `unrecognized arguments`）。看板自带 86 天日期切换，按日归档的旧文章没有增量价值。历史文章 `/equity/industry/2026-11-22/` 与 `static/charts/equity/` 下三张图已于 2026-11-29 一并下架；旧的抓取脚本 `scripts/fetchers/industry_data.py` 与其缓存 `.cache/data/industry_cache/` 同批删除。权益页那条"历史报告"链接是 `.RegularPages` 动态遍历，没有页面时整段不渲染，将来若再挂文章会自动出现。**`update.py` 现在对 `content/` 只读**：`update_macro` 不再写 `content/macro/dashboard/YYYY-MM-DD.md`（该目录连同两篇旧快照已于 2026-11-29 下架，`/macro/` 自己就是看板），`generators/markdown_gen.py` 已删除。脚本落盘的只有 `data/*.json`（站点读数）与 `static/charts/*.json`（图表 option），文章一律手写——自动产出的按日快照没有增量价值，还会把栏目列表冲成一串同标题的日期。
 - **首页（`layouts/index.html`）**：四块，从上到下——首屏、栏目、概览、随想。首屏（`partials/hero-bar.html`）分左右两栏：左边约 2/3 是一个窗口，按 7 秒轮播四张图——「普林格六阶段」（表）、`/charts/macro/quadrant.json`（增长 × 通胀）、`/charts/macro/money-credit-compact.json`（货币 × 信用）、`/charts/macro/inventory-quadrant-compact.json`（库存周期：营收 × 产成品存货）；日期旁一排气泡指示当前位置，页签和气泡都能点。**结论跟着当前视图走**：轮播到哪张，下面那句就只说那张的结论（六阶段的阶段名 + 逻辑 / 象限的落点 + 占优资产 / 货币-信用两轴读数 + 象限含义 / 库存的点位与方向），四句叠在同一个 grid 格里，高度恒等于最长那句，切换时不跳。右边 1/3 是样本组合同区间回测表（上证综指全收益 / 国债 10Y / 黄金 / 风险平价 / 60-40 / Black-Litterman 占位）。所有视图都叠在同一个 grid 格子里只淡出不隐藏（`visibility` 而非 `display:none`），这样 ECharts 初始化时量得到真实尺寸；四个 pane 的「图 + 图注」高度配平在同一档（341px），轮播时窗口不抖。首屏不再摆四个模型的并列读数——需要分歧细节的去 `/macro/cycle/`。「概览」是四行四栏，`layouts/partials/board-cell.html` 渲染单格：宏观（CPI / PPI / PMI / 信用脉冲）、股权（ERP、ERP 5 年分位、风险平价权重、风险贡献）、债券（10Y、期限利差 10Y−2Y、信用利差 AA、中美 10Y）、商品（金 / 油 / 铜、商品价格指数 6 个月）。数字全部取自现成 JSON 字段，模板里不做派生计算，口径跟着各数据文件走。页面面向专业读者，不放"怎么看这个站"的导览文案。
 - **固收 / 商品 / 配置 / 随想（2026-12-13）**：四个板块概览统一成宏观看板的骨架——`page-head`（标题 + 英文副题 + 导语）→ `section-tabs` → `section-head` + `tile-grid` 读数 → `sheet` 图表（标题只放 sheet 头，图内不重复画）→ `ov-call` 结论。子栏目也各自有 list 布局，不再因为找不到 `layouts/<section>/<sub>/list.html` 而回落到父级概览：固收拆「利率研判 / 信用观察」，商品拆「能源 / 金属 / 衍生品」，配置拆「配置框架 / 组合回测」，随想拆「认知随笔 / 读书笔记」。没有可靠日频数据的另类资产（REITs、商品 CTA）明确写研究边界，不画假净值。
+- **配置测验（`/allocation/quiz/`，2026-12 新增）**：十道题（年龄/收入稳定性/结余率/期限/负债/备用金/经历/亏损反应/收入相关性/偏好）→ 0–30 分 → 五档风险等级 → 大类权重（权益/固收/黄金），再接目标缺口测算：本金 + 月投入 + 年限 + 目标 → 低/中/高三档情景下的期末金额、缺口与「需要的月投入」。**收益率三档是情景假设而非预测**，页面用「情景」而非「预期」措辞；金额用月复利、按风险档给区间。答案与目标参数写进 URL（`?a=...&p=...&m=...&n=...&t=...`），可分享同一个结果。全部前端计算，无后端。
+- **BL 配置器（`/allocation/bl/`，2026-12 新增）**：风险平价做先验，观点只负责调整。四个滑块 = 权益 / 固收 / 商品 / 「沪深300 − 科创50」，单位是 σ：0 表示没有观点，后验权重必须与先验逐位相同（这是算法自检）；±1 表示认为该判断能兑现约 1σ。算式：Π = δ·Σ·w_rp → Q = P·Π + tilt·σ_view → Ω = τ·diag(PΣPᵀ) → μ = Π + ΣPᵀ(PΣPᵀ+Ω)⁻¹(Q−PΠ) → 带上下界的均值-方差求解。数据侧 `fetchers/allocation_data.py::fetch_bl_panel`（四资产 ETF，三年）与 `generators/bl_config.py`，`python scripts/update.py --bl`（`--all` 已覆盖），产物 `data/bl-config.json` + `static/allocation/bl-config.json`（Hugo 不发布 `data/`，前端 fetch 不到）。三个口径坑：① 债券年化波动只有 0.8%，纯均值-方差会把任何一点收益差放大成角点解，求解时对偏离先验加二次惩罚 κ=1.5；② 588000 在 2026-11-27 有 +17.4% 的跳空（超出 ETF 10% 涨跌幅限制，属复权口径异常），日收益按 ±10.5% 截尾并把截尾数量写进 payload；③ 零观点不能靠求解器"收敛到"先验，要直接返回先验，否则浮点误差在平坦方向上能放大出半个百分点。
 - 改完 CSS 要重编译 Tailwind：`npx tailwindcss -i ./assets/css/main.css -o ./assets/css/main.built.css --minify`。
 
 ---

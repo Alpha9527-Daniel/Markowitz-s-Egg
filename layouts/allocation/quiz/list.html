@@ -1,0 +1,96 @@
+{{ define "main" }}
+
+{{/* 配置测验 + 规划：十道题定风险档，再用目标缺口反推需要多少投入。
+     全部在前端算，成绩写进 URL 可分享；不承诺收益，只给区间。 */}}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">一 · 十个问题</h2>
+    <span class="section-aside" id="qz-progress">已答 0 / 10</span>
+  </div>
+
+  <div class="qz-questions" id="qz-questions"></div>
+
+  <p class="section-note">
+    题目只问事实和反应，不问"你的风险偏好高不高"——自我评价往往比实际行为乐观。
+    选项不显示分值，按真实情况选就好；改选任意一题，下面的档位和权重会立刻跟着变。
+  </p>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">二 · 你的风险档</h2>
+    <span class="section-aside" id="qz-score">等待作答</span>
+  </div>
+
+  <div id="qz-card">
+    <div class="qz-empty">答完上面的题，这里会给出风险档与对应的大类权重。</div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">三 · 目标缺口</h2>
+    <span class="section-aside">按你所在风险档的收益率区间试算</span>
+  </div>
+
+  <div class="qz-presets" id="qz-presets">
+    <button type="button" class="qz-preset" data-goal="retire">养老 · 200 万 / 20 年</button>
+    <button type="button" class="qz-preset" data-goal="edu">教育 · 100 万 / 10 年</button>
+    <button type="button" class="qz-preset" data-goal="house">首付 · 80 万 / 5 年</button>
+    <button type="button" class="qz-preset" data-goal="fire">自由 · 500 万 / 25 年</button>
+  </div>
+
+  <div class="qz-inputs">
+    <label class="qz-input">
+      <span>现有本金（万元）</span>
+      <input type="number" id="qz-p" value="50" min="0" step="5">
+    </label>
+    <label class="qz-input">
+      <span>每月投入（元）</span>
+      <input type="number" id="qz-m" value="3000" min="0" step="500">
+    </label>
+    <label class="qz-input">
+      <span>投资年限（年）</span>
+      <input type="number" id="qz-n" value="15" min="1" max="40" step="1">
+    </label>
+    <label class="qz-input">
+      <span>目标金额（万元）</span>
+      <input type="number" id="qz-t" value="300" min="1" step="10">
+    </label>
+  </div>
+
+  <div class="qz-plan" id="qz-plan">
+    <div class="qz-empty">填好上面四项，这里会给出三档情景下的期末金额与缺口。</div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">四 · 口径与边界</h2>
+    <span class="section-aside">读结果前先看这三行</span>
+  </div>
+
+  <ul class="section-note qz-notes">
+    <li>收益率三档是<strong>情景假设</strong>，不是收益预测。真实路径会有回撤，某一年 -20% 完全可能，所以测算只用来判断"量级对不对"，不用来定每月该存多少。</li>
+    <li>权重是大类比例，落地时还要处理三件事：留 6 个月开支的现金（不计入组合）、单只基金/个股不超过权益部分的 20%、每年或偏离 5 个百分点时再平衡。</li>
+    <li>如果你有 2 年内要用的钱（首付、学费、看病），那部分不参与这套配置，放货基或短债——期限错配是家庭资产最常见的亏损来源。</li>
+  </ul>
+</section>
+
+<script>
+window.QZ_CONFIG = { home: "{{ $base }}" };
+</script>
+{{ $qzjs := resources.Get "js/allocation-quiz.js" }}
+{{ if hugo.IsProduction }}{{ $qzjs = $qzjs | minify | fingerprint }}{{ end }}
+<script src="{{ $qzjs.RelPermalink }}" defer></script>
+
+{{ end }}

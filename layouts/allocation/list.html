@@ -12,6 +12,29 @@
 
 {{ partial "section-tabs.html" . }}
 
+{{/* ===== 00 两个工具：测验定位风险档，BL 配置器调结构 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">两个工具</h2>
+    <span class="section-aside">先测风险档，再调结构</span>
+  </div>
+
+  <div class="tool-grid">
+    <a class="tool-card" href="{{ $base }}allocation/quiz/">
+      <span class="tool-kicker">01 · 测验与规划</span>
+      <span class="tool-title">我适合什么样的组合</span>
+      <span class="tool-desc">十道题定风险档，再拿目标缺口算每月要投多少。不预测收益，只给区间。</span>
+      <span class="tool-go">开始测验 →</span>
+    </a>
+    <a class="tool-card" href="{{ $base }}allocation/bl/">
+      <span class="tool-kicker">02 · BL 配置器</span>
+      <span class="tool-title">我的观点值多少权重</span>
+      <span class="tool-desc">以风险平价为基准，给权益、固收、商品推一个超配或低配，实时看权重怎么变。</span>
+      <span class="tool-go">打开配置器 →</span>
+    </a>
+  </div>
+</section>
+
 {{ with $alloc }}
 {{ $s := .metrics.strategy }}
 {{ $b := .metrics.benchmark }}

@@ -27,6 +27,7 @@ const PATHS = ['/', '/macro/', '/macro/cycle/', '/macro/rate/', '/macro/liquidit
   '/bond/', '/bond/rate/', '/bond/credit/',
   '/commodity/', '/commodity/energy/', '/commodity/metal/', '/commodity/alternatives/',
   '/allocation/', '/allocation/framework/', '/allocation/backtest/',
+  '/allocation/quiz/', '/allocation/bl/',
   '/thoughts/', '/thoughts/essay/', '/thoughts/book/',
   '/macro/cycle/2026-11-23-three-cycle-models/'];
 
