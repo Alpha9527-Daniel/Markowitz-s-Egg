@@ -15,6 +15,7 @@
   body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
   .wrap{max-width:860px;margin:0 auto;padding:40px 24px 80px}
   .kicker{font:11px/1 var(--font-mono);letter-spacing:.12em;color:var(--gold-ink);text-transform:uppercase}
+  .jump{float:right;text-transform:none;letter-spacing:0;color:var(--gold-ink);text-decoration:none;border-bottom:1px solid var(--gold)}
   h1{font:400 30px/1.3 var(--font-display);margin:12px 0 6px}
   h2{font:500 17px/1.4 var(--font-display);margin:0 0 14px}
   .lede{color:var(--muted);font-size:13px;margin:0 0 8px}
@@ -64,7 +65,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="kicker">Markowitz's Egg · local-only</div>
+  <div class="kicker">Markowitz's Egg · local-only<a class="jump" href="http://127.0.0.1:1313/write/">写随想 ↗</a></div>
   <h1>BL 调参台<span class="local-badge">仅本机</span></h1>
   <p class="lede">风险平价做先验，观点只负责调整。这里只在你电脑上跑，滑块不会出现在公开博客；算法与 <code>scripts/generators/bl_config.py</code> 同一套。</p>
   <div class="asof" id="asof">加载中…</div>

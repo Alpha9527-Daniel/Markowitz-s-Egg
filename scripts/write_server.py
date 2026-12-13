@@ -8,6 +8,10 @@
   GET    /api/thoughts/<slug>     读一篇（含正文）
   POST   /api/thoughts            新建或更新（JSON: title/date/slug/tags/summary/draft/body）
   DELETE /api/thoughts/<slug>     移到 .cache/trash/，不真删
+  GET    /api/publish/status      远端、分支、是否已配置推送
+  POST   /api/publish             把这篇随想单独提交（有远端才 push）
+
+发布只 git add 这一篇的文件，不碰工作区里的其他改动（例如 BL 目标）。
 
 用法：
     python scripts/write_server.py            # 前台常驻
@@ -19,6 +23,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import threading
 import webbrowser
 from datetime import datetime
@@ -136,8 +141,8 @@ def render_doc(doc: dict) -> str:
     return "\n".join(front) + "\n\n" + body + "\n"
 
 
-def find_by_slug(slug: str) -> Path | None:
-    for p in THOUGHTS.glob(f"*-{slug}.md"):
+def find_by_slug(slug: str, root: Path = ROOT) -> Path | None:
+    for p in (root / "content" / "thoughts").glob(f"*-{slug}.md"):
         return p
     return None
 
@@ -156,6 +161,121 @@ def list_docs() -> list[dict]:
         out.append({k: d[k] for k in ("slug", "title", "date", "tags", "summary", "draft", "mtime")})
     out.sort(key=lambda d: (d["date"], d["mtime"]), reverse=True)
     return out
+
+
+# ---------------------------------------------------------------- publish
+
+def git(*args: str, root: Path = ROOT) -> subprocess.CompletedProcess:
+    """只走 git 可执行文件，不用 shell；参数以列表传递，杜绝命令拼接。"""
+    return subprocess.run(
+        ["git", *args], cwd=str(root), capture_output=True, text=True,
+        encoding="utf-8", errors="replace", shell=False, timeout=60,
+    )
+
+
+def publish_status(root: Path = ROOT) -> dict:
+    """发布前置状态：有没有远端、当前分支、还有几处未提交改动。"""
+    remotes = []
+    r = git("remote", root=root)
+    if r.returncode == 0:
+        remotes = [x.strip() for x in r.stdout.splitlines() if x.strip()]
+    branch = ""
+    r = git("rev-parse", "--abbrev-ref", "HEAD", root=root)
+    if r.returncode == 0:
+        branch = r.stdout.strip()
+    pending = 0
+    r = git("status", "--porcelain", "--untracked-files=no", root=root)
+    if r.returncode == 0:
+        pending = len([x for x in r.stdout.splitlines() if x.strip()])
+    last = None
+    log_path = root / ".cache" / "publish-log.jsonl"
+    if log_path.exists():
+        try:
+            lines = [x for x in log_path.read_text(encoding="utf-8").splitlines() if x.strip()]
+            if lines:
+                last = json.loads(lines[-1])
+        except (ValueError, OSError):
+            pass
+    return {
+        "remote": bool(remotes),
+        "remotes": remotes,
+        "branch": branch,
+        "pending": pending,
+        "last": last,
+    }
+
+
+def commit_message(doc: dict, custom: str = "") -> str:
+    """提交说明：优先用界面填的，否则按标题生成；掐掉换行防格式串。"""
+    raw = (custom or "").strip()
+    if not raw:
+        raw = f"随想：{doc.get('title') or doc.get('slug')}"
+    raw = re.sub(r"\s+", " ", raw).strip()[:200]
+    return raw or "随想更新"
+
+
+def publish_doc(slug: str, custom_message: str = "", do_push: bool = True,
+                root: Path = ROOT) -> dict:
+    """把一篇随想单独提交。返回给界面的结果里明确区分 committed / pushed。"""
+    slug = (slug or "").strip().lower()
+    if not SLUG_RE.match(slug):
+        raise ValueError("文件名只能用英文小写、数字和连字符")
+
+    path = find_by_slug(slug, root=root)
+    if path is None or not path.is_file():
+        raise ValueError("找不到这篇随想，先点「保存」")
+    rel = f"content/thoughts/{path.name}"
+
+    doc = parse_doc(path)
+
+    with WRITE_LOCK:
+        staged = git("add", "--", rel, root=root)
+        if staged.returncode != 0:
+            raise RuntimeError(staged.stderr.strip() or "git add 失败")
+
+        # 内容没变时 add 不会产生暂存改动，这时不该造一个空 commit
+        diff = git("diff", "--cached", "--quiet", "--", rel, root=root)
+        if diff.returncode == 0:
+            return {"ok": True, "committed": False, "pushed": False,
+                    "file": rel, "note": "这篇没有新的改动，无需提交"}
+
+        committed = git("commit", "-m", commit_message(doc, custom_message), root=root)
+        if committed.returncode != 0:
+            detail = committed.stderr.strip() or committed.stdout.strip()
+            # 常见情形：没配 user.name / user.email
+            if "Author identity unknown" in detail or "unable to auto-detect" in detail:
+                detail += "；请先运行 git config user.name 与 git config user.email"
+            raise RuntimeError(detail)
+
+        head = git("rev-parse", "--short", "HEAD", root=root)
+        sha = head.stdout.strip() if head.returncode == 0 else ""
+
+        pushed, note = False, ""
+        st = publish_status(root=root)
+        if do_push and st["remotes"]:
+            remote = "origin" if "origin" in st["remotes"] else st["remotes"][0]
+            branch = st["branch"] or "HEAD"
+            p = git("push", remote, f"HEAD:refs/heads/{branch}", root=root)
+            if p.returncode == 0:
+                pushed = True
+            else:
+                note = "已提交到本地，但推送失败：" + (p.stderr.strip() or p.stdout.strip())[:300]
+        elif do_push:
+            note = "已提交到本地。仓库尚未配置 GitHub 远端，无法推送上线；" \
+                   "请先运行 git remote add origin <仓库地址>。"
+
+    result = {"ok": True, "committed": True, "pushed": pushed,
+              "sha": sha, "file": rel, "title": doc.get("title", ""), "note": note}
+    try:
+        log_path = root / ".cache" / "publish-log.jsonl"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"),
+                                "slug": slug, "sha": sha, "pushed": pushed},
+                               ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+    return result
 
 
 # ---------------------------------------------------------------- http
@@ -210,6 +330,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/thoughts":
             self._json(200, {"items": list_docs()})
             return
+        if path == "/api/publish/status":
+            self._json(200, publish_status())
+            return
         m = re.match(r"^/api/thoughts/([a-z0-9-]+)$", path)
         if m:
             p = find_by_slug(m.group(1))
@@ -222,6 +345,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = unquote(urlparse(self.path).path)
+        if path == "/api/publish":
+            try:
+                body = self._body()
+                result = publish_doc(
+                    str(body.get("slug") or ""),
+                    str(body.get("message") or ""),
+                    bool(body.get("push", True)),
+                )
+                self._json(200, result)
+            except (ValueError, RuntimeError) as e:
+                self._json(400, {"error": str(e)})
+            except Exception as e:  # noqa: BLE001
+                self._json(500, {"error": f"{type(e).__name__}: {e}"})
+            return
         if path != "/api/thoughts":
             self._json(404, {"error": "not found"})
             return

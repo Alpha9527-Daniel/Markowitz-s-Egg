@@ -32,12 +32,15 @@
     copy: app.querySelector('[data-copy]'),
     download: app.querySelector('[data-download]'),
     remove: app.querySelector('[data-remove]'),
+    publish: app.querySelector('[data-publish]'),
+    localLink: document.querySelector('[data-local-link]'),
     notice: document.querySelector('[data-offline]')
   };
 
   var state = {
     slug: null,
     online: false,
+    pub: null,
     autoSlug: true,
     mode: 'write',
     items: [],
@@ -123,6 +126,9 @@
     el.sync.dataset.state = on ? 'on' : 'off';
     el.syncText.textContent = on ? '已连接本地写作服务' : '线上只读 · 草稿只在本机浏览器';
     if (el.notice) el.notice.hidden = on;
+    // 发布按钮只在本机写作服务在线时出现：访客看到的是只读页
+    if (el.publish) el.publish.hidden = !on;
+    if (el.localLink) el.localLink.hidden = !on;
   }
 
   function slugify(title) {
@@ -403,6 +409,41 @@
       .then(function (ok) { clearTimeout(timer); setSync(ok); return ok; });
   }
 
+  function loadPublishStatus() {
+    return api('/api/publish/status').then(function (st) {
+      state.pub = st;
+      return st;
+    }).catch(function () { state.pub = null; });
+  }
+
+  function publish() {
+    if (!state.online) { setStatus('发布需要本机写作服务', 'bad'); return; }
+    if (!state.slug || snapshot() !== state.saved) {
+      setStatus('先点「保存」，把改动写进文件再发布', 'warn');
+      return;
+    }
+    var st = state.pub || {};
+    var where = st.remote
+      ? '将提交并推送到 ' + (st.remotes || []).join('、')
+      : '仓库尚未配置 GitHub 远端，只会提交到本地，不会上线';
+    if (!window.confirm('《' + (el.title.value || state.slug) + '》\n' +
+        '文件：content/thoughts/' + state.slug + '.md\n' + where + '\n\n继续发布？')) return;
+
+    setStatus('发布中……');
+    api('/api/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug: state.slug, push: true })
+    }).then(function (res) {
+      if (!res.committed) { setStatus(res.note || '没有新改动', 'warn'); return; }
+      setStatus(res.pushed
+        ? ('已发布 · ' + res.sha + ' · 已推送上线')
+        : ('已提交本地 · ' + res.sha + '；' + (res.note || '未推送')),
+        res.pushed ? 'ok' : 'warn');
+      return loadPublishStatus();
+    }).catch(function (e) { setStatus('发布失败：' + e.message, 'bad'); });
+  }
+
   function loadList() {
     return api('/api/thoughts').then(function (res) {
       state.items = res.items || [];
@@ -574,6 +615,7 @@
     }).catch(function () { setStatus('复制失败，手动全选吧', 'bad'); });
   });
   el.remove.addEventListener('click', removeDoc);
+  if (el.publish) el.publish.addEventListener('click', publish);
   el.download.addEventListener('click', function () {
     var f = fields();
     var name = (f.date || today()) + '-' + (f.slug || slugify(f.title)) + '.md';
@@ -620,7 +662,7 @@
   if (openSlug) openDoc(openSlug);
 
   ping().then(function (ok) {
-    if (ok) loadList();
+    if (ok) { loadPublishStatus(); return loadList(); }
     else {
       el.list.innerHTML = '<div class="write-empty">线上读不到本地清单。<br>已发布的随想去 <a class="link" href="../thoughts/">随想列表</a>；要在这里写，先在自己电脑上跑 <code>python scripts/write_server.py</code>。</div>';
     }
