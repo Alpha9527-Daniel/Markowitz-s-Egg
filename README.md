@@ -31,7 +31,8 @@ blog/
 │                          #   unlock、industry（行业总览快照）、
 │                          #   stock-diagnosis（-index/-list 配套）、events（事件日历）、
 │                          #   chain-spec（产业链人工清单）、chain（环节快照）、
-│                          #   bl-config（BL 配置器参数）、freshness
+│                          #   bl-config（BL 参数）、bl-target（本机提交的目标，流水线只读）、
+│                          #   bl-rebalance（CI 生成的调仓清单）、freshness
 ├── layouts/               # 主题模板
 │   ├── _default/          # baseof / list / single
 │   ├── bond/              # 固收概览 + rate/credit 子页
@@ -47,15 +48,18 @@ blog/
 │                          #   signal-tag/thought-card/footer/chart-embed/stage-matrix/industry-cell
 ├── scripts/               # Python 数据管线
 │   ├── update.py          # 主入口（--all / 分模块如 --chain --bl --portfolios / --skip-network / --allow-stale）
+│   ├── bl_studio.py       # BL 本机调参台（127.0.0.1:8765，滑块 → 写 bl-target.json）
 │   ├── fetchers/          # 采集层（统一 cached_table / tag_meta 降级登记）
-│   ├── generators/        # 派生层（图表 option、周期矩阵、回测、新鲜度）
+│   ├── generators/        # 派生层（图表 option、周期矩阵、回测、新鲜度、BL 目标/清单）
 │   ├── utils/             # config / pipeline（缓存与执行报告）/ json_io（压缩原子写）
 │   ├── build-echarts.mjs  # 定制 ECharts bundle（esbuild 按需注册）
 │   └── audit.mjs          # 桌面两档宽度的页面巡检（Puppeteer）
-├── tests/                 # 纯函数单测（96 项，python -m unittest discover -s tests -v）
+├── tools/
+│   └── bl-studio/         # BL 本机调参台页面（Hugo 不构建，只在本地打开）
+├── tests/                 # 纯函数单测（108 项，python -m unittest discover -s tests -v）
 ├── static/
-│   ├── admin/             # Decap CMS 后台
-│   ├── allocation/        # BL 参数副本（data/ 不发布，前端 fetch 这份）
+│   ├── admin/             # Decap CMS 后台（仅本地，构建后从 public 移除）
+│   ├── allocation/        # BL 参数与清单副本（data/ 不发布，前端 fetch 这份）
 │   ├── brand/             # 站点图标（svg / png / ico）
 │   ├── charts/            # 自动生成的图表 JSON（紧凑格式）
 │   ├── equity/            # 行业看板与个股诊断的前端数据（data/ 的 web 副本）
@@ -125,23 +129,19 @@ python scripts/update.py --skip-network --all --allow-stale   # 离线全量跑�
 
 ---
 
-## 三、后台发文（Decap CMS）
+## 三、后台发文（Decap CMS，仅本地）
 
-后台入口：`https://alpha9527-daniel.github.io/admin/`
+**后台不再公开部署。** `/admin/` 已从公开产物中移除（`deploy.yml` 构建后执行 `rm -rf public/admin`），访客打不到后台，也不存在「别人在你的博客发随想」的入口。发文一律走本地写作台（下一节方式 A）或命令行，写完 `git commit` + `git push` 由流水线发布。
 
-### 3.1 首次登录认证
+`static/admin/` 与 `static/admin/config.yml` 保留，只在本地 `hugo server` 下可用，是备选的本地编辑方式：
 
-Decap CMS 通过 GitHub OAuth 认证。你需要自建一个 OAuth 服务（免费，托管于 Netlify/Vercel）：
+```bash
+npx decap-server                 # 本地 OAuth 代理，终端保持开着
+hugo server                      # 另开一个终端
+# 浏览器打开 http://127.0.0.1:1313/admin/
+```
 
-1. 参考官方指南：<https://decapcms.org/docs/github-backend/>
-2. 用 [netlify-cms-oauth-provider](https://github.com/vencax/netlify-cms-oauth-provider-python) 或 `decap-cms-oauth` 部署一个 OAuth 网关。
-3. 把部署好的 OAuth 地址填入 `static/admin/config.yml` 的 `backend.base_url`（当前为占位符 `decapcms-auth.example.com`）。
-
-登录后即可在浏览器里：
-- **新建/编辑文章**：选择对应栏目（宏观·周期矩阵、权益·行业洞察……或随想），点「新建」填写标题、日期、标签、正文。
-- **保存发布**：点「发布」后 Decap CMS 会生成 commit 提交到 `main` 分支，触发自动构建部署。
-
-### 3.2 后台里怎么选栏目
+配置里 `local_backend: true` + `backend.name: github`，本地编辑经 decap-server 落到仓库；`publish_mode: editorial_workflow` 保留。因为后台不进公开产物，`backend.base_url` 那个占位符无需再配 OAuth 网关——线上没有登录入口，本地也不需要。
 
 后台左侧集合列表与栏目目录一一对应，例如「宏观 · 周期矩阵」对应 `content/macro/cycle/`。随想文章对应「随想文章」集合。
 
@@ -158,7 +158,7 @@ Decap CMS 通过 GitHub OAuth 认证。你需要自建一个 OAuth 服务（免�
 - `⌘/Ctrl + S` 保存，文件写到 `content/thoughts/YYYY-MM-DD-slug.md`，Hugo 热更新，标签自动成链。
 - 保存走本地服务 `scripts/write_server.py`（只监听 `127.0.0.1:1777`，桌面启动器会自动拉起）。服务没开也能写：正文暂存在浏览器里，可复制或下载成 `.md` 再放进 `content/thoughts/`。
 
-> **线上只读**：GitHub Pages 只发静态文件，跑不了这个写服务。所以别人打开线上的 `/write/` 时，页面会显示「本地写作台，线上只读」的提示条；他们在里面敲的字只落在自己浏览器的草稿里，不会进仓库，也不会出现在你的页面上。要多人共写，看下面的方式 C。
+> **线上只读**：GitHub Pages 只发静态文件，跑不了这个写服务。所以别人打开线上的 `/write/` 时，页面会显示「本地写作台，线上只读」的提示条；他们在里面敲的字只落在自己浏览器的草稿里，不会进仓库，也不会出现在你的页面上。
 
 ### 方式 B：命令行
 
@@ -166,9 +166,9 @@ Decap CMS 通过 GitHub OAuth 认证。你需要自建一个 OAuth 服务（免�
 python scripts/new_thought.py --title "为什么我不预测点位" --tags 认知,风险
 ```
 
-### 方式 C：线上后台
+### 方式 C：本地 Decap CMS
 
-部署后访问 `/admin/`（Decap CMS，需先配 GitHub OAuth）。
+见上一节：`npx decap-server` + `hugo server` 后访问 `http://127.0.0.1:1313/admin/`。线上没有这个入口。
 
 ---
 
@@ -187,7 +187,7 @@ python scripts/new_thought.py --title "为什么我不预测点位" --tags 认�
 - **首页（`layouts/index.html`）**：四块，从上到下——首屏、栏目、概览、随想。首屏（`partials/hero-bar.html`）分左右两栏：左边约 2/3 是一个窗口，按 7 秒轮播四张图——「普林格六阶段」（表）、`/charts/macro/quadrant.json`（增长 × 通胀）、`/charts/macro/money-credit-compact.json`（货币 × 信用）、`/charts/macro/inventory-quadrant-compact.json`（库存周期：营收 × 产成品存货）；日期旁一排气泡指示当前位置，页签和气泡都能点。**结论跟着当前视图走**：轮播到哪张，下面那句就只说那张的结论（六阶段的阶段名 + 逻辑 / 象限的落点 + 占优资产 / 货币-信用两轴读数 + 象限含义 / 库存的点位与方向），四句叠在同一个 grid 格里，高度恒等于最长那句，切换时不跳。右边 1/3 是样本组合同区间回测表（上证综指全收益 / 国债 10Y / 黄金 / 风险平价 / 60-40 / Black-Litterman 占位）。所有视图都叠在同一个 grid 格子里只淡出不隐藏（`visibility` 而非 `display:none`），这样 ECharts 初始化时量得到真实尺寸；四个 pane 的「图 + 图注」高度配平在同一档（341px），轮播时窗口不抖。首屏不再摆四个模型的并列读数——需要分歧细节的去 `/macro/cycle/`。「概览」是四行四栏，`layouts/partials/board-cell.html` 渲染单格：宏观（CPI / PPI / PMI / 信用脉冲）、股权（ERP、ERP 5 年分位、风险平价权重、风险贡献）、债券（10Y、期限利差 10Y−2Y、信用利差 AA、中美 10Y）、商品（金 / 油 / 铜、商品价格指数 6 个月）。数字全部取自现成 JSON 字段，模板里不做派生计算，口径跟着各数据文件走。页面面向专业读者，不放"怎么看这个站"的导览文案。
 - **固收 / 商品 / 配置 / 随想（2026-12-13）**：四个板块概览统一成宏观看板的骨架——`page-head`（标题 + 英文副题 + 导语）→ `section-tabs` → `section-head` + `tile-grid` 读数 → `sheet` 图表（标题只放 sheet 头，图内不重复画）→ `ov-call` 结论。子栏目也各自有 list 布局，不再因为找不到 `layouts/<section>/<sub>/list.html` 而回落到父级概览：固收拆「利率研判 / 信用观察」，商品拆「能源 / 金属 / 另类资产」，配置拆「配置框架 / 组合回测 / 配置测验 / BL 配置器」，随想拆「认知随笔 / 读书笔记」。没有可靠日频数据的另类资产（REITs、商品 CTA）明确写研究边界，不画假净值。
 - **配置测验（`/allocation/quiz/`，2026-12 新增）**：十道题（年龄/收入稳定性/结余率/期限/负债/备用金/经历/亏损反应/收入相关性/偏好）→ 0–30 分 → 五档风险等级 → 大类权重（权益/固收/黄金），再接目标缺口测算：本金 + 月投入 + 年限 + 目标 → 低/中/高三档情景下的期末金额、缺口与「需要的月投入」。**收益率三档是情景假设而非预测**，页面用「情景」而非「预期」措辞；金额用月复利、按风险档给区间。答案与目标参数写进 URL（`?a=...&p=...&m=...&n=...&t=...`），可分享同一个结果。全部前端计算，无后端。
-- **BL 配置器（`/allocation/bl/`，2026-12 新增）**：风险平价做先验，观点只负责调整。四个滑块 = 权益 / 固收 / 商品 / 「沪深300 − 科创50」，单位是 σ：0 表示没有观点，后验权重必须与先验逐位相同（这是算法自检）；±1 表示认为该判断能兑现约 1σ。算式：Π = δ·Σ·w_rp → Q = P·Π + tilt·σ_view → Ω = τ·diag(PΣPᵀ) → μ = Π + ΣPᵀ(PΣPᵀ+Ω)⁻¹(Q−PΠ) → 带上下界的均值-方差求解。数据侧 `fetchers/allocation_data.py::fetch_bl_panel`（四资产 ETF，三年）与 `generators/bl_config.py`，`python scripts/update.py --bl`（`--all` 已覆盖），产物 `data/bl-config.json` + `static/allocation/bl-config.json`（Hugo 不发布 `data/`，前端 fetch 不到）。三个口径坑：① 债券年化波动只有 0.8%，纯均值-方差会把任何一点收益差放大成角点解，求解时对偏离先验加二次惩罚 κ=1.5；② 588000 在 2026-11-27 有 +17.4% 的跳空（超出 ETF 10% 涨跌幅限制，属复权口径异常），日收益按 ±10.5% 截尾并把截尾数量写进 payload；③ 零观点不能靠求解器"收敛到"先验，要直接返回先验，否则浮点误差在平坦方向上能放大出半个百分点。
+- **BL 配置器（2026-12 重构：本机调参 + 公开只读）**：风险平价做先验，观点只负责调整。四个滑块 = 权益 / 固收 / 商品 / 「沪深300 − 科创50」，单位是 σ：0 表示没有观点，后验权重必须与先验逐位相同（这是算法自检）；±1 表示认为该判断能兑现约 1σ。算式：Π = δ·Σ·w_rp → Q = P·Π + tilt·σ_view → Ω = τ·diag(PΣPᵀ) → μ = Π + ΣPᵀ(PΣPᵀ+Ω)⁻¹(Q−PΠ) → 带上下界的均值-方差求解。**调参只在本地**：`python scripts/bl_studio.py` 起一个只监听 `127.0.0.1:8765` 的服务，打开 `tools/bl-studio/index.html`，滑块调完点「保存为目标」写 `data/bl-target.json`（权重由服务端 `solve_views` 算，前端不传权重）；`--check` 只自检零观点还原先验。公开页 `/allocation/bl/` 只读，只 fetch `bl-config.json`（先验）与 `bl-rebalance.json`（清单），不含交互代码。提交目标后 CI 的 `--bl` 产出调仓清单：对比上一次提交的目标（首次用风险平价先验）算每项买卖百分点与单边换手，`data/bl-target.json` 流水线只读不写；目标未变时沿用上一期清单，不因每日行情刷新而把差额清零。数据侧 `fetchers/allocation_data.py::fetch_bl_panel`（四资产 ETF，三年）与 `generators/bl_config.py` / `generators/bl_target.py`，`python scripts/update.py --bl`（`--all` 已覆盖），产物 `data/bl-config.json` + `static/allocation/bl-config.json`、`data/bl-rebalance.json` + `static/allocation/bl-rebalance.json`（Hugo 不发布 `data/`，前端 fetch 静态副本）。三个口径坑：① 债券年化波动只有 0.8%，纯均值-方差会把任何一点收益差放大成角点解，求解时对偏离先验加二次惩罚 κ=1.5；② 588000 在 2026-11-27 有 +17.4% 的跳空（超出 ETF 10% 涨跌幅限制，属复权口径异常），日收益按 ±10.5% 截尾并把截尾数量写进 payload；③ 零观点不能靠求解器"收敛到"先验，要直接返回先验，否则浮点误差在平坦方向上能放大出半个百分点。
 - 改完 CSS 要重编译 Tailwind：`npx tailwindcss -i ./assets/css/main.css -o ./assets/css/main.built.css --minify`。
 
 ---
@@ -449,5 +449,5 @@ FDR007 是定盘利率、不是 DR007 加权平均——这条已随 DR 一起�
 - [x] 自托管定制 ECharts（按需加载）、OG/Twitter 元信息、首屏 tab 键盘可访问性
 - [ ] 搜索功能（Pagefind）
 - [ ] 暗黑/浅色切换
-- [x] Black-Litterman 配置器（`/allocation/bl/`，风险平价先验 + 观点滑块）
+- [x] Black-Litterman 配置器（本机调参台 + 公开只读目标页 + CI 调仓清单）
 - [ ] 样本组合表里的 Black-Litterman 回测行（仍是占位，未接净值）

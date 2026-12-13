@@ -1,8 +1,7 @@
 {{ define "main" }}
 
-{{/* BL 配置器：风险平价为先验，用户给超配/低配观点 → 后验权重。
-     页面只摆骨架，权重全部由 bl-config.js 用 data/bl-config.json 现算：
-     同一套算式在 scripts/generators/bl_config.py 里，零观点必须还原先验。 */}}
+{{/* BL 只读页：目标权重由本地调参台产出并提交，调仓清单由 CI 生成。
+     本页不含交互代码，也不 fetch 可调参数，访客只看结果。 */}}
 {{ $base := .Site.Home.RelPermalink }}
 
 <header class="page-head">
@@ -12,94 +11,77 @@
 
 {{ partial "section-tabs.html" . }}
 
+<p class="ov-call">
+  这里的权重是已经定下来的目标，不是可以现场拖动的演示。观点在我本机的调参台设置，
+  提交后由流水线重算并生成调仓清单；目标不变时，清单不会因每日行情刷新而清零。
+</p>
+
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">一 · 先验：风险平价</h2>
+    <h2 class="section-title">一 · 风险平价先验</h2>
     <span class="section-aside" id="bl-asof">加载中…</span>
   </div>
-
   <div class="tile-grid tile-grid--4" id="bl-prior">
-    <div class="tile"><div class="tile-label">沪深300ETF</div><div class="tile-value">—</div></div>
-    <div class="tile"><div class="tile-label">科创50ETF</div><div class="tile-value">—</div></div>
-    <div class="tile"><div class="tile-label">5年期国债ETF</div><div class="tile-value">—</div></div>
-    <div class="tile"><div class="tile-label">黄金ETF</div><div class="tile-value">—</div></div>
+    <div class="tile"><div class="tile-label">—</div><div class="tile-value">—</div></div>
   </div>
-
-  <p class="section-note" id="bl-prior-note">
-    风险平价不猜收益，只让四项资产贡献同样的风险。它是基准，不是答案：
-    债券波动低，所以拿走的钱最多；权益波动高，权重就被压住。
+  <p class="section-note">
+    风险平价不猜收益，只让四项资产贡献同样的风险。债券波动低所以权重高，权益波动高权重被压住。
+    它是基准，不是答案。
   </p>
 </section>
 
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">二 · 你的观点</h2>
-    <span class="section-aside">滑块单位 = 1 个标准差</span>
+    <h2 class="section-title">二 · 已设定的观点</h2>
+    <span class="section-aside">0 = 未表态，回到先验</span>
   </div>
-
   <div class="bl-views" id="bl-views"></div>
-
-  <div class="bl-view-foot">
-    <button type="button" class="bl-reset" id="bl-reset">归零，回到先验</button>
-    <span class="bl-hint">0 = 没有观点（结果等于先验）；±1 = 认为这个判断能兑现约 1σ</span>
-  </div>
 </section>
 
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">三 · 后验权重</h2>
-    <span class="section-aside">竖线＝风险平价先验 · 色条＝你的组合</span>
+    <h2 class="section-title">三 · 目标权重</h2>
+    <span class="section-aside">竖线＝先验 · 色条＝目标</span>
   </div>
-
   <div class="bl-bars" id="bl-bars"></div>
-
   <div class="tile-grid tile-grid--4 bl-stats" id="bl-stats">
-    <div class="tile"><div class="tile-label">后验预期收益</div><div class="tile-value">—</div></div>
-    <div class="tile"><div class="tile-label">组合波动</div><div class="tile-value">—</div></div>
-    <div class="tile"><div class="tile-label">权益合计</div><div class="tile-value">—</div></div>
-    <div class="tile"><div class="tile-label">权益风险占比</div><div class="tile-value">—</div></div>
+    <div class="tile"><div class="tile-label">—</div><div class="tile-value">—</div></div>
   </div>
-
-  <p class="ov-call" id="bl-call">把观点归零，权重就应该回到风险平价——这是检验这套算法有没有算错的唯一标准。</p>
+  <p class="ov-call" id="bl-call"></p>
 </section>
 
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">四 · 隐含预期收益</h2>
-    <span class="section-aside">先验 Π 与后验 μ（年化）</span>
+    <h2 class="section-title">四 · 调仓清单</h2>
+    <span class="section-aside" id="bl-turnover">—</span>
   </div>
-
   <div class="table-wrap">
     <table class="table bl-table">
       <thead>
         <tr>
           <th>资产</th>
-          <th class="num">先验 Π</th>
-          <th class="num">后验 μ</th>
-          <th class="num">变化</th>
-          <th class="num">波动</th>
+          <th class="num">上一期</th>
+          <th class="num">目标</th>
+          <th class="num">差额 (pp)</th>
+          <th>动作</th>
         </tr>
       </thead>
-      <tbody id="bl-table-body">
+      <tbody id="bl-rebalance-tbody">
         <tr><td colspan="5">加载中…</td></tr>
       </tbody>
     </table>
   </div>
-
-  <p class="section-note" id="bl-basis">
-    口径：先验取四资产风险平价的隐含均衡收益 Π = δ·Σ·w；观点 Q = P·Π + 强度 × σ_view；
-    后验 μ = Π + ΣPᵀ(PΣPᵀ + τ·diag)⁻¹(Q − PΠ)。权重解的是带上下界的均值-方差问题，
-    并对偏离先验加二次惩罚，避免协方差估计误差被优化器放大。
-  </p>
+  <p class="section-note" id="bl-basis"></p>
 </section>
 
 <div class="notice" id="bl-error" hidden>数据未生成：运行 <code>python scripts/update.py --bl</code> 后刷新本页。</div>
 
 <script>
 window.BL_CONFIG_URL = "{{ $base }}allocation/bl-config.json";
+window.BL_REBALANCE_URL = "{{ $base }}allocation/bl-rebalance.json";
 </script>
-{{ $bljs := resources.Get "js/bl-config.js" }}
-{{ if hugo.IsProduction }}{{ $bljs = $bljs | minify | fingerprint }}{{ end }}
-<script src="{{ $bljs.RelPermalink }}" defer></script>
+{{ $js := resources.Get "js/bl-readonly.js" }}
+{{ if hugo.IsProduction }}{{ $js = $js | minify | fingerprint }}{{ end }}
+<script src="{{ $js.RelPermalink }}" defer></script>
 
 {{ end }}

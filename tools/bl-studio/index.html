@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BL 调参台 · 本地</title>
+<style>
+  :root{
+    --paper:#f5f2ea;--surface:#fffdf8;--ink:#1c1a17;--ink-2:#3b3730;--muted:#8f887a;
+    --rule:#ddd6c6;--gold:#b8893b;--gold-ink:#8a6420;--gold-soft:#f3e9d2;
+    --up:#c0392b;--down:#1f8a5b;--font-display:"Noto Serif SC",Georgia,serif;
+    --font-mono:"SFMono-Regular",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:860px;margin:0 auto;padding:40px 24px 80px}
+  .kicker{font:11px/1 var(--font-mono);letter-spacing:.12em;color:var(--gold-ink);text-transform:uppercase}
+  h1{font:400 30px/1.3 var(--font-display);margin:12px 0 6px}
+  h2{font:500 17px/1.4 var(--font-display);margin:0 0 14px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 8px}
+  .local-badge{display:inline-block;margin-left:10px;padding:3px 9px;border:1px solid var(--gold);color:var(--gold-ink);font-size:11px;vertical-align:middle}
+  section{margin-top:34px;padding-top:22px;border-top:1px solid var(--rule)}
+  .asof{font:11px/1.5 var(--font-mono);color:var(--muted);margin-top:10px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .tile{background:var(--surface);border:1px solid var(--rule);padding:12px}
+  .tile .lab{font-size:11.5px;color:var(--muted)}
+  .tile .val{font:500 21px/1.3 var(--font-display);margin-top:4px}
+  .tile .val small{font-size:12px;color:var(--muted)}
+  .tile .note{font-size:10.5px;color:var(--muted);margin-top:3px}
+  .view{padding:14px 0;border-bottom:1px solid var(--rule)}
+  .view:first-child{padding-top:0}
+  .view-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .view-label{font:500 15px/1.4 var(--font-display)}
+  .view-desc{flex:1;font-size:12px;color:var(--muted)}
+  .badge{font:11px/1.4 var(--font-mono);padding:2px 8px;border:1px solid var(--rule);color:var(--muted)}
+  .badge.up{color:var(--up);border-color:var(--up)}
+  .badge.down{color:var(--down);border-color:var(--down)}
+  input[type=range]{width:100%;accent-color:var(--gold-ink)}
+  .scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:2px}
+  .row{display:grid;grid-template-columns:120px 1fr 90px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+  .row .name{font-size:12.5px}
+  .row .track{position:relative;height:11px;background:#e9e3d5}
+  .row .track i{display:block;height:100%}
+  .row .track b{position:absolute;top:-3px;width:1px;height:17px;background:var(--ink-2)}
+  .row .delta{font:12px var(--font-mono);text-align:right}
+  .delta.up{color:var(--up)}.delta.down{color:var(--down)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left}
+  th{font-weight:500;color:var(--muted);font-size:11px}
+  td.num{text-align:right;font-family:var(--font-mono)}
+  td.up{color:var(--up)}td.down{color:var(--down)}
+  .call{background:var(--gold-soft);border-left:2px solid var(--gold);padding:12px 14px;font-size:12.5px;color:var(--ink-2);margin-top:16px}
+  .save-box{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:18px}
+  .save-box label{flex:1;min-width:240px;font-size:12px;color:var(--muted)}
+  .save-box input[type=text]{width:100%;margin-top:5px;padding:9px 10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:inherit}
+  button{padding:10px 18px;border:1px solid var(--gold-ink);background:var(--gold-ink);color:#fff;font:500 13px var(--font-display);cursor:pointer}
+  button:hover{background:var(--gold)}
+  .msg{margin-top:12px;font-size:12.5px;color:var(--gold-ink);min-height:1.4em}
+  .foot{font-size:11px;color:var(--muted);margin-top:30px;line-height:1.8}
+  code{font-family:var(--font-mono);background:var(--gold-soft);padding:1px 5px}
+  @media(max-width:720px){.grid,.stats{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:96px 1fr 76px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Markowitz's Egg · local-only</div>
+  <h1>BL 调参台<span class="local-badge">仅本机</span></h1>
+  <p class="lede">风险平价做先验，观点只负责调整。这里只在你电脑上跑，滑块不会出现在公开博客；算法与 <code>scripts/generators/bl_config.py</code> 同一套。</p>
+  <div class="asof" id="asof">加载中…</div>
+
+  <section>
+    <h2>一 · 先验：风险平价</h2>
+    <div class="grid" id="prior"></div>
+    <p class="lede" id="prior-note" style="margin-top:12px"></p>
+  </section>
+
+  <section>
+    <h2>二 · 你的观点</h2>
+    <div id="views"></div>
+  </section>
+
+  <section>
+    <h2>三 · 目标权重预览</h2>
+    <div id="rows"></div>
+    <div class="stats" id="stats"></div>
+    <div class="call" id="call">把观点归零，权重应回到风险平价——这是算法的自检。</div>
+  </section>
+
+  <section>
+    <h2>四 · 保存为目标</h2>
+    <p class="lede">保存后写入 <code>data/bl-target.json</code>。公开页与调仓清单都不会因这次点击立即变化，需要你提交并推送后由流水线刷新。</p>
+    <div class="save-box">
+      <label>备注（可选，会写进目标文件）
+        <input type="text" id="note" placeholder="例：降低权益波动敞口，黄金维持">
+      </label>
+      <button type="button" id="save">保存为目标</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <p class="foot">
+    启动：<code>python scripts/bl_studio.py</code> · 自检：<code>python scripts/bl_studio.py --check</code><br>
+    保存后依次执行 <code>git add data/bl-target.json</code> → <code>git commit</code> → <code>git push</code>。CI 的 <code>--bl</code> 会生成 <code>data/bl-rebalance.json</code>，公开页 <code>/allocation/bl/</code> 只读展示目标与调仓清单。
+  </p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var cfg=null, tilts=[], $=function(id){return document.getElementById(id);};
+  function pct(x,d){return (x*100).toFixed(d===undefined?1:d);}
+  function signed(x){var v=x,s=v>=0?'+':'−';return s+Math.abs(v).toFixed(1);}
+  function desc(k){return {equity:'股票整体：沪深300 + 科创50',bond:'国债：组合的减震器',commodity:'黄金：与股债都不同步的那条腿',pair:'权益内部：谁更值得拿'}[k]||'';}
+
+  function renderPrior(){
+    $('asof').textContent='数据截至 '+cfg.as_of+' · '+cfg.window.basis;
+    $('prior').innerHTML=cfg.assets.map(function(a){
+      return '<div class="tile"><div class="lab">'+a.name+' <span style="font-family:var(--font-mono)">'+a.code+'</span></div>'+
+        '<div class="val">'+pct(a.weight_rp)+'<small>%</small></div>'+
+        '<div class="note">年化波动 '+pct(a.vol)+'% · 隐含 Π '+pct(a.pi,2)+'%</div></div>';
+    }).join('');
+    var vs=cfg.assets.map(function(a){return a.vol*100;});
+    $('prior-note').textContent='风险平价不猜收益，只让四项资产贡献同样的风险。年化波动从 '+Math.min.apply(null,vs).toFixed(1)+'% 到 '+Math.max.apply(null,vs).toFixed(1)+'%，差 '+(Math.max.apply(null,vs)/Math.min.apply(null,vs)).toFixed(0)+' 倍。协方差用'+cfg.window.basis+'。';
+  }
+
+  function buildViews(){
+    $('views').innerHTML=cfg.views.map(function(v,i){
+      return '<div class="view"><div class="view-head">'+
+        '<span class="view-label">'+v.label+'</span>'+
+        '<span class="view-desc">'+desc(v.key)+'</span>'+
+        '<span class="badge" data-badge="'+i+'">无观点</span></div>'+
+        '<input type="range" min="-100" max="100" step="5" value="0" data-slider="'+i+'" aria-label="'+v.label+'观点强度">'+
+        '<div class="scale"><span>−1σ 低配</span><span>0</span><span>超配 +1σ</span></div></div>';
+    }).join('');
+    $('views').querySelectorAll('[data-slider]').forEach(function(inp){
+      inp.addEventListener('input',function(){
+        var i=Number(inp.getAttribute('data-slider'));
+        tilts[i]=Number(inp.value)/100;
+        refresh();
+      });
+    });
+  }
+
+  var timer=null;
+  function refresh(){
+    cfg.views.forEach(function(_,i){
+      var b=$('views').querySelector('[data-badge="'+i+'"]'), t=tilts[i];
+      b.textContent=Math.abs(t)<1e-9?'无观点':(t>0?'超配 +':'低配 −')+Math.abs(t).toFixed(2)+'σ';
+      b.className='badge'+(Math.abs(t)<1e-9?'':(t>0?' up':' down'));
+    });
+    clearTimeout(timer);
+    timer=setTimeout(function(){
+      fetch('/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tilts:tilts})})
+        .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+        .then(render)
+        .catch(function(e){$('call').textContent='预览失败：'+e.message;});
+    },80);
+  }
+
+  function render(pv){
+    $('rows').innerHTML=cfg.assets.map(function(a,i){
+      var d=pv.delta_pp[i],cls=d>0.05?'up':d<-0.05?'down':'';
+      return '<div class="row"><span class="name">'+a.name+'</span>'+
+        '<span class="track"><i style="width:'+pct(pv.weights[i])+'%;background:'+a.color+'"></i>'+
+        '<b style="left:'+pct(pv.prior[i])+'%"></b></span>'+
+        '<span class="delta '+cls+'">'+(Math.abs(d)<0.05?'＝先验':signed(d)+'pp')+'</span></div>';
+    }).join('');
+    var eq=pv.weights[0]+pv.weights[1], rc=pv.risk_contrib[0]+pv.risk_contrib[1];
+    function tile(l,v,n){return '<div class="tile"><div class="lab">'+l+'</div><div class="val">'+v+'<small>%</small></div><div class="note">'+n+'</div></div>';}
+    $('stats').innerHTML=tile('后验预期收益',pct(pv.ret,2),'年化 · Π 加权')+
+      tile('组合波动',pct(pv.vol,2),'年化 · Σ 现算')+
+      tile('权益合计',pct(eq),'沪深300 + 科创50')+
+      tile('权益风险占比',pct(rc,0),'资金占比 ≠ 风险占比');
+    $('call').textContent=tilts.every(function(t){return Math.abs(t)<1e-9;})
+      ? '四行观点都是 0：目标权重与先验逐位相同——这就是自检。推任意一行，变化只来自那一条观点。'
+      : '竖线是先验，色条是你的目标。观点是「相对先验的超额」，不是收益预测；保存后由 CI 对比上一期目标生成调仓清单。';
+  }
+
+  $('save').addEventListener('click',function(){
+    $('msg').textContent='保存中…';
+    fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({tilts:tilts,note:$('note').value})})
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .then(function(d){
+        $('msg').textContent='已写入 data/bl-target.json（'+d.target.set_at+'）。现在提交并推送这个文件，流水线会刷新公开页。';
+      })
+      .catch(function(e){$('msg').textContent='保存失败：'+e.message;});
+  });
+
+  fetch('/api/config').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(c){
+      cfg=c; tilts=c.views.map(function(){return 0;});
+      renderPrior(); buildViews(); refresh();
+      fetch('/api/target').then(function(r){return r.json();}).then(function(t){
+        if(t.status==='ok'&&t.tilts&&t.tilts.length===tilts.length){
+          tilts=t.tilts.slice();
+          $('views').querySelectorAll('[data-slider]').forEach(function(s,i){s.value=String(Math.round(tilts[i]*100));});
+          $('note').value=t.note||'';
+          refresh();
+        }
+      }).catch(function(){});
+    })
+    .catch(function(e){$('asof').textContent='配置读取失败：'+e.message+'（先运行 python scripts/update.py --bl）';});
+})();
+</script>
+</body>
+</html>

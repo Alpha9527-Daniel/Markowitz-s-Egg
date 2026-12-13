@@ -1,6 +1,7 @@
 # ============================================================
 # Decap CMS 配置 · 马科维兹的鸡蛋
-# 后台访问：https://alpha9527-daniel.github.io/admin/
+# 仅本地使用：npx decap-server + hugo server → http://127.0.0.1:1313/admin/
+# 公开产物不含后台：deploy.yml 构建后 rm -rf public/admin
 # ============================================================
 
 backend:

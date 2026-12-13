@@ -85,7 +85,7 @@ enableEmoji = true
     nameEN = 'Portfolio Strategy'
     slug = 'allocation'
     icon = '⚖️'
-    description = '从单资产研究到组合构建：风险自测、BL 配置器与真实 ETF 回测。'
+    description = '组合构建、再平衡与风控：风险自测、BL 配置器与真实 ETF 回测。'
     subs = [
       { slug = 'framework', name = '配置框架', nameEN = 'Allocation Framework' },
       { slug = 'backtest', name = '组合回测', nameEN = 'Portfolio Backtest' },

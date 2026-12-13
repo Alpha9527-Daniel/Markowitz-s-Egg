@@ -26,7 +26,7 @@ date: 2026-11-22
 - [Hugo](https://gohugo.io/) — 静态站点生成
 - [ECharts](https://echarts.apache.org/) — 数据可视化
 - [AKShare](https://akshare.akfamily.xyz/) — 金融数据
-- [Decap CMS](https://decapcms.org/) — 内容管理后台
+- [Decap CMS](https://decapcms.org/) — 本地内容管理后台（不公开部署）
 - [GitHub Actions](https://github.com/features/actions) — 自动化流水线
 - [GitHub Pages](https://pages.github.com/) — 托管
 

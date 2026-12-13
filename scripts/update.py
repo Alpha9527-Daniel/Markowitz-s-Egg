@@ -706,22 +706,40 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
 
 
 def update_bl(use_cache: bool = True, offline: bool = False):
-    """BL 配置器：风险平价先验 → 观点后验的静态参数（data/bl-config.json）"""
-    print("\n[BL 配置器] 四资产协方差与风险平价先验")
+    """BL：四资产协方差 → 风险平价先验 → 读取本地目标 → 生成调仓清单。
+
+    目标 data/bl-target.json 由 tools/bl-studio 在本机调观点后写入并提交，
+    流水线只读它、不写它；清单 data/bl-rebalance.json 每次刷新，
+    目标未变时沿用上一期清单，不把差额清零。
+    """
+    print("\n[BL] 四资产先验与调仓清单")
     from fetchers.allocation_data import fetch_bl_panel
-    from generators import bl_config
+    from generators import bl_config, bl_target
 
     prices, sources = fetch_bl_panel(str(ALLOCATION_CACHE), years=3,
                                      use_cache=use_cache, offline=offline)
-    payload = bl_config.build(prices, sources)
-    bl_config.write_outputs(
-        payload, SNAPSHOT_DIR,
-        Path(__file__).resolve().parent.parent / "static" / "allocation" / "bl-config.json",
-    )
-    vols = " / ".join(f"{a['name']} {a['vol'] * 100:.1f}%" for a in payload["assets"])
-    wts = " / ".join(f"{a['name']} {a['weight_rp'] * 100:.1f}%" for a in payload["assets"])
-    print(f"  截至 {payload['as_of']}，年化波动：{vols}")
+    cfg = bl_config.build(prices, sources)
+    web_dir = Path(__file__).resolve().parent.parent / "static" / "allocation"
+    bl_config.write_outputs(cfg, SNAPSHOT_DIR, web_dir / "bl-config.json")
+
+    target = bl_target.load_target(SNAPSHOT_DIR / "bl-target.json", cfg)
+    old = None
+    rebalance_path = SNAPSHOT_DIR / "bl-rebalance.json"
+    if rebalance_path.exists():
+        try:
+            old = json.loads(rebalance_path.read_bytes().decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            old = None
+    rb = bl_target.build(cfg, target, old)
+    bl_target.write_outputs(rb, SNAPSHOT_DIR, web_dir / "bl-rebalance.json")
+
+    vols = " / ".join(f"{a['name']} {a['vol'] * 100:.1f}%" for a in cfg["assets"])
+    wts = " / ".join(f"{a['name']} {a['weight_rp'] * 100:.1f}%" for a in cfg["assets"])
+    print(f"  截至 {cfg['as_of']}，年化波动：{vols}")
     print(f"  风险平价先验：{wts}")
+    print(f"  目标设定 {rb['set_at']} · 单边换手 {rb['turnover_pp']}pp · " +
+          ("观点为零，目标＝先验" if all(abs(t) < 1e-9 for t in target["tilts"])
+           else f"已设 {sum(abs(t) >= 1e-9 for t in target['tilts'])} 条观点"))
 
 
 def update_chain(use_cache: bool = True, offline: bool = False):

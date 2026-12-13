@@ -72,7 +72,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # data：Hugo 站点数据；static/charts：图表 option；
           # static/equity/diagnosis/data：个股诊断前端 fetch 的 payload 副本（不在 data/ 下）
-          git add data static/charts static/equity/diagnosis/data
+          git add data static/charts static/equity/diagnosis/data static/allocation
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh market data"
             git push
@@ -80,6 +80,12 @@ jobs:
 
       - name: Build site
         run: hugo --minify
+
+      - name: Remove local-only CMS from public output
+        # Decap CMS 只在本地 hugo server + decap-server 下写稿。
+        # /admin/ 不能进公开产物：后台依赖仓库写权限，公开挂一个登录入口没有意义，
+        # 还多一个被反复尝试的攻击面。本地 static/admin 保留，构建后从 public 移除。
+        run: rm -rf public/admin
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
