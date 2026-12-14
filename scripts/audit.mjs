@@ -1,8 +1,16 @@
 // 页面巡检：逐页检查横向溢出、控制台报错、图表容器是否真的渲染出 canvas
 import puppeteer from 'puppeteer-core';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const BASE = process.argv[2] || 'http://127.0.0.1:1313';
+// Hugo 会把站点挂在 baseURL 的 path 下，巡检基址要跟着它走，否则每页都是 404。
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const cfgText = readFileSync(join(ROOT, 'hugo.toml'), 'utf8');
+const m = cfgText.match(/^\s*baseURL\s*=\s*['"]([^'"]+)['"]/m);
+const PREFIX = m ? new URL(m[1]).pathname.replace(/\/$/, '') : '';
+let BASE = (process.argv[2] || 'http://127.0.0.1:1313').replace(/\/$/, '');
+if (PREFIX && !BASE.endsWith(PREFIX)) BASE += PREFIX;
 
 // 不把浏览器路径写死：本机 Chrome / Edge / Linux 都试一遍，也可用 CHROME_PATH 覆盖
 function findChrome() {

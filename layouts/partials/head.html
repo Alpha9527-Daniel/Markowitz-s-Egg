@@ -31,6 +31,10 @@
 {{ end }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}">
 
+<!-- 站点前缀：hugo server / GitHub Pages 若把站点挂在子路径下，前端 fetch 要跟着走。
+     Home.RelPermalink 就是 baseURL 的 path（例如 /Markowitz-s-Egg/），改仓库名不用动 JS。 -->
+<meta name="me-base" content="{{ .Site.Home.RelPermalink }}">
+
 <!-- 图表 JSON 的缓存指纹按构建日期翻版：数据日更，浏览器缓存最多留一天 -->
 <meta name="me-chart-v" content="{{ now.Format "20060102" }}">
 

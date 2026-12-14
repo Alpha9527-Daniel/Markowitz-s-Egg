@@ -23,6 +23,7 @@ from pathlib import Path
 
 from generators import bl_config
 from utils import autopush
+from utils.site_url import local_url
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -130,7 +131,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             if not PAGE_PATH.exists():
                 return self._json({"error": "缺少 tools/bl-studio/index.html"}, 500)
-            return self._send(200, PAGE_PATH.read_bytes(), "text/html; charset=utf-8")
+            # 页面里的写作台互链由服务端注入，跟 hugo.toml 的 baseURL 路径保持一致
+            page = PAGE_PATH.read_bytes().decode("utf-8").replace(
+                "__WRITE_URL__", local_url("write/"))
+            return self._send(200, page.encode("utf-8"), "text/html; charset=utf-8")
         if self.path == "/api/config":
             cfg = self.cfg
             return self._json({

@@ -2,8 +2,11 @@
  * charts.js — 全站图表加载的唯一入口
  *
  * 约定：所有图表都用 <div data-chart-url="/charts/...json"> 声明。
- * 没有图表容器的页面完全不加载 ECharts（约 617 KB）；有图表的页面才动态插入
+ * 没有图表容器的页面完全不加载 ECharts（约 628 KB）；有图表的页面才动态插入
  * 本地 bundle，加载完成后逐个 fetch option JSON 并初始化。
+ *
+ * 模板里的 /charts/... 是站点内根路径，站点挂在 baseURL 子路径下时不能直接 fetch；
+ * head.html 注入的 <meta name="me-base"> 给出前缀，所有 URL 统一经 prefixed() 补全。
  *
  * 失败不再只写 console.error：ECharts 或 JSON 任一环节失败，容器里插入可见占位，
  * 读者能看出「这里本该有图」而不是面对一块空白。
@@ -11,7 +14,20 @@
 (function () {
   'use strict';
 
-  var ECHARTS_URL = '/js/vendor/echarts.min.js';
+  var BASE = (function () {
+    var m = document.querySelector('meta[name="me-base"]');
+    var b = m ? (m.getAttribute('content') || '/') : '/';
+    return b.charAt(b.length - 1) === '/' ? b : b + '/';
+  }());
+
+  // 只补同源根路径；外链、相对路径、已带前缀的原样放过，避免重复拼前缀
+  function prefixed(url) {
+    if (!url || url.charAt(0) !== '/' || /^(?:[a-z]+:)?\/\//i.test(url)) return url;
+    if (BASE !== '/' && url.indexOf(BASE) === 0) return url;
+    return BASE + url.slice(1);
+  }
+
+  var ECHARTS_URL = prefixed('/js/vendor/echarts.min.js');
   var instances = [];
 
   function version() {
@@ -81,7 +97,7 @@
   }
 
   function render(el) {
-    var url = withVersion(el.getAttribute('data-chart-url'));
+    var url = withVersion(prefixed(el.getAttribute('data-chart-url')));
     fetch(url)
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);

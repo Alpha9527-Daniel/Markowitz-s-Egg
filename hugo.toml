@@ -4,7 +4,6 @@
 # ============================================================
 
 baseURL = 'https://alpha9527-daniel.github.io/Markowitz-s-Egg/'
-languageCode = 'zh-CN'
 locale = 'zh-CN'
 title = '马科维兹的鸡蛋'
 defaultContentLanguage = 'zh'

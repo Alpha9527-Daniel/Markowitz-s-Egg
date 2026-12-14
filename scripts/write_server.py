@@ -31,12 +31,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from utils.site_url import local_url
+
 ROOT = Path(__file__).resolve().parent.parent
 THOUGHTS = ROOT / "content" / "thoughts"
 TRASH = ROOT / ".cache" / "trash"
 HOST = "127.0.0.1"
 PORT = 1777
-SITE = "http://127.0.0.1:1313/write/"
+SITE = local_url("write/")
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
 WRITE_LOCK = threading.Lock()
@@ -400,7 +402,7 @@ class Handler(BaseHTTPRequestHandler):
 
             self._json(200, {"ok": True, "slug": slug, "file": str(target),
                              "rel": f"content/thoughts/{target.name}",
-                             "url": f"http://127.0.0.1:1313/thoughts/{slug}/"})
+                             "url": local_url(f"thoughts/{slug}/")})
         except ValueError as e:
             self._json(400, {"error": str(e)})
         except Exception as e:  # noqa: BLE001

@@ -172,7 +172,7 @@
 <script>
 window.SD_CONFIG = {
   dataBase: "{{ $base }}equity/diagnosis/data/",
-  chartBase: "/charts/equity/diagnosis/",
+  chartBase: "{{ $base }}charts/equity/diagnosis/",
   defaultCode: "{{ with $idx }}{{ .default }}{{ else }}000001{{ end }}",
   available: [{{ range $i, $c := $idx.stocks }}{{ if $i }},{{ end }}"{{ $c }}"{{ end }}]
 };

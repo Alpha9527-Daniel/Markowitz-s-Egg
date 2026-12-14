@@ -15,7 +15,18 @@
   var form = document.querySelector('[data-sd-form]');
   var input = document.querySelector('[data-sd-input]');
   var msg = document.querySelector('[data-sd-msg]');
-  var ECHARTS_URL = '/js/vendor/echarts.min.js';
+  // 与 charts.js 共用 head.html 注入的站点前缀，避免子路径站点下 fetch 到根路径
+  var BASE = (function () {
+    var m = document.querySelector('meta[name="me-base"]');
+    var b = m ? (m.getAttribute('content') || '/') : '/';
+    return b.charAt(b.length - 1) === '/' ? b : b + '/';
+  }());
+  function prefixed(url) {
+    if (!url || url.charAt(0) !== '/' || /^(?:[a-z]+:)?\/\//i.test(url)) return url;
+    if (BASE !== '/' && url.indexOf(BASE) === 0) return url;
+    return BASE + url.slice(1);
+  }
+  var ECHARTS_URL = prefixed('/js/vendor/echarts.min.js');
   var charts = {};          // { kline: instance, dividend: instance }
   var engineReady = hasEngine();
 
@@ -268,8 +279,8 @@
 
   function loadCharts(code) {
     loadEngine(function () {
-      var kl = cfg.chartBase + 'stock-diagnosis-' + code + '-kline.json';
-      var dv = cfg.chartBase + 'stock-diagnosis-' + code + '-dividend.json';
+      var kl = prefixed(cfg.chartBase + 'stock-diagnosis-' + code + '-kline.json');
+      var dv = prefixed(cfg.chartBase + 'stock-diagnosis-' + code + '-dividend.json');
       Promise.all([fetchJSON(kl), fetchJSON(dv)]).then(function (r) {
         renderChart('kline', code, r[0]);
         renderChart('dividend', code, r[1]);
