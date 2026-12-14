@@ -131,8 +131,6 @@
   <div class="section-head">
     <h2 class="section-title">随想</h2>
     <span class="section-aside">
-      <a class="link link-muted" href="{{ .Site.Home.RelPermalink }}write/">写一篇</a>
-      <span style="color:var(--rule-2);margin:0 8px">/</span>
       <a class="link link-muted" href="{{ .Site.Home.RelPermalink }}thoughts/">全部随想</a>
     </span>
   </div>
@@ -141,7 +139,7 @@
     {{ range first 3 $thoughts.ByDate.Reverse }}
       {{ partial "thought-card.html" . }}
     {{ else }}
-      <p class="notice">还没有随想。<a class="link" href="{{ .Site.Home.RelPermalink }}write/">打开写作台写第一篇</a></p>
+      <p class="notice">还没有随想。</p>
     {{ end }}
   </div>
 </section>

@@ -1689,51 +1689,6 @@ ul.section-note li::marker { color: var(--gold); }
   .write-outline { left: 12px; right: 12px; width: auto; }
 }
 
-/* 顶栏左手的写入口 */
-.write-entry {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: var(--s4);
-  padding: 5px 11px 6px;
-  border: var(--rule-hair) solid var(--gold);
-  color: var(--gold-ink);
-  font-family: var(--font-display);
-  font-size: var(--text-xs);
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.write-entry:hover { background: var(--gold); color: var(--accent-ink); }
-.write-entry svg { width: 11px; height: 11px; }
-.write-entry[data-on="true"] { background: var(--gold); color: var(--accent-ink); }
-
-@media (max-width: 560px) {
-  .write-entry { margin-left: auto; margin-right: 8px; padding: 5px 9px 6px; }
-}
-
-/* 随想页的写作入口 */
-.write-cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s5);
-  padding: var(--s5);
-  background: var(--surface);
-  border: var(--rule-hair) solid var(--rule);
-  border-left: var(--rule-bar) solid var(--gold);
-}
-
-.write-cta-copy { flex: 1 1 420px; min-width: 0; }
-.write-cta-title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; color: var(--ink); margin: 0; }
-.write-cta-text { font-size: var(--text-sm); color: var(--muted); line-height: 1.75; margin: 8px 0 0; max-width: 56em; }
-.write-cta-text code { font-family: var(--font-mono); color: var(--gold-ink); }
-.write-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-
-
 /* ---------- 宏观看板：数据方块 ---------- */
 
 .tile-grid {

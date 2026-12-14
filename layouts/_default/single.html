@@ -22,14 +22,6 @@
     {{ end }}
   </header>
 
-  {{/* 只在 hugo server 下出现：线上是静态页，改不了，别给访客一个死链接 */}}
-  {{ if and hugo.IsServer (eq .Type "thought") }}
-    {{ $slug := .File.BaseFileName | replaceRE `^\d{4}-\d{2}-\d{2}-` "" }}
-    <p style="margin-top:var(--s4)">
-      <a class="link" style="font-family:var(--font-mono);font-size:var(--text-sm)" href="{{ "write/" | relURL }}?slug={{ $slug }}">→ 在写作台改这篇</a>
-    </p>
-  {{ end }}
-
   {{ if .Params.chart_data }}
     <div style="margin-top:var(--s5)">
       {{ partial "chart-embed.html" . }}

@@ -81,11 +81,14 @@ jobs:
       - name: Build site
         run: hugo --minify
 
-      - name: Remove local-only CMS from public output
-        # Decap CMS 只在本地 hugo server + decap-server 下写稿。
-        # /admin/ 不能进公开产物：后台依赖仓库写权限，公开挂一个登录入口没有意义，
-        # 还多一个被反复尝试的攻击面。本地 static/admin 保留，构建后从 public 移除。
-        run: rm -rf public/admin
+      - name: Remove local-only tools from public output
+        # /admin/：Decap CMS 只在本地 hugo server + decap-server 下写稿，依赖仓库写权限，
+        #   公开挂登录入口没有意义，还多一个攻击面。
+        # /write/：写作台是作者的本地工具，靠 127.0.0.1:1777 的保存服务落盘；公开站点
+        #   上既存不了、也不该让访客看到入口，整页从公开产物移除。本地 hugo server
+        #   照常生成该页，桌面「随想撰写发布」按钮直接打开本地地址，不受影响。
+        # 两者源文件都保留在仓库，只在公开产物里删掉。
+        run: rm -rf public/admin public/write
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

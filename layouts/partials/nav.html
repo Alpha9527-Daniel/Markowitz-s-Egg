@@ -9,14 +9,6 @@
       <span>{{ .Site.Params.brandCN }}</span>
     </a>
 
-    {{/* 左手：写随想，随时可进写作台 */}}
-    <a href="{{ .Site.Home.RelPermalink }}write/" class="write-entry" aria-label="写随想"{{ if eq .Section "write" }} data-on="true"{{ end }}>
-      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <path d="M2.5 13.5l1-3.2L11.4 2.4a1.2 1.2 0 0 1 1.7 0l.5.5a1.2 1.2 0 0 1 0 1.7L5.7 12.5l-3.2 1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-      </svg>
-      <span>写随想</span>
-    </a>
-
     {{/* 桌面端：不设 overflow，避免出现横向滚动条；子菜单绝对定位也不会被裁切 */}}
     <div class="nav">
       <a href="{{ .Site.Home.RelPermalink }}" class="nav-link {{ if .IsHome }}nav-link-active{{ end }}">首页</a>
@@ -70,7 +62,6 @@
       </div>
       {{ end }}
       <div class="nav-mobile-group">
-        <a href="{{ .Site.Home.RelPermalink }}write/" class="nav-mobile-link" style="color:var(--gold)">写随想</a>
         <a href="{{ .Site.Home.RelPermalink }}about/" class="nav-mobile-link">关于</a>
       </div>
     </div>
