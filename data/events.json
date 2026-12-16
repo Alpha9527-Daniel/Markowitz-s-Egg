@@ -36,14 +36,14 @@
       "name": "科技产业",
       "color": "#8ea3b8",
       "desc": "产品与技术发布，催化主题板块的风险偏好",
-      "count": 15
+      "count": 14
     },
     {
       "key": "consumer",
       "name": "消费假日",
       "color": "#f06057",
       "desc": "假期与消费节点，影响需求预期与相关行业景气",
-      "count": 7
+      "count": 8
     },
     {
       "key": "earnings",
@@ -481,6 +481,27 @@
           "date": "2026-12-21",
           "date_end": null,
           "label": "12月21日",
+          "title": "SpaceX星舰第16次试飞，首次尝试回收飞船与助推器",
+          "category": "theme",
+          "category_name": "行业主题",
+          "color": "#c9a86a",
+          "certainty": "确定",
+          "impact": "中",
+          "days_to": 5,
+          "sectors": [
+            "主题催化"
+          ],
+          "logic": "美国 · 05:00 发布。前瞻 | 据摩根士丹利12月15日报告，SpaceX将于12月20日16时（美东，北京21日5时）从得州Starbase进行星舰第16次试飞，首次在V3助推器上尝试回收，同时尝试回收飞船，搭载24颗星链V3卫星。若成功，将是首次完整回收轨道",
+          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "美国",
+          "time": "05:00",
+          "url": ""
+        },
+        {
+          "date": "2026-12-21",
+          "date_end": null,
+          "label": "12月21日",
           "title": "12月一年期贷款市场报价利率(LPR)",
           "category": "macro",
           "category_name": "宏观政策",
@@ -522,49 +543,6 @@
           "url": "https://wallstreetcn.com/calendar/CN191481/overview"
         },
         {
-          "date": "2026-12-22",
-          "date_end": null,
-          "label": "12月22日",
-          "title": "美国众议院司法委员会要求SpaceX、QTS答复数据中心保密协议质询",
-          "category": "theme",
-          "category_name": "行业主题",
-          "color": "#c9a86a",
-          "certainty": "确定",
-          "impact": "中",
-          "days_to": 6,
-          "sectors": [
-            "主题催化"
-          ],
-          "logic": "美国 · 06:00 发布。前瞻 | 据路透12月9日报道及众议院司法委员会12月7日致函，SpaceX与黑石旗下QTS须在12月22日6时（美东21日17时）前提交答复。Raskin要求两家公司列出全部在美数据中心（含代号、投资、耗电耗水），交出与公职人员及公用事业",
-          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "美国",
-          "time": "06:00",
-          "url": ""
-        },
-        {
-          "date": "2026-12-22",
-          "date_end": null,
-          "label": "12月22日",
-          "title": "美国芯片法案送交美国总统的实操期限12月22日，逾期或自动失效",
-          "category": "tech",
-          "category_name": "科技产业",
-          "color": "#8ea3b8",
-          "certainty": "确定",
-          "impact": "中",
-          "days_to": 6,
-          "sectors": [
-            "科技产业",
-            "成长股"
-          ],
-          "logic": "美国 · 12:02 发布。前瞻 | 12月22日，是MATCH芯片法案送交美国总统签署的实操期限。据Jefferies 12月9日报告，美国宪法规定总统有十天审议期，若国会提前休会使否决意见无法退回，法案将因口袋否决自动失效，两院以三分之二以上票数通过也不例外。12",
-          "watch": "对照接口给出的预期与实际值，观察对科技产业、成长股的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "美国",
-          "time": "12:02",
-          "url": ""
-        },
-        {
           "date": "2026-12-23",
           "date_end": null,
           "label": "12月23日",
@@ -585,6 +563,27 @@
           "region": "美国",
           "time": "21:30",
           "url": "https://wallstreetcn.com/calendar/US101000/overview"
+        },
+        {
+          "date": "2026-12-24",
+          "date_end": null,
+          "label": "12月24日",
+          "title": "圣诞周：美股24日提前收盘、25日休市",
+          "category": "consumer",
+          "category_name": "消费假日",
+          "color": "#f06057",
+          "certainty": "确定",
+          "impact": "中",
+          "days_to": 8,
+          "sectors": [
+            "全市场"
+          ],
+          "logic": "美国 · 00:00 发布。前瞻 | 据纽交所与纳斯达克2026年假期安排，12月24日美股提前至美东13时收盘（北京25日2时），25日圣诞全天休市；美国联邦机构24日关闭，当日统计发布顺延至28日。当周只有三个半交易日，成交与波动都会被放大。",
+          "watch": "对照接口给出的预期与实际值，观察对全市场的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "美国",
+          "time": "00:00",
+          "url": ""
         },
         {
           "date": "2026-12-24",
@@ -2224,6 +2223,27 @@
       "date": "2026-12-21",
       "date_end": null,
       "label": "12月21日",
+      "title": "SpaceX星舰第16次试飞，首次尝试回收飞船与助推器",
+      "category": "theme",
+      "category_name": "行业主题",
+      "color": "#c9a86a",
+      "certainty": "确定",
+      "impact": "中",
+      "days_to": 5,
+      "sectors": [
+        "主题催化"
+      ],
+      "logic": "美国 · 05:00 发布。前瞻 | 据摩根士丹利12月15日报告，SpaceX将于12月20日16时（美东，北京21日5时）从得州Starbase进行星舰第16次试飞，首次在V3助推器上尝试回收，同时尝试回收飞船，搭载24颗星链V3卫星。若成功，将是首次完整回收轨道",
+      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "美国",
+      "time": "05:00",
+      "url": ""
+    },
+    {
+      "date": "2026-12-21",
+      "date_end": null,
+      "label": "12月21日",
       "title": "12月一年期贷款市场报价利率(LPR)",
       "category": "macro",
       "category_name": "宏观政策",
@@ -2265,49 +2285,6 @@
       "url": "https://wallstreetcn.com/calendar/CN191481/overview"
     },
     {
-      "date": "2026-12-22",
-      "date_end": null,
-      "label": "12月22日",
-      "title": "美国众议院司法委员会要求SpaceX、QTS答复数据中心保密协议质询",
-      "category": "theme",
-      "category_name": "行业主题",
-      "color": "#c9a86a",
-      "certainty": "确定",
-      "impact": "中",
-      "days_to": 6,
-      "sectors": [
-        "主题催化"
-      ],
-      "logic": "美国 · 06:00 发布。前瞻 | 据路透12月9日报道及众议院司法委员会12月7日致函，SpaceX与黑石旗下QTS须在12月22日6时（美东21日17时）前提交答复。Raskin要求两家公司列出全部在美数据中心（含代号、投资、耗电耗水），交出与公职人员及公用事业",
-      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "美国",
-      "time": "06:00",
-      "url": ""
-    },
-    {
-      "date": "2026-12-22",
-      "date_end": null,
-      "label": "12月22日",
-      "title": "美国芯片法案送交美国总统的实操期限12月22日，逾期或自动失效",
-      "category": "tech",
-      "category_name": "科技产业",
-      "color": "#8ea3b8",
-      "certainty": "确定",
-      "impact": "中",
-      "days_to": 6,
-      "sectors": [
-        "科技产业",
-        "成长股"
-      ],
-      "logic": "美国 · 12:02 发布。前瞻 | 12月22日，是MATCH芯片法案送交美国总统签署的实操期限。据Jefferies 12月9日报告，美国宪法规定总统有十天审议期，若国会提前休会使否决意见无法退回，法案将因口袋否决自动失效，两院以三分之二以上票数通过也不例外。12",
-      "watch": "对照接口给出的预期与实际值，观察对科技产业、成长股的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "美国",
-      "time": "12:02",
-      "url": ""
-    },
-    {
       "date": "2026-12-23",
       "date_end": null,
       "label": "12月23日",
@@ -2328,6 +2305,27 @@
       "region": "美国",
       "time": "21:30",
       "url": "https://wallstreetcn.com/calendar/US101000/overview"
+    },
+    {
+      "date": "2026-12-24",
+      "date_end": null,
+      "label": "12月24日",
+      "title": "圣诞周：美股24日提前收盘、25日休市",
+      "category": "consumer",
+      "category_name": "消费假日",
+      "color": "#f06057",
+      "certainty": "确定",
+      "impact": "中",
+      "days_to": 8,
+      "sectors": [
+        "全市场"
+      ],
+      "logic": "美国 · 00:00 发布。前瞻 | 据纽交所与纳斯达克2026年假期安排，12月24日美股提前至美东13时收盘（北京25日2时），25日圣诞全天休市；美国联邦机构24日关闭，当日统计发布顺延至28日。当周只有三个半交易日，成交与波动都会被放大。",
+      "watch": "对照接口给出的预期与实际值，观察对全市场的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "美国",
+      "time": "00:00",
+      "url": ""
     },
     {
       "date": "2026-12-24",
