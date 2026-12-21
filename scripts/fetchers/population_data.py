@@ -20,6 +20,7 @@ from utils.json_io import write_json
 
 import json
 import subprocess
+import time
 from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
@@ -68,19 +69,50 @@ BAND_SERIES = {
 SEED = Path(__file__).resolve().parent.parent.parent / "data" / "population-age-seed.json"
 
 
-def _download(url: str, timeout: int = 40) -> str:
-    """curl 优先、requests 兜底——这台机器上 requests 走系统代理会卡满超时。"""
-    try:
-        out = subprocess.run(["curl", "-sS", "--max-time", str(timeout), url],
-                             capture_output=True, text=True, encoding="utf-8",
-                             errors="replace")
-        if out.returncode == 0 and len(out.stdout) > 200:
-            return out.stdout
-    except FileNotFoundError:
-        pass
-    r = requests.get(url, headers=_UA, timeout=timeout)
-    r.raise_for_status()
-    return r.text
+# WDI 突发限流：短时间连打多个接口，从第 2~3 个起就返回 0 字节、挂到超时，
+# 停一会儿又立刻恢复（实测单请求 1.6s、连打 8 个挂 6 个、间隔 5s 则 8/8 成功）。
+# 所以这里做两层防护：全局节流（两次请求至少隔 MIN_INTERVAL 秒）+ 失败退避重试。
+MIN_INTERVAL = 5.0          # 相邻请求最小间隔（秒），实测 5s 可稳定绕开限流
+MAX_ATTEMPTS = 2            # 单次请求最多尝试次数（失败就回退种子，不长时间死磕）
+_last_request_at = 0.0      # 模块级：上次发起请求的时间点
+
+
+def _throttle() -> None:
+    global _last_request_at
+    wait = MIN_INTERVAL - (time.monotonic() - _last_request_at)
+    if wait > 0:
+        time.sleep(wait)
+    _last_request_at = time.monotonic()
+
+
+def _download(url: str, timeout: int = 15) -> str:
+    """curl 优先、requests 兜底——这台机器上 requests 走系统代理会卡满超时。
+
+    带节流与退避重试：WDI 对突发请求限流（0 字节挂到超时），连打 34 个年龄组
+    接口时几乎必挂。每次请求前节流到 MIN_INTERVAL，失败后按 1s/2s 退避重试。
+    """
+    last_error = ""
+    for attempt in range(MAX_ATTEMPTS):
+        _throttle()
+        try:
+            out = subprocess.run(["curl", "-sS", "--max-time", str(timeout), url],
+                                 capture_output=True, text=True, encoding="utf-8",
+                                 errors="replace")
+            if out.returncode == 0 and len(out.stdout) > 200:
+                return out.stdout
+            last_error = f"curl rc={out.returncode} size={len(out.stdout)}"
+        except FileNotFoundError:
+            try:
+                r = requests.get(url, headers=_UA, timeout=timeout)
+                r.raise_for_status()
+                if len(r.text) > 200:
+                    return r.text
+                last_error = f"requests empty ({len(r.text)} bytes)"
+            except Exception as exc:  # noqa: BLE001
+                last_error = f"{type(exc).__name__}: {exc}"
+        if attempt < MAX_ATTEMPTS - 1:
+            time.sleep(2 ** attempt)  # 1s, 2s 退避
+    raise RuntimeError(f"WDI 请求失败（{MAX_ATTEMPTS} 次）：{url} · {last_error}")
 
 
 def _rows(payload: str) -> list[dict]:
