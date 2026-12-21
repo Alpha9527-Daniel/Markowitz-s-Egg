@@ -40,6 +40,7 @@ from utils.config import (
     MACRO_CACHE, COMMODITY_CACHE, ALLOCATION_CACHE, INDUSTRIAL_CACHE,
     CREDIT_CACHE, LIQUIDITY_CACHE, RATES_CACHE, POLICY_CACHE, TRADE_CACHE, POPULATION_CACHE,
     UNLOCK_CACHE, SAMPLE_CACHE, FINANCE_CACHE, FX_CACHE, STOCK_CACHE, INDEX_CACHE, CHAIN_CACHE,
+    TECH_CREDIT_CACHE,
 )
 
 TODAY = datetime.now().strftime("%Y-%m-%d")
@@ -377,6 +378,44 @@ def update_gold_cot(use_cache: bool = True, offline: bool = False):
           f"商业净 {last.get('comm_wan')} 万手 / 散户净 {last.get('nonrep_wan')} 万手"
           f"（{len(df)} 周）")
     print(f"[黄金COT] 完成 → {path}")
+
+
+def update_tech_credit(use_cache: bool = True, offline: bool = False):
+    """美国科技公司 5Y CDS：DTCC SDR 成交回报 → data/tech-credit.json + 图表 option。"""
+    print("\n[科技信用] 美国科技公司 5Y CDS 利差")
+    from fetchers.tech_credit import fetch
+    from generators.tech_credit import build, chart_option
+
+    df, meta = fetch(TECH_CREDIT_CACHE, use_cache=use_cache, offline=offline)
+    path = SNAPSHOT_DIR / "tech-credit.json"
+    if df is None or df.empty:
+        if path.exists():
+            report.fallback("科技信用", "抓取",
+                            f"{meta.get('warning', '无数据')}，保留上次发布数据")
+            print(f"  ⚠️ CDS 无新数据，保留 {path}")
+        else:
+            report.missing("科技信用", "抓取", meta.get("warning", "无数据"))
+            print("[科技信用] 无有效数据，跳过")
+        return
+
+    payload = build(df, updated=TODAY)
+    write_json(path, payload)
+    chart = chart_option(payload)
+    chart_path = CHARTS_DIR / "equity" / "tech-credit.json"
+    chart_path.parent.mkdir(parents=True, exist_ok=True)
+    write_json(chart_path, chart)
+
+    if meta.get("warning"):
+        report.fallback("科技信用", "抓取", f"{meta['warning']}（已用可用公司生成）")
+    elif meta.get("cache"):
+        report.cache("科技信用", "CDS", meta.get("source", "缓存"), offline=offline)
+    else:
+        report.live("科技信用", "CDS", meta.get("source", ""))
+
+    s = payload["summary"]
+    print(f"  截至 {payload['as_of']}：{s['n']} 家 · 中位 {s['median']}bp · "
+          f"最紧 {s['min']['code']} {s['min']['spread']}bp / 最阔 {s['max']['code']} {s['max']['spread']}bp")
+    print(f"[科技信用] 完成 → {path}")
 
 
 def _yield_chart(dates: list, values: list, name: str, color: str) -> dict:
@@ -1309,6 +1348,7 @@ def main():
     parser.add_argument("--events", action="store_true", help="仅事件驱动（未来180天大事件日历）")
     parser.add_argument("--indices", action="store_true", help="仅指数速览（上证/沪深300/创业板/科创50 分时）")
     parser.add_argument("--chain", action="store_true", help="仅产业链拆解（AI 链 / 集成电路链的环节快照）")
+    parser.add_argument("--tech-credit", action="store_true", help="仅科技信用（美国科技公司 5Y CDS 利差）")
     parser.add_argument("--freshness", action="store_true", help="仅扫描数据新鲜度")
     parser.add_argument("--industry-insight", action="store_true", help="同步行业看板 Industry-Insight 数据")
     parser.add_argument("--ii-code", action="store_true", help="同步时连前端代码一起覆盖")
@@ -1372,6 +1412,8 @@ def main():
         ("indices", args.indices,
          lambda: update_index_quotes(use_cache=use_cache, offline=offline)),
         ("chain", args.chain, lambda: update_chain(use_cache=use_cache, offline=offline)),
+        ("tech-credit", args.tech_credit,
+         lambda: update_tech_credit(use_cache=use_cache, offline=offline)),
         ("industry-insight", args.industry_insight or args.ii_code or args.ii_prune,
          lambda: update_industry_insight(code=args.ii_code, prune=args.ii_prune,
                                          offline=offline)),

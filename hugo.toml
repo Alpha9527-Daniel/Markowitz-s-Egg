@@ -47,13 +47,14 @@ enableEmoji = true
     nameEN = 'Equity Research'
     slug = 'equity'
     icon = '📈'
-    description = '行业景气与拥挤、个股财务诊断、解禁供给、事件驱动与产业链拆解。'
+    description = '行业景气与拥挤、个股财务诊断、解禁供给、事件驱动、产业链拆解与美国科技公司 CDS 信用。'
     subs = [
       { slug = 'industry', name = '行业洞察', nameEN = 'Industry Insight' },
       { slug = 'diagnosis', name = '个股诊断', nameEN = 'Stock Diagnosis' },
       { slug = 'unlock', name = '解禁速览', nameEN = 'Unlock Calendar' },
       { slug = 'events', name = '事件驱动', nameEN = 'Event Calendar' },
       { slug = 'chain', name = '产业链', nameEN = 'Value Chain' },
+      { slug = 'tech-credit', name = '科技信用', nameEN = 'Tech Credit' },
     ]
 
   [[params.sections]]

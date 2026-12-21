@@ -1,0 +1,132 @@
+{{ define "main" }}
+
+{{/* 科技信用：美国科技巨头 5Y CDS 利差（真实成交口径，DTCC SDR → MacroFinance 接口）。
+     数据全部来自 data/tech-credit.json，模板不做派生计算。 */}}
+{{ $t := index hugo.Data "tech-credit" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<div class="page-meta">
+  <a class="link-muted" href="{{ $base }}">首页</a>
+  <span> / </span><a class="link-muted" href="{{ $base }}equity/">权益研究</a>
+</div>
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{ with $t }}
+
+{{/* ===== 01 信用利差读数 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">信用利差读数</h2>
+    <span class="section-aside">{{ .as_of }} · {{ .summary.n }} 家美国科技公司 · 5Y CDS（bp）</span>
+  </div>
+
+  <div class="tile-grid">
+    <div class="tile">
+      <div class="tile-label">中位利差</div>
+      <div class="tile-value">{{ printf "%.1f" .summary.median }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">均值 {{ printf "%.1f" .summary.avg }}bp · {{ .summary.n }} 家</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">最紧<span class="tile-sub">{{ .summary.min.code }}</span></div>
+      <div class="tile-value">{{ printf "%.1f" .summary.min.spread }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">{{ .summary.min.name }}</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">最阔<span class="tile-sub">{{ .summary.max.code }}</span></div>
+      <div class="tile-value">{{ printf "%.1f" .summary.max.spread }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">{{ .summary.max.name }}</div>
+    </div>
+    {{ with .summary.widest_1m }}
+    <div class="tile">
+      <div class="tile-label">近 30 日走阔最多<span class="tile-sub">{{ .code }}</span></div>
+      <div class="tile-value">{{ printf "%+.1f" .chg_1m }}<span class="tile-unit">bp</span></div>
+      <div class="tile-note">{{ .name }}</div>
+    </div>
+    {{ end }}
+  </div>
+
+  <p class="ov-call">{{ .summary.judge }}</p>
+</section>
+
+{{/* ===== 02 5Y CDS 利差走势 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">5Y CDS 利差走势</h2>
+    <span class="section-aside">单位 bp · 可缩放 · 图例可点选</span>
+  </div>
+
+  <div class="sheet">
+    <div id="tech-credit-chart" class="chart" data-chart-url="/charts/equity/tech-credit.json" style="height:430px"></div>
+  </div>
+
+  <p class="panel-foot">
+    {{ .summary.n }} 家公司的 5 年期单名 CDS 利差，按有成交的定价日连线；某家当天没有成交记录就停在那里，不插值。
+    走势图默认停在近一年，底部滑块可往回拖到更早的数据（ORCL、IBM、AMD 等有约五年历史，多数公司从 2026-06 开始）。
+  </p>
+</section>
+
+{{/* ===== 03 公司明细 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">公司明细</h2>
+    <span class="section-aside">按 5Y CDS 利差降序 · 截至 {{ .as_of }}</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>公司</th>
+          <th>代码</th>
+          <th>板块</th>
+          <th class="num">5Y CDS<br><small>bp</small></th>
+          <th class="num">较前值<br><small>bp</small></th>
+          <th class="num">近 30 日<br><small>bp</small></th>
+          <th class="num">历史区间<br><small>bp</small></th>
+          <th class="num">分位<br><small>自身历史</small></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .companies }}
+        <tr>
+          <td>{{ .name }}</td>
+          <td><span class="unlock-code">{{ .code }}</span></td>
+          <td>{{ .group }}</td>
+          <td class="num">{{ printf "%.1f" .spread }}</td>
+          <td class="num {{ .chg_cls }}">{{ .chg_text }}</td>
+          <td class="num {{ .chg_1m_cls }}">{{ .chg_1m_text }}</td>
+          <td class="num">{{ printf "%.1f" .low }} – {{ printf "%.1f" .high }}</td>
+          <td class="num">{{ .pct_text }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="panel-foot">
+    「较前值」= 最新利差 − 上一个有数据的观测日（间隔因公司而异）；「近 30 日」= 最新 − 约 30 天前最近观测日；
+    「分位」= 最新值在公司自身历史样本中的位置（100% 为最阔）。走阔记<span class="up">红</span>、收窄记<span class="down">绿</span>。
+    数据点少的公司（如只有三十余个观测日）分位参考性弱，应结合区间与绝对水平看。
+  </p>
+</section>
+
+{{/* ===== 04 口径与边界 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">口径与边界</h2>
+  </div>
+  <p class="panel-foot">{{ .note }}</p>
+  <p class="panel-foot">数据来源：{{ .source }}；本页渲染更新：{{ .updated }}。</p>
+</section>
+
+{{ else }}
+<div class="chart-empty">科技信用数据未生成，运行 <code>python scripts/update.py --tech-credit</code>。</div>
+{{ end }}
+
+{{ end }}

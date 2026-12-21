@@ -31,7 +31,7 @@ function findChrome() {
 const PATHS = ['/', '/macro/', '/macro/cycle/', '/macro/rate/', '/macro/liquidity/',
   '/macro/trade/', '/macro/fx/', '/macro/demographic/',
   '/equity/', '/equity/industry/', '/equity/diagnosis/', '/equity/unlock/', '/equity/events/',
-  '/equity/chain/',
+  '/equity/chain/', '/equity/tech-credit/',
   '/bond/', '/bond/rate/', '/bond/credit/',
   '/commodity/', '/commodity/energy/', '/commodity/metal/', '/commodity/alternatives/',
   '/allocation/', '/allocation/framework/', '/allocation/backtest/',

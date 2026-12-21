@@ -38,6 +38,7 @@ SPECS = [
     ("stock-diagnosis", "个股诊断", "updated", 30, "按需"),
     ("events", "事件驱动", "as_of", 30, "日历"),
     ("industry", "行业洞察", "date", 12, "日频"),
+    ("tech-credit", "科技信用", "as_of", 12, "日频"),
     ("allocation", "组合回测", "generated_at", 12, "日频"),
     ("sample-portfolios", "样本组合", "generated_at", 12, "日频"),
 ]

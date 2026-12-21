@@ -30,6 +30,7 @@ SAMPLE_CACHE = DATA_DIR / "sample_cache"
 STOCK_CACHE = DATA_DIR / "stock_diagnosis_cache"
 INDEX_CACHE = DATA_DIR / "index_quote_cache"
 CHAIN_CACHE = DATA_DIR / "chain_cache"
+TECH_CREDIT_CACHE = DATA_DIR / "tech_credit_cache"
 
 # 一级栏目 → 二级子栏目（与 hugo.toml params.sections 对应）
 SECTIONS = {
@@ -52,6 +53,7 @@ SECTIONS = {
             "unlock": "解禁速览",
             "events": "事件驱动",
             "chain": "产业链",
+            "tech-credit": "科技信用",
         }
     },
     "bond": {
