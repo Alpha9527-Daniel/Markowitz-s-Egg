@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import subprocess
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -29,21 +30,35 @@ FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}"
 _UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"}
 
 
-def _download(url: str, timeout: int = 30) -> str:
-    """优先用 curl 抓；requests 只作兜底。"""
-    try:
-        out = subprocess.run(
-            ["curl", "-sS", "--max-time", str(timeout), url],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-        if out.returncode == 0 and len(out.stdout) > 1000:
-            return out.stdout
-    except FileNotFoundError:
-        pass
+def _download(url: str, timeout: int = 15, attempts: int = 2) -> str:
+    """优先用 curl 抓；requests 只作兜底；失败短暂退避再试一次。
 
-    r = requests.get(url, headers=_UA, timeout=timeout)
-    r.raise_for_status()
-    return r.text
+    FRED 偶发连接超时（CI 上更常见），一次失败就放弃会在冷缓存时直接记「缺失」。
+    每轮 curl + requests 各自 timeout，总耗时上限与原来单轮 30s×2 大致持平。
+    """
+    last_exc: Optional[Exception] = None
+    for i in range(attempts):
+        try:
+            try:
+                out = subprocess.run(
+                    ["curl", "-sS", "--max-time", str(timeout), url],
+                    capture_output=True, text=True, encoding="utf-8", errors="replace",
+                )
+                if out.returncode == 0 and len(out.stdout) > 1000:
+                    return out.stdout
+            except FileNotFoundError:
+                pass
+
+            r = requests.get(url, headers=_UA, timeout=timeout)
+            r.raise_for_status()
+            if len(r.text) > 1000:
+                return r.text
+            last_exc = ValueError(f"FRED 返回过短（{len(r.text)} 字节）")
+        except Exception as exc:  # noqa: BLE001
+            last_exc = exc
+        if i < attempts - 1:
+            time.sleep(2)
+    raise last_exc or RuntimeError("FRED 下载失败")
 
 
 def _fresh(path: Path, max_age_days: int) -> bool:

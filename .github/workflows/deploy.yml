@@ -56,6 +56,18 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
+      - name: Restore data cache
+        # CI runner 每次都是空目录，而 --allow-stale 的兜底依赖本地缓存：只有命中旧缓存
+        # 才会把接口抖动记成「降级」放行；没有缓存就记「缺失」直接非 0 退出。
+        # 把 .cache/data 在运行之间持久化，偶发接口超时（FRED、海关、东财等）就能退回
+        # 上一次成功抓到的数据，而不是让整次部署失败。首次运行无缓存时仍靠重试。
+        uses: actions/cache@v4
+        with:
+          path: .cache/data
+          key: data-cache-${{ github.run_id }}
+          restore-keys: |
+            data-cache-
+
       - name: Run data update
         # --all 已包含个股诊断（update_stock_diagnosis）：读 data/stock-industry.json
         # 固化表标注行业，对 --stock 清单里的每只股票抓十年行情/估值/财报并重试退避。
