@@ -70,6 +70,22 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 年龄结构种子：CI 抓全了 WDI 的 34 个年龄组才回写种子，没抓全（pyramid 空）
+          # 就保留版本库里现有的种子，绝不把空快照写回去。下次 CI 就能命中新鲜种子。
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          cache = Path(".cache/data/population_cache/china_population_age.json")
+          seed = Path("data/population-age-seed.json")
+          if cache.exists():
+              try:
+                  d = json.loads(cache.read_text(encoding="utf-8"))
+                  if d.get("pyramid"):
+                      seed.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                      print("年龄结构种子已更新:", d.get("updated"))
+              except Exception as e:
+                  print("年龄结构种子回写跳过:", e)
+          PY
           # data：Hugo 站点数据；static/charts：图表 option；
           # static/equity/diagnosis/data：个股诊断前端 fetch 的 payload 副本（不在 data/ 下）
           git add data static/charts static/equity/diagnosis/data static/allocation

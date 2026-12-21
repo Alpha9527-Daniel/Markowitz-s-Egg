@@ -60,6 +60,12 @@ BAND_SERIES = {
     "15-64": "SP.POP.1564.TO",
     "65+": "SP.POP.65UP.TO",
 }
+# 年龄结构种子：CI 每次全新 checkout 没有 .cache，而 WDI 这 34 个接口任一失败、
+# 或各年龄组最新年份对不齐，都会让 pyramid 变成空 dict，页面上「性别结构」整段
+# （男女年龄金字塔）随之消失。把一次抓全的快照纳入版本控制作为种子：缓存缺失时
+# 先用它初始化，缓存抓取失败时回退到它，图就不会因外部接口抖动而丢。CI 抓到新鲜
+# 数据后会回写这个种子（见 .github/workflows/deploy.yml）。
+SEED = Path(__file__).resolve().parent.parent.parent / "data" / "population-age-seed.json"
 
 
 def _download(url: str, timeout: int = 40) -> str:
@@ -92,6 +98,16 @@ def _age_days(payload: dict) -> int:
         return (date.today() - date.fromisoformat(payload["updated"])).days
     except Exception:
         return 10**6
+
+
+def _load_seed() -> Optional[dict]:
+    """读取版本库内的年龄结构种子快照；损坏或缺失返回 None。"""
+    if not SEED.exists():
+        return None
+    try:
+        return json.loads(SEED.read_text(encoding="utf-8"))
+    except Exception:
+        return None
 
 
 def fetch(cache_dir: Path, use_cache: bool = True, offline: bool = False,
@@ -172,6 +188,10 @@ def fetch_age(cache_dir: Path, use_cache: bool = True, offline: bool = False,
             payload = json.loads(path.read_text(encoding="utf-8"))
         except Exception:
             payload = None
+    # CI 全新 checkout 没有 .cache：用版本库内的种子兜底，避免 34 个接口全靠实时抓。
+    # 种子只在缓存缺失时顶上，不会覆盖已有的新缓存。
+    if payload is None:
+        payload = _load_seed()
 
     if offline:
         out = payload or {"pyramid": {}, "bands": {}}
@@ -211,13 +231,19 @@ def fetch_age(cache_dir: Path, use_cache: bool = True, offline: bool = False,
             for label, _ in AGE_GROUPS
         ]
 
-    if not pyramid and not bands:
-        if payload:
-            return tag_meta("人口结构", "wdi", payload, {
-                "source": "世界银行 WDI（旧缓存）", "cache": True, "stale": True,
-                "warning": "；".join(failures[:2]),
+    # pyramid 为空是硬失败：各年龄组最新年份对不齐时 ok_years 会空，但 bands 可能
+    # 照样抓到——旧代码只在 pyramid 和 bands 都空时才回退，于是空 pyramid 被写进
+    # 产物，年龄金字塔图整段消失。现在只要 pyramid 空就回退种子/旧缓存，绝不写空。
+    if not pyramid:
+        fallback = payload if payload and payload.get("pyramid") else None
+        if fallback is None:
+            fallback = _load_seed()
+        if fallback and fallback.get("pyramid"):
+            return tag_meta("人口结构", "wdi", fallback, {
+                "source": "世界银行 WDI（旧缓存/种子）", "cache": True, "stale": True,
+                "warning": "年龄结构抓取不全；" + "；".join(failures[:2]),
             })[0]
-        raise RuntimeError("世界银行年龄结构接口无有效返回，且无本地缓存")
+        raise RuntimeError("世界银行年龄结构接口无有效返回，且无本地缓存/种子")
 
     payload = {"updated": date.today().isoformat(),
                "source": "世界银行 WDI",
