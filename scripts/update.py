@@ -340,6 +340,45 @@ def update_commodity(use_cache: bool = True, offline: bool = False):
     print(f"[商品] 完成 → {path}（{len(items)} 项，截至 {payload['as_of']}）")
 
 
+def update_gold_cot(use_cache: bool = True, offline: bool = False):
+    """黄金 CFTC COT：近 5 年持仓 → data/gold-cot.json + 图表 option。"""
+    print("\n[黄金COT] CFTC 持仓报告（COMEX 黄金）")
+    from fetchers.gold_cot import fetch
+    from generators.gold_cot import build, chart_option
+
+    df, meta = fetch(COMMODITY_CACHE, use_cache=use_cache, offline=offline)
+    path = SNAPSHOT_DIR / "gold-cot.json"
+    if df is None or df.empty:
+        if path.exists():
+            report.fallback("黄金COT", "抓取",
+                            f"{meta.get('warning', '无数据')}，保留上次发布数据")
+            print(f"  ⚠️ COT 无新数据，保留 {path}")
+        else:
+            report.missing("黄金COT", "抓取", meta.get("warning", "无数据"))
+            print("[黄金COT] 无有效数据，跳过")
+        return
+
+    payload = build(df, updated=TODAY)
+    write_json(path, payload)
+    chart = chart_option(payload)
+    chart_path = CHARTS_DIR / "commodity" / "gold-cot.json"
+    chart_path.parent.mkdir(parents=True, exist_ok=True)
+    write_json(chart_path, chart)
+
+    if meta.get("warning"):
+        report.fallback("黄金COT", "抓取", f"{meta['warning']}（已用可用年份生成）")
+    elif meta.get("cache"):
+        report.cache("黄金COT", "持仓", meta.get("source", "缓存"), offline=offline)
+    else:
+        report.live("黄金COT", "持仓", meta.get("source", ""))
+
+    last = payload["latest"]
+    print(f"  截至 {payload['as_of']}：大机构净 {last.get('noncomm_wan')} 万手 / "
+          f"商业净 {last.get('comm_wan')} 万手 / 散户净 {last.get('nonrep_wan')} 万手"
+          f"（{len(df)} 周）")
+    print(f"[黄金COT] 完成 → {path}")
+
+
 def _yield_chart(dates: list, values: list, name: str, color: str) -> dict:
     """单序列收益率曲线图：与 charts/bond 下既有图保持同一套视觉"""
     from generators.chart_gen import (
@@ -1246,6 +1285,7 @@ def main():
     parser.add_argument("--all", action="store_true", help="更新全部板块")
     parser.add_argument("--macro", action="store_true", help="仅宏观")
     parser.add_argument("--commodity", action="store_true", help="仅商品")
+    parser.add_argument("--gold-cot", action="store_true", help="仅黄金 CFTC COT 持仓")
     parser.add_argument("--bond", action="store_true", help="仅固收")
     parser.add_argument("--cycle", action="store_true", help="仅周期矩阵")
     parser.add_argument("--allocation", action="store_true", help="仅资产配置回测")
@@ -1308,6 +1348,8 @@ def main():
         ("axis", args.axis, lambda: update_commodity_axis(use_cache=use_cache, offline=offline)),
         ("commodity", args.commodity,
          lambda: update_commodity(use_cache=use_cache, offline=offline)),
+        ("gold-cot", args.commodity or args.gold_cot,
+         lambda: update_gold_cot(use_cache=use_cache, offline=offline)),
         ("bond", args.bond, lambda: update_bond(use_cache=use_cache, offline=offline)),
         ("cycle", args.cycle, update_cycle_matrix),
         ("indicators", args.indicators,

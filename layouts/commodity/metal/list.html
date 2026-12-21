@@ -8,6 +8,7 @@
 {{ $rr := index hugo.Data "real-rates" }}
 {{ $real := index (where $rr.indicators "id" "us_real") 0 }}
 {{ $be := index (where $rr.indicators "id" "breakeven") 0 }}
+{{ $cot := index hugo.Data "gold-cot" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <header class="page-head">
@@ -112,6 +113,40 @@
     黄金没有现金流，定价锚是「持有它的机会成本」：美债实际利率越高，黄金越难涨；
     通胀预期越低，名义利率里来自通胀的溢价越少。实际利率与通胀预期要分开看——前者作用于贴现率，后者作用于通胀溢价。
   </p>
+
+  {{ with $cot }}
+  {{ $l := .latest }}
+  <div class="sheet cot-sheet">
+    <div class="panel-head">
+      <h3 class="panel-title">CFTC COT 黄金持仓</h3>
+      <span class="panel-note">COMEX 黄金 · 截至 {{ .as_of }} · 每周二持仓、周五公布 · 近 5 年 {{ $l.weeks }} 周</span>
+    </div>
+    <div class="tile-grid cot-tiles">
+      <div class="tile">
+        <div class="tile-label">大机构净头寸<span class="tile-sub">非商业</span></div>
+        <div class="tile-value">{{ printf "%+.2f" (or $l.noncomm_wan 0) }}<span class="tile-unit">万手</span></div>
+        <div class="tile-note">周变化 {{ printf "%+.2f" (or $l.chg_wan.noncomm 0) }} 万手 · 近5年 {{ printf "%.0f" (or $l.percentile.noncomm 0) }}% 分位</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">商业净头寸<span class="tile-sub">产业套保</span></div>
+        <div class="tile-value">{{ printf "%+.2f" (or $l.comm_wan 0) }}<span class="tile-unit">万手</span></div>
+        <div class="tile-note">周变化 {{ printf "%+.2f" (or $l.chg_wan.comm 0) }} 万手 · 近5年 {{ printf "%.0f" (or $l.percentile.comm 0) }}% 分位</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">散户净头寸<span class="tile-sub">非报告</span></div>
+        <div class="tile-value">{{ printf "%+.2f" (or $l.nonrep_wan 0) }}<span class="tile-unit">万手</span></div>
+        <div class="tile-note">周变化 {{ printf "%+.2f" (or $l.chg_wan.nonrep 0) }} 万手 · 近5年 {{ printf "%.0f" (or $l.percentile.nonrep 0) }}% 分位</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">总持仓<span class="tile-sub">Open Interest</span></div>
+        <div class="tile-value">{{ printf "%.2f" (or $l.open_interest_wan 0) }}<span class="tile-unit">万手</span></div>
+        <div class="tile-note">周变化 {{ printf "%+.2f" (or $l.chg_wan.open_interest 0) }} 万手 · 多空合计</div>
+      </div>
+    </div>
+    <div class="chart" data-chart-url="/charts/commodity/gold-cot.json" style="height:380px"></div>
+    <p class="panel-foot">{{ .note }}</p>
+  </div>
+  {{ end }}
 </section>
 
 {{ end }}

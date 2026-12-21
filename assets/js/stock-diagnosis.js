@@ -235,16 +235,40 @@
     root.querySelector('[data-sd-verdict-count]').textContent =
       sum.danger + ' 触线 / ' + sum.warn + ' 接近 / ' + sum.ok + ' 正常';
 
-    // 核心指标卡
-    var coreHtml = p.health.core.map(function (x) {
-      return '<div class="sd-core-card sd-light-' + x.light + '">' +
+    function cardHtml(x) {
+      return '<div class="sd-core-card sd-light-' + esc(x.light) + '">' +
         '<div class="sd-core-top"><span class="sd-core-name">' + esc(x.name) + '</span>' +
-        '<span class="sd-core-lamp" title="' + x.light + '"></span></div>' +
+        '<span class="sd-core-lamp" title="' + esc(x.light) + '"></span></div>' +
         '<div class="sd-core-value">' + esc(x.text) + '</div>' +
-        '<div class="sd-core-thr">' + esc(x.threshold) + '</div>' +
-        '<p class="sd-core-note">' + esc(x.note) + '</p></div>';
-    }).join('');
-    root.querySelector('[data-sd-core]').innerHTML = coreHtml;
+        '<div class="sd-core-thr">' + esc(x.threshold || '') + '</div>' +
+        '<p class="sd-core-note">' + esc(x.note || '') + '</p></div>';
+    }
+
+    // 核心指标卡
+    root.querySelector('[data-sd-core]').innerHTML = p.health.core.map(cardHtml).join('');
+
+    // 周转与偿债（非金融）
+    var opsBox = root.querySelector('[data-sd-ops]');
+    var ops = p.health.operations || [];
+    if (opsBox) {
+      opsBox.innerHTML = ops.length
+        ? '<div class="panel-head sd-block-head"><h3 class="panel-title">周转与偿债</h3>' +
+          '<span class="panel-note">TTM 口径 · 天数越短营运资金占用越轻</span></div>' +
+          '<div class="sd-ops-grid">' + ops.map(cardHtml).join('') + '</div>'
+        : '<p class="section-note sd-ops-empty">金融企业不以周转率衡量经营效率，改看下方的行业指标窗口。</p>';
+    }
+
+    // 行业专属指标窗口
+    var winBox = root.querySelector('[data-sd-indwin]');
+    var win = p.health.industry_window;
+    if (winBox) {
+      winBox.innerHTML = win ? (
+        '<div class="panel-head"><h3 class="panel-title">' + esc(win.title) + '</h3>' +
+        '<span class="panel-note">' + esc(win.subtitle || '') + '</span></div>' +
+        '<div class="sd-core-grid sd-ind-grid">' + (win.items || []).map(cardHtml).join('') + '</div>' +
+        '<p class="panel-foot">' + esc(win.note || '') + '</p>'
+      ) : '';
+    }
 
     // 软账 / 存贷
     var softRows = p.health.soft.map(function (x) {

@@ -2258,6 +2258,22 @@ ul.section-note li::marker { color: var(--gold); }
 .sd-core-thr { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: .02em; }
 .sd-core-note { font-size: 11px; line-height: 1.5; color: var(--muted); margin: var(--s3) 0 0; flex: 1; }
 
+/* 周转与偿债 + 行业专属指标窗口 */
+.sd-ops { margin-bottom: var(--s4); }
+.sd-block-head { margin: 0 0 var(--s3); }
+.sd-ops-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+.sd-ops-empty { margin: 0; }
+.sd-ind-sheet { padding: var(--s4); margin-bottom: var(--s4); }
+.sd-ind-sheet .panel-head { margin-bottom: var(--s3); }
+.sd-ind-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; }
+.sd-ind-sheet .panel-foot { margin: var(--s3) 0 0; }
+
+/* 黄金定价锚：CFTC COT 持仓 */
+.cot-sheet { padding: var(--s4) var(--s4) var(--s3); margin-top: var(--s4); }
+.cot-sheet .panel-head { margin-bottom: var(--s3); }
+.cot-tiles { margin-bottom: var(--s3); }
+.cot-sheet .panel-foot { margin: var(--s3) 0 0; }
+
 /* 两列必须用 minmax(0,1fr)：.table 自带 min-width:560px，1fr 的 auto 最小值
    会把轨道按内容撑到 560 → 两列 1200 溢出容器，右面板被裁掉。 */
 .sd-subgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s3); margin-bottom: var(--s4); }
@@ -2280,12 +2296,16 @@ ul.section-note li::marker { color: var(--gold); }
 
 @media (max-width: 980px) {
   .sd-core-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sd-ops-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sd-ind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sd-regular-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
   .sd-nameplate { align-items: flex-start; gap: var(--s2); }
   .sd-name-side { width: 100%; justify-content: space-between; }
   .sd-core-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .sd-ops-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .sd-ind-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
   .sd-core-card { min-height: 148px; }
   .sd-subgrid { grid-template-columns: 1fr; }
   /* 窄屏把子表改成「科目 + 数值 / 备注另起一行」，备注不再被挤成 4 行窄条 */

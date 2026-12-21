@@ -65,6 +65,14 @@ def _series(df: Optional[pd.DataFrame], label: str) -> Dict[str, float]:
     return out
 
 
+def _date_key(v) -> str:
+    """报告日统一成 YYYYMMDD 字符串；兼容浮点 20260930.0 / 2026-09-30。"""
+    s = str(v).replace("-", "").strip()
+    if s.endswith(".0"):
+        s = s[:-2]
+    return s
+
+
 def _report(df: Optional[pd.DataFrame], *subjects: str) -> Dict[str, float]:
     """从三大原始报表里取某科目的全期 {报告日: 值}。
 
@@ -95,9 +103,32 @@ def _report(df: Optional[pd.DataFrame], *subjects: str) -> Dict[str, float]:
         return {}
     out: Dict[str, float] = {}
     for _, r in df.iterrows():
+        key = _date_key(r["报告日"])
         v = _num(r[col])
         if v is not None:
-            out[str(r["报告日"]).replace("-", "")] = v
+            out[key] = v
+    return out
+
+
+def _report_any(df: Optional[pd.DataFrame], *subjects: str) -> Dict[str, float]:
+    """多列按报告日合并取数：每个报告日取第一个非空值。
+
+    新浪三表的季报会只披露合计科目（例如 Q3 只有「固定资产及清理合计」，
+    明细列「固定资产净额」为 NaN），单列取数会把整期数据判成缺失。
+    """
+    if df is None or df.empty or "报告日" not in df.columns:
+        return {}
+    cols = [c for c in df.columns if str(c) in subjects]
+    if not cols:
+        cols = [c for s in subjects for c in df.columns if s in str(c)]
+    out: Dict[str, float] = {}
+    for _, r in df.iterrows():
+        key = _date_key(r["报告日"])
+        for c in cols:
+            v = _num(r[c])
+            if v is not None:
+                out[key] = v
+                break
     return out
 
 
@@ -136,6 +167,72 @@ def _fmt_money(v: Optional[float]) -> str:
 # ---------------------------------------------------------------------------
 # 健康度计算
 # ---------------------------------------------------------------------------
+# 申万一级行业 → 行业指标窗口分组。只影响「下方看哪些指标」，不改核心阈值口径。
+INDUSTRY_GROUPS = (
+    ("bank", ("银行",)),
+    ("nonbank", ("非银金融", "证券", "保险", "多元金融")),
+    ("consumer", ("食品饮料", "家用电器", "纺织服饰", "美容护理", "商贸零售", "社会服务", "农林牧渔")),
+    ("realestate", ("房地产", "建筑装饰", "建筑材料")),
+    ("cyclical", ("有色金属", "煤炭", "钢铁", "基础化工", "石油石化")),
+    ("utility", ("公用事业", "交通运输", "环保")),
+    ("tech", ("电子", "计算机", "通信", "电力设备", "国防军工", "机械设备", "汽车", "医药生物")),
+)
+
+
+def _industry_group(industry: str) -> str:
+    s = industry or ""
+    for key, kws in INDUSTRY_GROUPS:
+        if any(k in s for k in kws):
+            return key
+    return "default"
+
+
+def _ttm(series: Dict[str, float], date: Optional[str]) -> Optional[float]:
+    """把「年初至今累计」的利润表/现金流科目折算成 TTM。
+
+    报告期 md=1231 直接取全年；其余用「本期累计 + 上一年全年 − 上年同期累计」。
+    缺上年同期时按季度数简单年化，避免个别新股因缺历史整项显示「—」。
+    """
+    if not date or date not in series:
+        return None
+    y, md = date[:4], date[4:]
+    if md == "1231":
+        return series[date]
+    prev_fy = f"{int(y) - 1}1231"
+    prev_same = f"{int(y) - 1}{md}"
+    if prev_fy in series and prev_same in series:
+        return series[date] + series[prev_fy] - series[prev_same]
+    q = {"0331": 1, "0630": 2, "0930": 3}.get(md)
+    return series[date] * 4 / q if q else None
+
+
+def _avg_balance(series: Dict[str, float], date: Optional[str]) -> Optional[float]:
+    """资产负债表科目的期初期末均值；报告期缺失取最近一期，缺上年同期用期末值。"""
+    if not series:
+        return None
+    dates = sorted(series)
+    anchor = date if date in series else None
+    if anchor is None:
+        prior = [d for d in dates if not date or d <= date]
+        anchor = prior[-1] if prior else dates[-1]
+    cur = series[anchor]
+    prev = series.get(f"{int(anchor[:4]) - 1}{anchor[4:]}")
+    return (cur + prev) / 2 if prev is not None else cur
+
+
+def _at(series: Dict[str, float], date: Optional[str]) -> Optional[float]:
+    """取指定报告期的余额，没有就取最新一期。"""
+    if not series:
+        return None
+    if date and date in series:
+        return series[date]
+    return _latest(series)[1]
+
+
+def _pct(num: Optional[float], den: Optional[float]) -> Optional[float]:
+    return num / den * 100 if (num is not None and den not in (None, 0)) else None
+
+
 def _health(abstract, balance, income, cash, pledge: dict,
             industry: str = "") -> Dict[str, Any]:
     """把三表 + 摘要 + 质押压成前端需要的指标数组。"""
@@ -157,15 +254,16 @@ def _health(abstract, balance, income, cash, pledge: dict,
 
     # 原始报表科目（应收绝对值、货币资金、短期借款等）
     # 银行/保险报表科目口径不同：无「货币资金/存货」，改用「客户存款(吸收存款)」
-    # 与「发放贷款及垫款净额」；应收用「应收款项」兜底。
-    ar = _report(balance, "应收账款", "应收票据及应收账款", "应收款项")
-    inv = _report(balance, "存货")
-    cash_bal = _report(balance, "货币资金", "现金及存放中央银行款项")
-    st_loan = _report(balance, "短期借款", "向中央银行借款")
-    cust_dep = _report(balance, "客户存款(吸收存款)", "吸收存款", "客户存款")
-    gross_loan = _report(balance, "发放贷款及垫款净额", "发放贷款及垫款")
-    total_assets = _report(balance, "资产总计")
-    minority = _report(balance, "少数股东权益")
+    # 与「发放贷款及垫款净额」；应收用「应收款项」兜底。多列合并取数兜住季报
+    # 只披露合计科目造成的 NaN。
+    ar = _report_any(balance, "应收账款", "应收票据及应收账款", "应收款项")
+    inv = _report_any(balance, "存货", "存货净额")
+    cash_bal = _report_any(balance, "货币资金", "现金及存放中央银行款项")
+    st_loan = _report_any(balance, "短期借款", "向中央银行借款")
+    cust_dep = _report_any(balance, "客户存款(吸收存款)", "吸收存款", "客户存款")
+    gross_loan = _report_any(balance, "发放贷款及垫款净额", "发放贷款及垫款")
+    total_assets = _report_any(balance, "资产总计")
+    minority = _report_any(balance, "少数股东权益")
 
     date_r, rev_v = _latest(rev)
     _, net_v = _latest(net)
@@ -191,8 +289,9 @@ def _health(abstract, balance, income, cash, pledge: dict,
     goodwill_ratio = goodwill_v / equity_v * 100 if (goodwill_v is not None and equity_v) else None
 
     def item(key, name, value, unit, light, threshold, note, fmt="%.2f"):
-        txt = "—" if value is None else (fmt % value)
-        return {"key": key, "name": name, "value": value, "text": txt + (unit if unit else ""),
+        # 缺值时不带单位，避免出现「—天」「— 次」这种别扭文本
+        txt = "—" if value is None else ((fmt % value) + (unit if unit else ""))
+        return {"key": key, "name": name, "value": value, "text": txt,
                 "light": light, "threshold": threshold, "note": note}
 
     core = [
@@ -246,6 +345,220 @@ def _health(abstract, balance, income, cash, pledge: dict,
              "note": "账上大额现金与大额短借并存时，可算利息收入÷货币资金交叉验证资金可用性"},
         ]
 
+    # ---- 周转与偿债：TTM 口径 ----
+    # 利润表/现金流是年初至今累计，先折成 TTM 才能和资产负债表余额算周转率。
+    flow_rev = _report(income, "营业总收入", "营业收入") or rev
+    flow_cost = _report(income, "营业成本") or _series(abstract, "营业成本")
+    flow_ocf = _series(abstract, "经营现金流量净额") or _report(cash, "经营活动产生的现金流量净额")
+    flow_parent = _report(income, "归属于母公司所有者的净利润", "归属于母公司的净利润") or parent
+    flow_pretax = _report(income, "利润总额")
+    flow_interest = _report(income, "利息费用")
+    flow_sell = _report(income, "销售费用")
+    flow_admin = _report(income, "管理费用", "业务及管理费用", "业务及管理费")
+    flow_rd = _report(income, "研发费用")
+    flow_sales_cash = _report(cash, "销售商品、提供劳务收到的现金")
+    flow_capex = _report(cash, "购建固定资产、无形资产和其他长期资产所支付的现金",
+                          "购建固定资产、无形资产及其他资产支付的现金")
+    flow_fees = _report(income, "手续费及佣金净收入")
+    flow_inv = _report(income, "投资收益")
+    flow_net_int = _report(income, "净利息收入")
+
+    d0 = max(flow_rev) if flow_rev else date_r
+    ttm_rev = _ttm(flow_rev, d0)
+    ttm_cost = _ttm(flow_cost, d0)
+    ttm_ocf = _ttm(flow_ocf, d0)
+    ttm_parent = _ttm(flow_parent, d0)
+    ttm_pretax = _ttm(flow_pretax, d0)
+    ttm_interest = _ttm(flow_interest, d0)
+    ttm_admin = _ttm(flow_admin, d0)
+    ttm_rd = _ttm(flow_rd, d0)
+    ttm_sales_cash = _ttm(flow_sales_cash, d0)
+    ttm_capex = _ttm(flow_capex, d0)
+    ttm_fees = _ttm(flow_fees, d0)
+    ttm_inv = _ttm(flow_inv, d0)
+    ttm_net_int = _ttm(flow_net_int, d0)
+    ttm_sell = _ttm(flow_sell, d0)
+
+    ap = _report_any(balance, "应付账款", "应付票据及应付账款")
+    total_liab = _report_any(balance, "负债合计")
+    fa = _report_any(balance, "固定资产净额", "固定资产及清理合计", "固定资产合计", "固定资产净值")
+    lt_loan = _report_any(balance, "长期借款")
+    bond = _report_any(balance, "应付债券", "应付债券款")
+    cur_nc = _report_any(balance, "一年内到期的非流动负债")
+    allowance = _report_any(balance, "减:贷款损失准备", "贷款损失准备")
+    eq_bal = _report_any(balance, "所有者权益(或股东权益)合计", "所有者权益合计",
+                         "股东权益合计", "所有者权益")
+    pre = _report_any(balance, "预收款项", "预收账款")
+    contract = _report_any(balance, "合同负债")
+    ca = _report_any(balance, "流动资产合计", "流动资产")
+    cl = _report_any(balance, "流动负债合计", "流动负债")
+
+    ar_avg = _avg_balance(ar, d0)
+    inv_avg = _avg_balance(inv, d0)
+    ap_avg = _avg_balance(ap, d0)
+    ta_avg = _avg_balance(total_assets, d0)
+    fa_avg = _avg_balance(fa, d0)
+    ar_days = ar_avg / ttm_rev * 365 if (ar_avg is not None and ttm_rev) else None
+    inv_days = inv_avg / ttm_cost * 365 if (inv_avg is not None and ttm_cost) else None
+    ap_days = ap_avg / ttm_cost * 365 if (ap_avg is not None and ttm_cost) else None
+    ta_turn = ttm_rev / ta_avg if (ttm_rev is not None and ta_avg) else None
+    fa_turn = ttm_rev / fa_avg if (ttm_rev is not None and fa_avg) else None
+    cash_ratio_pct = _pct(ttm_sales_cash, ttm_rev)
+    ca_v, cl_v = _at(ca, d0), _at(cl, d0)
+    current_ratio = ca_v / cl_v if (ca_v is not None and cl_v not in (None, 0)) else None
+    ibd_parts = [v for v in (_at(st_loan, d0), _at(lt_loan, d0), _at(bond, d0), _at(cur_nc, d0))
+                 if v is not None]
+    ibd = sum(ibd_parts) if ibd_parts else None
+    ta_v = _at(total_assets, d0)
+    ibd_ratio = _pct(ibd, ta_v)
+    interest_cover = (None if (ttm_interest is None or ttm_pretax is None or ttm_interest <= 0)
+                      else (ttm_pretax + ttm_interest) / ttm_interest)
+    gross_ttm = _pct((ttm_rev - ttm_cost) if (ttm_rev is not None and ttm_cost is not None) else None, ttm_rev)
+    net_margin_ttm = _pct(ttm_parent, ttm_rev)
+    ocf_net_ttm = _pct(ttm_ocf, ttm_parent)
+    rd_rate = _pct(ttm_rd, ttm_rev)
+    sell_rate = _pct(ttm_sell, ttm_rev)
+    admin_rate = _pct(ttm_admin, ttm_rev)
+    capex_ocf = _pct(ttm_capex, ttm_ocf)
+    pre_v, contract_v = _at(pre, d0), _at(contract, d0)
+    adv_ratio = (_pct((pre_v or 0) + (contract_v or 0), ttm_rev)
+                 if (pre_v is not None or contract_v is not None) else None)
+    eq_v2 = _at(eq_bal, d0) or equity_v
+    minority_ratio = _pct(_at(minority, d0), eq_v2)
+    leverage = ta_v / eq_v2 if (eq_v2 and ta_v is not None) else None
+    roa_ttm = _pct(ttm_parent, ta_avg)
+
+    group = _industry_group(industry)
+    is_fin_grp = group in ("bank", "nonbank")
+
+    # 存货周转阈值按行业特性处理：地产土储、白酒基酒天然长周期，不给红灯误伤
+    inv_light, inv_thr = _light(inv_days, 180, 365), "关注 >180 天"
+    if group == "realestate":
+        inv_light, inv_thr = "na", "行业特性 · 土储周期长"
+    elif "食品饮料" in (industry or ""):
+        inv_light, inv_thr = "na", "行业特性 · 基酒/原料库存周期长"
+    ccc = (ar_days + inv_days - ap_days
+           if (ar_days is not None and inv_days is not None and ap_days is not None
+               and inv_light != "na") else None)
+
+    operations = []
+    if not is_fin_grp:
+        operations = [
+            item("arDays", "应收账款周转天数", ar_days, "天", _light(ar_days, 90, 180),
+                 "关注 >90 天",
+                 "应收账款平均余额÷TTM 营业收入×365；建筑、医药流通账期天然更长，宜与自己历史比。",
+                 fmt="%.0f"),
+            item("invDays", "存货周转天数", inv_days, "天", inv_light, inv_thr,
+                 "存货平均余额÷TTM 营业成本×365；看备货与去化速度，需结合行业库存周期。",
+                 fmt="%.0f"),
+            item("taTurn", "总资产周转率", ta_turn, " 次", _light(ta_turn, 0.3, 0.15, direction="low"),
+                 "关注 <0.3 次", "TTM 营业收入÷平均总资产；重资产与金融行业天然偏低。"),
+            item("cashCycle", "现金循环周期", ccc, "天", _light(ccc, 120, 240), "关注 >120 天",
+                 "应收周转天数 + 存货周转天数 − 应付周转天数；越高说明营运资金占用越重。",
+                 fmt="%.0f"),
+            item("salesCash", "收现比", cash_ratio_pct, "%", _light(cash_ratio_pct, 90, 80, direction="low"),
+                 "关注 <90%", "销售商品/提供劳务收到的现金 ÷ TTM 营业收入；长期低于 1 说明收入含应收。"),
+            item("currentRatio", "流动比率", current_ratio, "", _light(current_ratio, 1.0, 0.7, direction="low"),
+                 "关注 <1.0", "流动资产÷流动负债；高周转零售、车企的应付款经营模式会压低该值。"),
+            item("intDebt", "有息负债率", ibd_ratio, "%", _light(ibd_ratio, 30, 50), "关注 >30%",
+                 "短期借款+长期借款+应付债券+一年内到期非流动负债 ÷ 总资产；不含经营性负债。"),
+            item("intCover", "利息保障倍数", interest_cover, " 倍", _light(interest_cover, 3, 1.5, direction="low"),
+                 "关注 <3 倍", "（利润总额+利息费用）÷ 利息费用；无利息费用或未披露时显示「—」。",
+                 fmt="%.1f"),
+        ]
+
+    def witem(key, name, value, unit, note, fmt="%.2f"):
+        """行业窗口的观察项：亮灯为中性，只展示数值与行业含义，不套统一阈值。"""
+        return item(key, name, value, unit, "na", "行业观察项", note, fmt=fmt)
+
+    window_map = {
+        "bank": ("银行 · 存贷与息差结构", [
+            witem("ltd", "存贷比", _pct(_at(gross_loan, d0), _at(cust_dep, d0)), "%",
+                  "发放贷款净额÷客户存款；不设统一红线，横向看趋势。"),
+            witem("provisionLoan", "拨备占贷款", _pct(_at(allowance, d0), _at(gross_loan, d0)), "%",
+                  "贷款损失准备÷发放贷款；与不良率、拨备覆盖率一起读。"),
+            witem("costIncome", "成本收入比", _pct(ttm_admin, ttm_rev), "%",
+                  "业务及管理费÷营业收入，衡量经营效率。"),
+            witem("depositLiab", "存款占负债", _pct(_at(cust_dep, d0), _at(total_liab, d0)), "%",
+                  "客户存款÷全部负债，负债端的稳定性来源。"),
+            witem("nonInterest", "非息收入占比",
+                  _pct((ttm_rev - ttm_net_int) if (ttm_rev is not None and ttm_net_int is not None) else None,
+                       ttm_rev), "%",
+                  "（营业收入−净利息收入）÷营业收入，手续费与投资收益的贡献。"),
+        ]),
+        "nonbank": ("非银金融 · 杠杆与收入结构", [
+            witem("leverage", "杠杆倍数", leverage, " 倍", "总资产÷净资产；证券、保险杠杆天然高于一般企业。"),
+            witem("feeShare", "手续费净收入占比", _pct(ttm_fees, ttm_rev), "%", "手续费及佣金净收入÷营业收入。"),
+            witem("invShare", "投资收益占营收", _pct(ttm_inv, ttm_rev), "%",
+                  "投资收益÷营业收入，权益市场波动会影响该占比。"),
+            witem("adminRate", "业务及管理费用率", _pct(ttm_admin, ttm_rev), "%", "业务及管理费÷营业收入。"),
+            witem("roa", "ROA（TTM）", roa_ttm, "%", "TTM 归母净利润÷平均总资产。"),
+        ]),
+        "consumer": ("消费 · 品牌与渠道", [
+            witem("grossTtm", "毛利率（TTM）", gross_ttm, "%", "（TTM 营收−TTM 营业成本）÷TTM 营收。"),
+            witem("sellRate", "销售费用率", sell_rate, "%", "销售费用÷TTM 营业收入，品牌与渠道投入强度。"),
+            witem("advanceRatio", "预收+合同负债 / 营收", adv_ratio, "%",
+                  "渠道打款与在手订单的先行指标，白酒、家电常见。"),
+            witem("arDays", "应收账款周转天数", ar_days, "天", "回款速度；直营占比高的企业通常更低。", fmt="%.0f"),
+            witem("invDays", "存货周转天数", inv_days, "天", "库存消化速度；白酒基酒等长周期库存需单独看。",
+                  fmt="%.0f"),
+            witem("salesCash", "收现比", cash_ratio_pct, "%", "销售回款现金÷营业收入。"),
+        ]),
+        "realestate": ("地产链 · 预收与杠杆", [
+            witem("advanceRatio", "预收+合同负债 / 营收", adv_ratio, "%",
+                  "已售未结与渠道预收款，结算收入的前置池。"),
+            witem("invDays", "存货周转天数", inv_days, "天", "土储与在建去化周期；行业下行期会显著拉长。",
+                  fmt="%.0f"),
+            witem("intDebt", "有息负债率", ibd_ratio, "%", "有息负债÷总资产。"),
+            witem("minorityShare", "少数股东权益 / 净资产", minority_ratio, "%",
+                  "合作开发项目多时占比高，归母权益会被摊薄。"),
+            witem("ocfNetTtm", "经营现金流 / 净利润", ocf_net_ttm, "%", "TTM 经营现金流÷TTM 归母净利润。"),
+            witem("grossTtm", "毛利率（TTM）", gross_ttm, "%", "地产结算毛利率。"),
+        ]),
+        "tech": ("科技制造 · 研发与周转", [
+            witem("rdRate", "研发费用率", rd_rate, "%", "研发费用÷TTM 营业收入。"),
+            witem("faTurn", "固定资产周转率", fa_turn, " 次", "TTM 营收÷平均固定资产净额，看产能利用效率。"),
+            witem("arDays", "应收账款周转天数", ar_days, "天", "回款周期。", fmt="%.0f"),
+            witem("invDays", "存货周转天数", inv_days, "天", "备货与去化速度。", fmt="%.0f"),
+            witem("grossTtm", "毛利率（TTM）", gross_ttm, "%", "产品结构与议价能力。"),
+            witem("ocfNetTtm", "经营现金流 / 净利润", ocf_net_ttm, "%", "利润的现金含量。"),
+        ]),
+        "cyclical": ("周期资源 · 产能与现金流", [
+            witem("grossTtm", "毛利率（TTM）", gross_ttm, "%", "价格与成本错位的结果，周期高点/低点含义不同。"),
+            witem("invDays", "存货周转天数", inv_days, "天", "库存周期位置。", fmt="%.0f"),
+            witem("faTurn", "固定资产周转率", fa_turn, " 次", "产能利用效率。"),
+            witem("intDebt", "有息负债率", ibd_ratio, "%", "周期底部的偿债缓冲。"),
+            witem("ocfNetTtm", "经营现金流 / 净利润", ocf_net_ttm, "%", "利润的现金含量。"),
+            witem("capexRate", "资本开支 / 经营现金流", capex_ocf, "%",
+                  "扩张强度；高于 100% 说明扩张依赖外部融资。"),
+        ]),
+        "utility": ("公用交运 · 资产与现金流", [
+            witem("faTurn", "固定资产周转率", fa_turn, " 次", "重资产行业的产能利用效率。"),
+            witem("intDebt", "有息负债率", ibd_ratio, "%", "杠杆水平。"),
+            witem("ocfNetTtm", "经营现金流 / 净利润", ocf_net_ttm, "%", "折旧大，现金流通常高于净利润。"),
+            witem("capexRate", "资本开支 / 经营现金流", capex_ocf, "%", "资本开支强度与自由现金流空间。"),
+            witem("salesCash", "收现比", cash_ratio_pct, "%", "回款质量。"),
+        ]),
+        "default": ("通用 · 盈利与周转", [
+            witem("grossTtm", "毛利率（TTM）", gross_ttm, "%", "盈利能力。"),
+            witem("netMarginTtm", "净利率（TTM）", net_margin_ttm, "%", "归母净利润÷营业收入。"),
+            witem("arDays", "应收账款周转天数", ar_days, "天", "回款速度。", fmt="%.0f"),
+            witem("invDays", "存货周转天数", inv_days, "天", "库存消化速度。", fmt="%.0f"),
+            witem("taTurn", "总资产周转率", ta_turn, " 次", "资产使用效率。"),
+            witem("salesCash", "收现比", cash_ratio_pct, "%", "回款质量。"),
+        ]),
+    }
+    win_title, win_items = window_map.get(group, window_map["default"])
+    industry_window = {
+        "group": group,
+        "industry": industry or "未分类",
+        "title": win_title,
+        "subtitle": f"申万一级：{industry or '未分类'} · 行业观察项",
+        "items": win_items,
+        "note": ("行业窗口只改变观察指标，不改变上面的量化阈值；同一指标在不同商业模式下含义不同，"
+                 "需结合年报附注与同行对比。"),
+    }
+
     def money_item(key, name, value, note):
         return {"key": key, "name": name, "value": value, "text": _fmt_money(value),
                 "light": "na", "threshold": "—", "note": note}
@@ -263,27 +576,29 @@ def _health(abstract, balance, income, cash, pledge: dict,
         money_item("equity", "净资产", equity_v, "股东权益合计"),
     ]
 
-    n_danger = sum(1 for x in core if x["light"] == "danger")
-    n_warn = sum(1 for x in core if x["light"] == "warn")
-    n_ok = sum(1 for x in core if x["light"] == "ok")
+    flagged = core + operations
+    n_danger = sum(1 for x in flagged if x["light"] == "danger")
+    n_warn = sum(1 for x in flagged if x["light"] == "warn")
+    n_ok = sum(1 for x in flagged if x["light"] == "ok")
     # 结论只描述「有多少项触线」这一客观事实，不含回避/稳健等行动建议词，
     # 避免被读成买卖推荐。level 单独给前端判色，与文案解耦。
     if n_danger >= 2:
         level, score = "danger", "多项触线"
-        verdict = f"{n_danger} 项核心指标触及关注阈值，明细见下方逐项数据。"
+        verdict = f"{n_danger} 项筛查指标触及关注阈值，明细见下方逐项数据。"
     elif n_danger == 1:
         level, score = "danger", "单项触线"
-        verdict = f"{n_danger} 项核心指标触及关注阈值，明细见下方逐项数据。"
+        verdict = f"{n_danger} 项筛查指标触及关注阈值，明细见下方逐项数据。"
     elif n_warn >= 2:
         level, score = "warn", "接近阈值"
-        verdict = f"{n_warn} 项核心指标接近关注阈值，明细见下方逐项数据。"
+        verdict = f"{n_warn} 项筛查指标接近关注阈值，明细见下方逐项数据。"
     else:
         level, score = "ok", "未见触线"
-        verdict = "核心指标均未触及关注阈值；数据缺失项显示为「—」，不作推断。"
+        verdict = "筛查指标均未触及关注阈值；数据缺失项显示为「—」，不作推断。"
 
     return {
         "as_of": date_r,
-        "core": core, "soft": soft, "deposit": deposit, "regular": regular,
+        "core": core, "operations": operations, "industry_window": industry_window,
+        "soft": soft, "deposit": deposit, "regular": regular,
         "summary": {"level": level, "score": score, "verdict": verdict,
                     "danger": n_danger, "warn": n_warn, "ok": n_ok},
         "note": ("这是财报科目的量化筛查，不是对公司优劣的判断，不构成投资建议。行业差异大："

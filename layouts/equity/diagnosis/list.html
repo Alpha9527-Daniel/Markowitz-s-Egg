@@ -130,6 +130,55 @@
       {{ end }}
     </div>
 
+    {{/* 周转与偿债（TTM 口径；金融企业不适用） */}}
+    <div class="sd-ops" data-sd-ops>
+      {{ if .health.operations }}
+      <div class="panel-head sd-block-head">
+        <h3 class="panel-title">周转与偿债</h3>
+        <span class="panel-note">TTM 口径 · 天数越短营运资金占用越轻</span>
+      </div>
+      <div class="sd-ops-grid" data-sd-ops-grid>
+        {{ range .health.operations }}
+        <div class="sd-core-card sd-light-{{ .light }}">
+          <div class="sd-core-top">
+            <span class="sd-core-name">{{ .name }}</span>
+            <span class="sd-core-lamp" title="{{ .light }}"></span>
+          </div>
+          <div class="sd-core-value">{{ .text }}</div>
+          <div class="sd-core-thr">{{ .threshold }}</div>
+          <p class="sd-core-note">{{ .note }}</p>
+        </div>
+        {{ end }}
+      </div>
+      {{ else }}
+      <p class="section-note sd-ops-empty">金融企业不以周转率衡量经营效率，改看下方的行业指标窗口。</p>
+      {{ end }}
+    </div>
+
+    {{/* 行业专属指标窗口：按申万一级行业切换观察列 */}}
+    <div class="sheet sd-ind-sheet" data-sd-indwin>
+      {{ with .health.industry_window }}
+      <div class="panel-head">
+        <h3 class="panel-title">{{ .title }}</h3>
+        <span class="panel-note">{{ .subtitle }}</span>
+      </div>
+      <div class="sd-core-grid sd-ind-grid">
+        {{ range .items }}
+        <div class="sd-core-card sd-light-{{ .light }}">
+          <div class="sd-core-top">
+            <span class="sd-core-name">{{ .name }}</span>
+            <span class="sd-core-lamp" title="{{ .light }}"></span>
+          </div>
+          <div class="sd-core-value">{{ .text }}</div>
+          <div class="sd-core-thr">{{ .threshold }}</div>
+          <p class="sd-core-note">{{ .note }}</p>
+        </div>
+        {{ end }}
+      </div>
+      <p class="panel-foot">{{ .note }}</p>
+      {{ end }}
+    </div>
+
     {{/* 软账三科目 + 存贷双高 */}}
     <div class="sd-subgrid">
       <div class="sheet sd-subsheet">
