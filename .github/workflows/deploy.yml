@@ -60,8 +60,9 @@ jobs:
         # CI runner 每次都是空目录，而 --allow-stale 的兜底依赖本地缓存：只有命中旧缓存
         # 才会把接口抖动记成「降级」放行；没有缓存就记「缺失」直接非 0 退出。
         # 把 .cache/data 在运行之间持久化，偶发接口超时（FRED、海关、东财等）就能退回
-        # 上一次成功抓到的数据，而不是让整次部署失败。首次运行无缓存时仍靠重试。
-        uses: actions/cache@v4
+        # 上一次抓到的数据，而不是让整次部署失败。首次冷缓存失败时由下方「Save」兜底：
+        # 即使跑数步骤失败，也把已抓到的那部分缓存存下来供下次回退。
+        uses: actions/cache/restore@v4
         with:
           path: .cache/data
           key: data-cache-${{ github.run_id }}
@@ -75,7 +76,38 @@ jobs:
         # --allow-stale：接口临时失败但命中旧缓存时放行（日志里记一条降级），不因为外部
         # 接口抖动就让整次部署失败。完全没有数据（missing）或步骤崩溃（error）仍会非 0
         # 退出，拦住「带着半套空数据上线」；要恢复严格模式，删掉这个参数即可。
-        run: python scripts/update.py --all --allow-stale
+        run: |
+          set -o pipefail
+          python scripts/update.py --all --allow-stale 2>&1 | tee update.log
+
+      - name: Annotate data update problems
+        # 把日志里的 [缺失]/[失败] 汇总成 check-run 注解：Actions 日志需登录且有权限
+        # 才能下载，注解可通过公开 API 直接读到，排查「哪一步把退出码弄成 1」不用翻日志。
+        if: failure()
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("update.log")
+          if not p.exists():
+              raise SystemExit(0)
+          lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+          keep = [l.strip() for l in lines
+                  if ("[缺失]" in l or "[失败]" in l or "Traceback" in l or "Error:" in l)]
+          for l in keep[:25]:
+              print("::error title=data-update::" + l.replace("%", "%25").replace("\r", ""))
+          if not keep:
+              print("::error title=data-update::数据更新失败，日志末尾：" + (lines[-1] if lines else "空"))
+          PY
+
+      - name: Save data cache
+        # 即使跑数失败也保存已抓到的缓存（下次就能回退）；重跑同一 run 时 key 已存在，
+        # 保存失败不影响部署结果。
+        if: always() && hashFiles('.cache/data/**') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/data
+          key: data-cache-${{ github.run_id }}
 
       - name: Persist refreshed data
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
