@@ -1,4 +1,5 @@
 """全局配置：路径、板块配置、数据源 token"""
+import json
 import os
 from pathlib import Path
 
@@ -33,55 +34,23 @@ CHAIN_CACHE = DATA_DIR / "chain_cache"
 TECH_CREDIT_CACHE = DATA_DIR / "tech_credit_cache"
 NG_CACHE = DATA_DIR / "ng_cache"
 
-# 一级栏目 → 二级子栏目（与 hugo.toml params.sections 对应）
-SECTIONS = {
-    "macro": {
-        "name": "宏观",
-        "subs": {
-            "cycle": "周期矩阵",
-            "rate": "利率走廊",
-            "liquidity": "流动性图谱",
-            "trade": "进出口贸易",
-            "fx": "全球汇率",
-            "demographic": "人口趋势",
+SITE_DATA = ROOT / "data" / "site.json"
+
+
+def _load_sections() -> dict:
+    """从 data/site.json 读取栏目（Hugo 模板与巡检脚本共用同一份）。"""
+    raw = json.loads(SITE_DATA.read_text(encoding="utf-8"))
+    return {
+        s["slug"]: {
+            "name": s["name"],
+            "subs": {sub["slug"]: sub["name"] for sub in s.get("subs", [])},
         }
-    },
-    "equity": {
-        "name": "权益",
-        "subs": {
-            "industry": "行业洞察",
-            "diagnosis": "个股诊断",
-            "unlock": "解禁速览",
-            "events": "事件驱动",
-            "chain": "产业链",
-            "tech-credit": "科技信用",
-        }
-    },
-    "bond": {
-        "name": "固收",
-        "subs": {
-            "rate": "利率研判",
-            "credit": "信用观察",
-        }
-    },
-    "commodity": {
-        "name": "商品",
-        "subs": {
-            "energy": "能源",
-            "metal": "金属",
-            "alternatives": "另类资产",
-        }
-    },
-    "allocation": {
-        "name": "配置",
-        "subs": {
-            "framework": "配置框架",
-            "backtest": "组合回测",
-            "quiz": "配置测验",
-            "bl": "BL 配置器",
-        }
-    },
-}
+        for s in raw.get("sections", [])
+    }
+
+
+# 一级栏目 → 二级子栏目（唯一数据源：data/site.json）
+SECTIONS = _load_sections()
 
 # 宏观指标配置
 MACRO_INDICATORS = {

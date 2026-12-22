@@ -17,6 +17,7 @@ from typing import Any, Dict, List
 import pandas as pd
 
 from generators.inventory import inventory_axes
+from utils.chart_series import thin_option
 from utils.json_io import write_json
 
 # 黑金红（与 assets/css/main.css 的 token 同源）
@@ -305,7 +306,7 @@ class ChartGenerator:
                 for s in series
             ],
         })
-        return opt
+        return thin_option(opt)
 
     def yield_curve(self, df: pd.DataFrame) -> Dict[str, Any]:
         """中国国债收益率曲线（当前 vs 上月，期限 2/5/10/30）"""

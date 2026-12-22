@@ -28,16 +28,17 @@ function findChrome() {
   if (!found) throw new Error('找不到 Chrome / Edge，请设置 CHROME_PATH 环境变量');
   return found;
 }
-const PATHS = ['/', '/macro/', '/macro/cycle/', '/macro/rate/', '/macro/liquidity/',
-  '/macro/trade/', '/macro/fx/', '/macro/demographic/',
-  '/equity/', '/equity/industry/', '/equity/diagnosis/', '/equity/unlock/', '/equity/events/',
-  '/equity/chain/', '/equity/tech-credit/',
-  '/bond/', '/bond/rate/', '/bond/credit/',
-  '/commodity/', '/commodity/energy/', '/commodity/metal/', '/commodity/alternatives/',
-  '/allocation/', '/allocation/framework/', '/allocation/backtest/',
-  '/allocation/quiz/', '/allocation/bl/',
-  '/thoughts/', '/thoughts/essay/', '/thoughts/book/',
-  '/macro/cycle/2026-11-23-three-cycle-models/'];
+// 栏目页面从 data/site.json 派生，独立页面（关于/标签/指数等）也写在同一份配置里，
+// 避免巡检名单与真实导航各维护一份、漏掉新增页面。
+const siteData = JSON.parse(readFileSync(join(ROOT, 'data', 'site.json'), 'utf8'));
+const PATHS = ['/'];
+for (const sec of siteData.sections) {
+  PATHS.push(`/${sec.slug}/`);
+  for (const sub of sec.subs || []) PATHS.push(`/${sec.slug}/${sub.slug}/`);
+}
+for (const extra of siteData.auditExtraPaths || []) {
+  if (!PATHS.includes(extra)) PATHS.push(extra);
+}
 
 const browser = await puppeteer.launch({
   executablePath: findChrome(),

@@ -52,21 +52,15 @@
     return '.SZ';
   }
 
-  // 输入可能是中文简称：从 datalist 里按名称反查代码。
-  // 选项 value 现在带市场后缀（600519.SH），返回前统一剥掉，只留 6 位。
+  // 简称反查代码：名单按需加载（stockCache），纯 6 位代码不需要等名单。
   function resolveCode(raw) {
     var s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
     var digits = s.replace(/\.(SH|SZ|SS|BJ)$/, '').replace(/^(SH|SZ|BJ)/, '');
     if (/^\d{6}$/.test(digits)) return digits;
-    var dl = document.getElementById('sd-codes');
-    if (dl) {
-      var opts = Array.prototype.slice.call(dl.options);
-      for (var i = 0; i < opts.length; i++) {
-        var nm = String(opts[i].text || '').toUpperCase().replace(/\s+/g, '');
-        if (nm === s || String(opts[i].label || '').toUpperCase() === s) {
-          return String(opts[i].value || '').replace(/\.[A-Z]+$/, '');
-        }
-      }
+    var all = stocks();
+    for (var i = 0; i < all.length; i++) {
+      var nm = all[i].name.toUpperCase().replace(/\s+/g, '');
+      if (nm === s) return all[i].code;
     }
     return null;
   }
@@ -75,24 +69,41 @@
   // 不用原生 datalist：它的弹层宽度会随最长选项撑开（输 1 个数字就能拉出
   // 一整条「000001.SZ 平安银行」的长条），无法用 CSS 约束。这里自建弹层，
   // 宽度固定 240px，代码前缀 + 名称包含双路模糊匹配，最多 8 条。
+  // 全量名单约 5500 条，内联进 HTML 会多出 200KB+，改为首次聚焦/输入时 fetch。
   var sugBox = null;
   var sugIdx = -1;
   var stockCache = null;
+  var stockLoading = null;
 
-  function stocks() {
-    if (stockCache) return stockCache;
-    var dl = document.getElementById('sd-codes');
-    if (!dl) return (stockCache = []);
-    stockCache = Array.prototype.slice.call(dl.options).map(function (o) {
-      var v = String(o.value || '');
+  function parseStock(it) {
+    if (Array.isArray(it)) {
+      var v = String(it[0] || '');
       var m = v.match(/\.[A-Z]+$/);
       return {
         code: m ? v.slice(0, -m[0].length) : v,
         suffix: m ? m[0] : '',
-        name: String(o.text || ''),
+        name: String(it[1] || ''),
       };
+    }
+    return { code: String(it.code || ''), suffix: '', name: String(it.name || '') };
+  }
+
+  function loadStocks() {
+    if (stockCache) return Promise.resolve(stockCache);
+    if (stockLoading) return stockLoading;
+    var url = cfg.stockList || prefixed(cfg.dataBase + 'stock-list.json');
+    stockLoading = fetchJSON(url).then(function (rows) {
+      stockCache = (rows || []).map(parseStock);
+      return stockCache;
+    }).catch(function (e) {
+      stockLoading = null;
+      throw e;
     });
-    return stockCache;
+    return stockLoading;
+  }
+
+  function stocks() {
+    return stockCache || [];
   }
 
   function fuzzy(raw, limit) {
@@ -143,6 +154,15 @@
   }
 
   function renderSuggest(raw) {
+    if (!stockCache) {
+      hideSuggest();
+      loadStocks().then(function () {
+        if (document.activeElement === input) renderSuggest(input.value);
+      }).catch(function (e) {
+        setMsg('股票名单加载失败：' + e.message, 'err');
+      });
+      return;
+    }
     var list = fuzzy(raw, 8);
     if (!list.length) { hideSuggest(); return; }
     var box = ensureBox();
@@ -351,9 +371,21 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       hideSuggest();
-      var code = resolveCode(input.value);
-      if (!code) { setMsg('无法识别该代码，请输入 6 位代码或选择列表中的简称', 'err'); return; }
-      show(code);
+      var raw = input.value;
+      var s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+      var digits = s.replace(/\.(SH|SZ|SS|BJ)$/, '').replace(/^(SH|SZ|BJ)/, '');
+      // 纯代码直接跳，不为输入 6 位数字去下载整份名单
+      if (/^\d{6}$/.test(digits)) { show(digits); return; }
+      loadStocks().then(function () {
+        var code = resolveCode(raw);
+        if (!code) {
+          setMsg('无法识别该代码，请输入 6 位代码或选择列表中的简称', 'err');
+          return;
+        }
+        show(code);
+      }).catch(function (err) {
+        setMsg('股票名单加载失败：' + err.message, 'err');
+      });
     });
   }
   // URL 参数支持：?code=600519 直接打开对应股票

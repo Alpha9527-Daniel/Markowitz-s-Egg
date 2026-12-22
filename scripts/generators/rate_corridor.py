@@ -18,6 +18,7 @@ from typing import Any, Dict, Optional
 import pandas as pd
 
 from generators.policy_path import OVERNIGHT_FROM, step_series
+from utils.chart_series import thin_option
 
 GOLD = "#ddba4e"
 RED = "#f06057"
@@ -72,7 +73,7 @@ def chart_option(
                 out.append([day.strftime("%Y-%m-%d"), round(float(v), 3)])
         return out
 
-    return {
+    opt = {
         "backgroundColor": "transparent",
         "animation": False,
         "tooltip": {
@@ -127,6 +128,7 @@ def chart_option(
             },
         ],
     }
+    return thin_option(opt)
 
 
 def write_chart(fdr: pd.DataFrame, target: Path,

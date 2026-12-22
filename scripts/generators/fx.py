@@ -21,6 +21,7 @@ from generators.chart_gen import (
     COLOR_ACCENT, COLOR_TEXT, COLOR_SURFACE,
     _axis_line, _base_option, _split_line,
 )
+from utils.chart_series import thin_option
 from utils.json_io import write_json
 
 C_CNH = "#8ea3b8"    # 离岸：灰蓝，跟中间价的金色分得开
@@ -89,7 +90,7 @@ def usd_chart(parity: pd.DataFrame, cnh: pd.DataFrame, years: int = YEARS) -> Di
              "emphasis": {"lineStyle": {"width": 2.6}}},
         ],
     })
-    return opt
+    return thin_option(opt)
 
 
 def jpy_chart(parity: pd.DataFrame, usdjpy: pd.DataFrame,
@@ -127,7 +128,7 @@ def jpy_chart(parity: pd.DataFrame, usdjpy: pd.DataFrame,
              "itemStyle": {"color": C_JPY}},
         ],
     })
-    return opt
+    return thin_option(opt)
 
 
 def eur_chart(parity: pd.DataFrame, eurusd: pd.DataFrame,
@@ -158,7 +159,7 @@ def eur_chart(parity: pd.DataFrame, eurusd: pd.DataFrame,
              "itemStyle": {"color": C_EUR}},
         ],
     })
-    return opt
+    return thin_option(opt)
 
 
 def _pct(last: float, base: Optional[float]) -> Optional[float]:

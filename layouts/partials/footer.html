@@ -8,7 +8,7 @@
 
     <div>
       <p class="mast-col-title">栏目</p>
-      {{ range .Site.Params.sections }}
+      {{ range (index hugo.Data "site").sections }}
       <a class="mast-link" href="{{ $.Site.Home.RelPermalink }}{{ .slug }}/">{{ .name }}，{{ .nameEN }}</a>
       {{ end }}
     </div>

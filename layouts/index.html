@@ -19,7 +19,7 @@
     <h2 class="section-title">栏目</h2>
   </div>
   <div class="ledger">
-    {{ range .Site.Params.sections }}
+    {{ range (index hugo.Data "site").sections }}
       {{ if ne .slug "thoughts" }}
       <a class="ledger-row" href="{{ $.Site.Home.RelPermalink }}{{ .slug }}/">
         <div class="ledger-cat">{{ .name }}<small>{{ .nameEN }}</small></div>

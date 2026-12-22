@@ -23,86 +23,8 @@ enableEmoji = true
   colorDown = '#46bf88'  # 跌 → 绿
   currency = '¥'
 
-  # --------------------------------------------------------
-  # 栏目体系（六个一级栏目 + 二级子栏目）
-  # 这是导航与首页 dashboard 的数据源，改这里即可增删栏目
-  # --------------------------------------------------------
-  [[params.sections]]
-    name = '宏观'
-    nameEN = 'Macro Vision'
-    slug = 'macro'
-    icon = '📊'
-    description = '判断周期、流动性、政策、利率环境，所有资产的定价底座。'
-    subs = [
-      { slug = 'cycle', name = '周期矩阵', nameEN = 'Cycle Matrix' },
-      { slug = 'rate', name = '利率走廊', nameEN = 'Rate Corridor' },
-      { slug = 'liquidity', name = '流动性图谱', nameEN = 'Liquidity Map' },
-      { slug = 'trade', name = '进出口贸易', nameEN = 'Trade Flows' },
-      { slug = 'fx', name = '全球汇率', nameEN = 'Global FX' },
-      { slug = 'demographic', name = '人口趋势', nameEN = 'Population Trends' },
-    ]
-
-  [[params.sections]]
-    name = '权益'
-    nameEN = 'Equity Research'
-    slug = 'equity'
-    icon = '📈'
-    description = '行业景气与拥挤、个股财务诊断、解禁供给、事件驱动、产业链拆解与美国科技公司 CDS 信用。'
-    subs = [
-      { slug = 'industry', name = '行业洞察', nameEN = 'Industry Insight' },
-      { slug = 'diagnosis', name = '个股诊断', nameEN = 'Stock Diagnosis' },
-      { slug = 'unlock', name = '解禁速览', nameEN = 'Unlock Calendar' },
-      { slug = 'events', name = '事件驱动', nameEN = 'Event Calendar' },
-      { slug = 'chain', name = '产业链', nameEN = 'Value Chain' },
-      { slug = 'tech-credit', name = '科技信用', nameEN = 'Tech Credit' },
-    ]
-
-  [[params.sections]]
-    name = '固收'
-    nameEN = 'Fixed Income'
-    slug = 'bond'
-    icon = '📉'
-    description = '底仓资产、收益确定性、利率债与信用债。'
-    subs = [
-      { slug = 'rate', name = '利率研判', nameEN = 'Rate View' },
-      { slug = 'credit', name = '信用观察', nameEN = 'Credit Scan' },
-    ]
-
-  [[params.sections]]
-    name = '商品'
-    nameEN = 'Commodity & Alternatives'
-    slug = 'commodity'
-    icon = '🏭'
-    description = '通胀对冲、周期反转、另类资产定价。'
-    subs = [
-      { slug = 'energy', name = '能源', nameEN = 'Energy' },
-      { slug = 'metal', name = '金属', nameEN = 'Metal' },
-      { slug = 'alternatives', name = '另类资产', nameEN = 'Alternatives' },
-    ]
-
-  [[params.sections]]
-    name = '配置'
-    nameEN = 'Portfolio Strategy'
-    slug = 'allocation'
-    icon = '⚖️'
-    description = '组合构建、再平衡与风控：风险自测、BL 配置器与真实 ETF 回测。'
-    subs = [
-      { slug = 'framework', name = '配置框架', nameEN = 'Allocation Framework' },
-      { slug = 'backtest', name = '组合回测', nameEN = 'Portfolio Backtest' },
-      { slug = 'quiz', name = '配置测验', nameEN = 'Portfolio Check-up' },
-      { slug = 'bl', name = 'BL 配置器', nameEN = 'BL Builder' },
-    ]
-
-  [[params.sections]]
-    name = '随想'
-    nameEN = 'Investment Thoughts'
-    slug = 'thoughts'
-    icon = '💭'
-    description = '投资认知、交易心态、经验复盘与读书笔记。'
-    subs = [
-      { slug = 'essay', name = '认知随笔', nameEN = 'Cognitive Essay' },
-      { slug = 'book', name = '读书笔记', nameEN = 'Book Notes' },
-    ]
+  # 栏目体系（六个一级栏目 + 二级子栏目）统一放在 data/site.json：
+  # 导航/首页、脚本 config.py、巡检 audit.mjs 共用同一份，避免多处配置漂移。
 
 # 分类法（标签）
 [taxonomies]

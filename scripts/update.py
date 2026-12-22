@@ -1126,12 +1126,16 @@ def update_stock_diagnosis(codes: list[str] | None = None, use_cache: bool = Tru
         fetch_dividend, fetch_financials, fetch_industry, fetch_pe, fetch_pledge,
         fetch_price, fetch_stock_list, norm_code,
     )
-    from generators.stock_diagnosis import build, write_outputs
+    from generators.stock_diagnosis import build, search_index, write_outputs
+
+    web_dir = Path(__file__).resolve().parent.parent / "static" / "equity" / "diagnosis" / "data"
 
     # 股票名单（搜索联想）：失败不阻断诊断主体
     try:
         stock_list, list_meta = fetch_stock_list(STOCK_CACHE, use_cache=use_cache, offline=offline)
         write_json(SNAPSHOT_DIR / "stock-list.json", stock_list)
+        # 前端搜索框按需加载的紧凑副本，避免把 5500+ 条 option 内联进诊断页 HTML
+        write_json(web_dir / "stock-list.json", search_index(stock_list))
         name_map = {x["code"]: x["name"] for x in stock_list}
         print(f"  股票名单 → {len(stock_list)} 只（{list_meta.get('source', '—')}）")
     except Exception as exc:  # noqa: BLE001
@@ -1182,7 +1186,7 @@ def update_stock_diagnosis(codes: list[str] | None = None, use_cache: bool = Tru
             paths = write_outputs(
                 payload, price, pe, div,
                 SNAPSHOT_DIR, CHARTS_DIR / "equity" / "diagnosis", pure,
-                web_dir=Path(__file__).resolve().parent.parent / "static" / "equity" / "diagnosis" / "data",
+                web_dir=web_dir,
             )
             done.append(pure)
             h = payload["health"]["summary"]

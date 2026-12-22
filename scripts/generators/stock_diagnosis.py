@@ -760,6 +760,27 @@ def build(payloads: dict, meta: dict, pure: str, sina: str,
     }
 
 
+def search_index(stock_list: list[dict]) -> list[list[str]]:
+    """搜索框用的紧凑名单：[["000001.SZ", "平安银行"], ...]。
+
+    全量 A 股约 5500 只，如果内联进模板会撑出 200KB+ 的 HTML；改为静态 JSON
+    按需加载。只保留前端需要的带后缀代码与简称，字段名也省掉。
+    """
+    out: list[list[str]] = []
+    for item in stock_list or []:
+        code = str(item.get("code", "")).strip()
+        if not code:
+            continue
+        if code[0] in "69":
+            suffix = ".SH"
+        elif code[0] in "84":
+            suffix = ".BJ"
+        else:
+            suffix = ".SZ"
+        out.append([code + suffix, str(item.get("name", "")).strip()])
+    return out
+
+
 def write_outputs(payload: dict, price: pd.DataFrame, pe: pd.DataFrame,
                   div: pd.DataFrame, data_dir: Path, chart_dir: Path,
                   pure: str, web_dir: Path | None = None) -> dict:

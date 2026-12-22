@@ -78,7 +78,9 @@ class BuildTest(unittest.TestCase):
         finally:
             td.cleanup()
         industrial = next(i for i in out["items"] if i["key"] == "industrial")
-        self.assertEqual(industrial["observed"], "2026-11-01")
+        # 月频观测按月末计算，2026-11 在 12-01 只过了 1 天
+        self.assertEqual(industrial["observed"], "2026-11-30")
+        self.assertEqual(industrial["age_days"], 1)
         self.assertEqual(industrial["status"], "ok")
         # 其余未提供文件应标记 unknown 而不是抛异常
         unknowns = [i for i in out["items"] if i["status"] == "unknown"]
@@ -95,6 +97,30 @@ class BuildTest(unittest.TestCase):
         item = next(i for i in out["items"] if i["key"] == "market-snapshot")
         self.assertEqual(item["status"], "aging")
         self.assertEqual(out["aging"][0]["key"], "market-snapshot")
+
+    def test_month_granularity_uses_month_end(self):
+        # 10 月工业数据在 12-22 只是进入 aging，不应因按 10-01 起算被判 stale
+        td, root = self._dir_with("industrial", {"inventory": {"as_of": "2026-10"}})
+        try:
+            out = build(root, today=date(2026, 12, 22))
+        finally:
+            td.cleanup()
+        item = next(i for i in out["items"] if i["key"] == "industrial")
+        self.assertEqual(item["observed"], "2026-10-31")
+        self.assertEqual(item["age_days"], 52)
+        self.assertEqual(item["status"], "aging")
+
+    def test_current_month_is_clamped_to_today(self):
+        td, root = self._dir_with("commodity-axis", {"as_of": "2026-12"})
+        try:
+            out = build(root, today=date(2026, 12, 22))
+        finally:
+            td.cleanup()
+        item = next(i for i in out["items"] if i["key"] == "commodity-axis")
+        self.assertEqual(item["observed"], "2026-12-22")
+        self.assertEqual(item["age_days"], 0)
+        self.assertEqual(item["status"], "ok")
+        self.assertEqual(item["frequency"], "月频")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+from utils.chart_series import thin_option
 from utils.json_io import write_json
 
 from pathlib import Path
@@ -318,7 +319,7 @@ def build(
                  "data": [{"yAxis": 0}],
              }},
         ]
-        write_json(charts_dir / "real-rate.json", _clean(opt))
+        write_json(charts_dir / "real-rate.json", _clean(thin_option(opt)))
 
         if real_spread_bp is not None:
             sp = m.tail(CHART_DAYS)
@@ -344,7 +345,7 @@ def build(
                      "data": [{"yAxis": 0}],
                  }},
             ]
-            write_json(charts_dir / "cn-us-spread.json", _clean(sopt))
+            write_json(charts_dir / "cn-us-spread.json", _clean(thin_option(sopt)))
 
     if snapshot_target:
         snapshot_target = Path(snapshot_target)

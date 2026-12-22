@@ -6,7 +6,7 @@
 
 backend:
   name: github
-  repo: alpha9527-daniel/alpha9527-daniel.github.io
+  repo: Alpha9527-Daniel/Markowitz-s-Egg
   branch: main
   base_url: https://decapcms-auth.example.com  # 需替换为自建 OAuth 或使用默认（见 README）
 

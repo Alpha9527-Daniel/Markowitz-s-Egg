@@ -5,7 +5,6 @@
 {{ $base := .Site.Home.RelPermalink }}
 {{ $d := index hugo.Data "stock-diagnosis" }}
 {{ $idx := index hugo.Data "stock-diagnosis-index" }}
-{{ $list := index hugo.Data "stock-list" }}
 
 <div class="page-meta">
   <a class="link-muted" href="{{ $base }}">首页</a>
@@ -43,9 +42,6 @@
         <span class="sd-asof">数据截至 {{ .as_of }}</span>
       </div>
     </div>
-    <datalist id="sd-codes">
-      {{ range $list }}<option value="{{ .code }}.{{ if or (hasPrefix .code "6") (hasPrefix .code "9") }}SH{{ else if or (hasPrefix .code "8") (hasPrefix .code "4") }}BJ{{ else }}SZ{{ end }}">{{ .name }}</option>{{ end }}
-    </datalist>
     <div class="sd-search-msg" data-sd-msg role="status" aria-live="polite"></div>
     <div class="tile-grid tile-grid--5">
       <div class="tile">
@@ -221,6 +217,7 @@
 <script>
 window.SD_CONFIG = {
   dataBase: "{{ $base }}equity/diagnosis/data/",
+  stockList: "{{ $base }}equity/diagnosis/data/stock-list.json",
   chartBase: "{{ $base }}charts/equity/diagnosis/",
   defaultCode: "{{ with $idx }}{{ .default }}{{ else }}000001{{ end }}",
   available: [{{ range $i, $c := $idx.stocks }}{{ if $i }},{{ end }}"{{ $c }}"{{ end }}]

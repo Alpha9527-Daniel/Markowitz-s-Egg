@@ -4,14 +4,15 @@
 `as_of` 不足以提示「这一块已经落后正常发布节奏」。这里给每个数据文件定一个
 容忍天数，输出 `data/freshness.json`，模板只负责展示，不做日期计算。
 
-容忍天数按发布频率给：日频 10 天、月频 55 天、年度 400 天。节假日不做交易日历
-校准，阈值刻意留余量，避免把正常发布延迟误报为故障。
+容忍天数按发布频率给：日频 10–12 天、月频 62 天、年度 400 天。月频的
+`YYYY-MM` 按月末计算观测日（当月截到今天），避免月初起算把年龄多算近一个月。
+节假日不做交易日历校准，阈值刻意留余量，避免把正常发布延迟误报为故障。
 """
 from __future__ import annotations
 
 import json
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from utils.json_io import write_json
 from pathlib import Path
@@ -24,7 +25,7 @@ SPECS = [
     ("cycle-matrix", "普林格六阶段", "date", 55, "月频"),
     ("industrial", "工业与库存", "inventory.as_of", 62, "月频"),
     ("money-credit", "货币-信用", "as_of", 62, "月频"),
-    ("commodity-axis", "商品轴", "as_of", 12, "日频"),
+    ("commodity-axis", "商品轴", "as_of", 62, "月频"),
     ("commodity", "商品行情", "as_of", 12, "日频"),
     ("commodity-cot", "商品COT", "as_of", 16, "周频"),
     ("ng-fundamentals", "天然气库存与天气", "as_of", 18, "周频"),
@@ -86,6 +87,22 @@ def parse_date(value: Any) -> date | None:
     return None
 
 
+def _effective_observed(raw: Any, observed: date, frequency: str, today: date) -> date:
+    """月频的 YYYY-MM 代表整月观测，按月末算年龄；否则月初会把年龄多算近一个月。
+
+    当月/当年这类尚未走完的周期，观测日截到今天，避免出现负年龄。
+    """
+    text = str(raw).strip()
+    if frequency == "月频" and re.fullmatch(r"\d{4}-\d{1,2}", text):
+        if observed.month == 12:
+            observed = date(observed.year, 12, 31)
+        else:
+            observed = date(observed.year, observed.month + 1, 1) - timedelta(days=1)
+    if observed > today:
+        observed = today
+    return observed
+
+
 def build(snapshot_dir: Path, today: date | None = None) -> dict:
     snapshot_dir = Path(snapshot_dir)
     today = today or date.today()
@@ -99,6 +116,8 @@ def build(snapshot_dir: Path, today: date | None = None) -> dict:
             except (OSError, ValueError):
                 raw = None
         observed = parse_date(raw)
+        if observed is not None:
+            observed = _effective_observed(raw, observed, frequency, today)
         if observed is None:
             status = "unknown"
             age = None
