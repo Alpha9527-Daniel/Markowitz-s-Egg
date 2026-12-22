@@ -1,7 +1,7 @@
 {{/* 商品 CFTC COT 持仓块：四个读数 + 净头寸与价格 + 持仓加速度（1 周 / 1 月切换）。
      入参：dict "m" → data/commodity-cot.json 的 markets.<key> 载荷。
-     图例不用 ECharts 内置 legend，而是用同款线型画在 HTML 里：颜色 + 实/虚/点线双编码，
-     价格用细蓝线 + 浅蓝面积退到背景，右轴刻度染蓝。 */}}
+     图例不用 ECharts 内置 legend，而是用 HTML 画同款样本：三条净头寸均为实线（颜色 + 线宽区分），
+     价格用周度蜡烛图（红涨绿跌）退到背景，右轴刻度染蓝；悬停只出十字线、不弹说明浮层。 */}}
 {{ $m := .m }}
 {{ $l := $m.latest }}
 <div class="sheet cot-sheet">
@@ -34,7 +34,7 @@
 
   <div class="cot-subhead">
     <span class="cot-subtitle">净头寸与价格</span>
-    <span class="cot-subnote">左轴：净头寸（万手） · 右轴：{{ $m.price_unit }} · 上下图十字线与缩放联动</span>
+    <span class="cot-subnote">左轴：净头寸（万手） · 右轴：周度价格蜡烛图（{{ $m.price_unit }}） · 上下图十字线与缩放联动</span>
   </div>
   <div class="cot-legend">
     <span class="cot-legend-item">
@@ -43,19 +43,19 @@
       <span class="cot-legend-val">{{ printf "%+.2f" (or $l.noncomm_wan 0) }}<i>万手</i></span>
     </span>
     <span class="cot-legend-item">
-      <svg class="cot-swatch" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="#9aa6b2" stroke-width="1.8" stroke-dasharray="6 4"/></svg>
+      <svg class="cot-swatch" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="#9aa6b2" stroke-width="1.7"/></svg>
       <span class="cot-legend-name">商业套保</span>
       <span class="cot-legend-val">{{ printf "%+.2f" (or $l.comm_wan 0) }}<i>万手</i></span>
     </span>
     <span class="cot-legend-item">
-      <svg class="cot-swatch" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><line x1="3" y1="5" x2="25" y2="5" stroke="#f06057" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 3.6"/></svg>
+      <svg class="cot-swatch" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="#f06057" stroke-width="1.8"/></svg>
       <span class="cot-legend-name">散户</span>
       <span class="cot-legend-val">{{ printf "%+.2f" (or $l.nonrep_wan 0) }}<i>万手</i></span>
     </span>
     {{ if ne $l.price nil }}
     <span class="cot-legend-item">
-      <svg class="cot-swatch" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><rect x="0" y="0" width="28" height="10" fill="rgba(88,166,255,0.13)"/><path d="M1 7 L7 5.5 L13 6.6 L19 3.8 L27 2.4" fill="none" stroke="#58a6ff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="cot-legend-name">{{ $m.name }}价格</span>
+      <svg class="cot-swatch" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><line x1="7" y1="0.5" x2="7" y2="9.5" stroke="#e2574c" stroke-width="1"/><rect x="4.5" y="2" width="5" height="6" fill="#e2574c"/><line x1="20" y1="0.5" x2="20" y2="9.5" stroke="#3fa97a" stroke-width="1"/><rect x="17.5" y="2" width="5" height="6" fill="#3fa97a"/></svg>
+      <span class="cot-legend-name">{{ $m.name }}周K（红涨绿跌）</span>
       <span class="cot-legend-val cot-legend-val--price">{{ printf "%.2f" $l.price }}<i>{{ $m.price_unit }}</i></span>
     </span>
     {{ end }}
@@ -82,14 +82,14 @@
       <span class="cot-legend-name">大机构</span>
     </span>
     <span class="cot-legend-item">
-      <svg class="cot-swatch" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="#9aa6b2" stroke-width="1.8" stroke-dasharray="6 4"/></svg>
+      <svg class="cot-swatch" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="#9aa6b2" stroke-width="1.7"/></svg>
       <span class="cot-legend-name">商业套保</span>
     </span>
     <span class="cot-legend-item">
-      <svg class="cot-swatch" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><line x1="3" y1="5" x2="25" y2="5" stroke="#f06057" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 3.6"/></svg>
+      <svg class="cot-swatch" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="#f06057" stroke-width="1.8"/></svg>
       <span class="cot-legend-name">散户</span>
     </span>
-    <span class="cot-legend-cap">线型与上图一致</span>
+    <span class="cot-legend-cap">颜色与上图一致</span>
   </div>
   <div id="cot-osc-{{ $m.key }}" class="chart" data-chart-url="/charts/commodity/cot-{{ $m.key }}-osc.json" data-chart-group="cot-{{ $m.key }}" style="height:300px"></div>
 

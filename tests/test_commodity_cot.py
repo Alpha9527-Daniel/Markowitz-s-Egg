@@ -148,23 +148,51 @@ class BuildTest(unittest.TestCase):
             self.assertTrue(0 <= v <= 100)
         self.assertGreater(month["latest"]["noncomm"], 95)
 
-    def test_position_chart_dual_axis_with_price(self):
-        opts = chart_options(build(_frame(), prices={"gold": _prices()})["markets"]["gold"])
-        pos = opts["position"]
+    def test_position_chart_dual_axis_with_candles(self):
+        market = build(_frame(), prices={"gold": _prices()})["markets"]["gold"]
+        pos = chart_options(market)["position"]
         self.assertEqual(len(pos["series"]), 4)
         self.assertEqual(pos["series"][3]["yAxisIndex"], 1)
-        self.assertEqual(pos["series"][3]["data"][-1], _price_on("2026-12-16"))
+        self.assertEqual(pos["series"][3]["type"], "candlestick")
+        # 蜡烛数据顺序 [open, close, low, high]，收盘价与最新价一致
+        candle = pos["series"][3]["data"][-1]
+        self.assertEqual(len(candle), 4)
+        self.assertEqual(candle[1], _price_on("2026-12-16"))
+        self.assertLessEqual(candle[2], min(candle[0], candle[1]))
+        self.assertGreaterEqual(candle[3], max(candle[0], candle[1]))
+        self.assertEqual(market["series"]["price"][-1], candle[1])
         self.assertEqual(len(pos["yAxis"]), 2)
         self.assertEqual(pos["yAxis"][1]["position"], "right")
         self.assertIn("markLine", pos["series"][0])
-        # 三条净头寸用线型 + 颜色双重区分，价格用细线 + 面积退到背景
+        # 三条净头寸全部实线，只靠颜色/线宽区分
         types = [s_["lineStyle"]["type"] for s_ in pos["series"][:3]]
-        self.assertEqual(types, ["solid", "dashed", "dotted"])
-        self.assertIn("areaStyle", pos["series"][3])
+        self.assertEqual(types, ["solid", "solid", "solid"])
+        self.assertNotIn("areaStyle", pos["series"][3])
         self.assertLess(pos["series"][3]["z"], pos["series"][0]["z"])
-        # 模板图例读取最新价格
-        self.assertEqual(build(_frame(), prices={"gold": _prices()})["markets"]["gold"]["latest"]["price"],
-                         _price_on("2026-12-16"))
+        self.assertEqual(market["latest"]["price"], _price_on("2026-12-16"))
+
+    def test_weekly_candle_aggregates_daily_ohlc(self):
+        days = pd.date_range("2026-08-05", periods=10, freq="D")
+        opens = [100 + i for i in range(10)]
+        highs = [o + 2 for o in opens]
+        lows = [o - 1 for o in opens]
+        closes = [o + 0.5 for o in opens]
+        px = pd.DataFrame({"日期": days, "open": opens, "high": highs,
+                           "low": lows, "收盘": closes})
+        m = build(_frame(n=3), prices={"gold": px})["markets"]["gold"]
+        candles = m["series"]["candles"]
+        # 第 1 周（8/5 周二）：窗口 7/30–8/5 只有当天
+        self.assertEqual(candles[0], [100.0, 100.5, 99.0, 102.0])
+        # 第 2 周（8/12 周二）：窗口 8/6–8/12 共 7 天 → 开=101, 收=107.5, 低=100, 高=109
+        self.assertEqual(candles[1], [101.0, 107.5, 100.0, 109.0])
+
+    def test_tooltip_has_no_popup_box(self):
+        opts = chart_options(build(_frame(), prices={"gold": _prices()})["markets"]["gold"])
+        for chart in (opts["position"], opts["osc"], opts["osc_month"]):
+            self.assertFalse(chart["tooltip"].get("showContent", True))
+            self.assertFalse(chart["tooltip"]["axisPointer"]["label"]["show"])
+            self.assertFalse(chart["xAxis"]["axisPointer"]["label"]["show"])
+            self.assertNotIn("formatter", chart["tooltip"])
 
     def test_position_chart_without_price_has_three_series(self):
         pos = position_chart(build(_frame())["markets"]["gold"])
@@ -187,9 +215,11 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(week["grid"], month["grid"])
         self.assertEqual(pos["xAxis"]["data"], week["xAxis"]["data"])
         self.assertEqual(pos["dataZoom"][0]["start"], week["dataZoom"][0]["start"])
-        # 上下图线型一致，方便对照
+        # 上下图均为实线，颜色一致，方便对照
         self.assertEqual([x["lineStyle"]["type"] for x in week["series"]],
                          [x["lineStyle"]["type"] for x in pos["series"][:3]])
+        self.assertEqual([x["lineStyle"]["color"] for x in week["series"]],
+                         [x["lineStyle"]["color"] for x in pos["series"][:3]])
         # 1 月口径与 1 周口径确实不同（预热更长）
         self.assertEqual(week["series"][0]["data"][:14], [None] * 14)
         self.assertEqual(month["series"][0]["data"][:17], [None] * 17)

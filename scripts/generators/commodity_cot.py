@@ -3,10 +3,10 @@
 五个品种：黄金 / 白银 / 铜 / WTI 原油 / 天然气（口径见 fetchers/commodity_cot.py）。
 每个品种输出：
   - latest：三类持仓净头寸（万手）、周变化、近 5 年分位、总持仓
-  - series：周度净头寸序列 + 对齐到 COT 日的价格序列
+  - series：周度净头寸序列 + 对齐到 COT 日的周度价格（收盘序列 + 周 K 线 OHLC）
   - osc：净头寸 1 周 / 1 月（4 周）变化的 14 周 Wilder RSI（0–100），看加仓/减仓动能
-  - 图表一「净头寸与价格」：三条净头寸折线（实线/虚线/点线，左轴，万手）+
-    价格（细蓝线 + 浅蓝面积，右轴）
+  - 图表一「净头寸与价格」：三条净头寸均为实线（颜色区分，左轴，万手）+
+    价格周度蜡烛图（红涨绿跌，右轴，退到背景层）
   - 图表二「持仓加速度」：两种变化口径（1 周 / 1 月）的 RSI，50 均衡线、70/30 强弱区，
     与上图共用 grid 与时间轴并联动
 
@@ -29,8 +29,9 @@ from generators.chart_gen import (
 from fetchers.commodity_cot import MARKETS
 
 CJK_FONT = '"Noto Sans SC", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
-PRICE_COLOR = "#58a6ff"
 PRICE_AXIS_COLOR = "#8fb7dd"
+CANDLE_UP = "#e2574c"
+CANDLE_DOWN = "#3fa97a"
 RSI_PERIOD = 14
 
 # RSI 的变化口径：(内部键, 标签, 间隔周数)。1 月按 4 周计
@@ -42,11 +43,11 @@ RSI_DIMS = (
 # 两张图共用同一套 grid，保证时间轴逐日上下对齐
 GRID = {"top": 38, "right": 60, "bottom": 60, "left": 56, "containLabel": False}
 
-# 在颜色之外再用线型区分三条净头寸（实线 / 虚线 / 点线）
+# 三条净头寸都用实线，只靠颜色与线宽区分（价格改用蜡烛图，不再需要线型编码）
 STYLES = {
     "noncomm": {"line": 2.2, "type": "solid"},
-    "comm": {"line": 1.6, "type": "dashed"},
-    "nonrep": {"line": 1.8, "type": "dotted"},
+    "comm": {"line": 1.7, "type": "solid"},
+    "nonrep": {"line": 1.8, "type": "solid"},
 }
 
 # (series 字段, latest 短名, 图例名, 颜色)
@@ -124,18 +125,65 @@ def _close_series(df: Optional[pd.DataFrame]) -> Optional[pd.Series]:
     return out.set_index("date")["close"]
 
 
-def _weekly_prices(price_df: Optional[pd.DataFrame], dates: List[str]) -> List[Optional[float]]:
-    """把日线收盘价对齐到 COT 周度日期（取当日及之前 10 天内最近一个收盘）。"""
-    s = _close_series(price_df)
-    if s is None or not dates:
-        return [None] * len(dates)
-    left = pd.DataFrame({"date": pd.to_datetime(dates)})
-    right = s.reset_index()
-    right.columns = ["date", "close"]
-    right = right.sort_values("date")
-    merged = pd.merge_asof(left, right, on="date", direction="backward",
-                           tolerance=pd.Timedelta("10D"))
-    return [None if pd.isna(v) else round(float(v), 2) for v in merged["close"]]
+def _ohlc_frame(df: Optional[pd.DataFrame]) -> Optional[pd.DataFrame]:
+    """日线 OHLC 表（index=日期）。没有开高低列时用收盘价兜底成一字线。"""
+    if df is None or len(df) == 0:
+        return None
+    cols = {str(c).lower(): c for c in df.columns}
+    date_col = cols.get("日期") or cols.get("date")
+    close_col = cols.get("收盘") or cols.get("close")
+    if date_col is None or close_col is None:
+        return None
+    out = pd.DataFrame({
+        "date": pd.to_datetime(df[date_col], errors="coerce"),
+        "close": pd.to_numeric(df[close_col], errors="coerce"),
+    })
+    for name, keys in (("open", ("open", "开盘")), ("high", ("high", "最高")),
+                       ("low", ("low", "最低"))):
+        col = next((cols[k] for k in keys if k in cols), None)
+        out[name] = pd.to_numeric(df[col], errors="coerce") if col is not None else np.nan
+    out = out.dropna(subset=["date", "close"])
+    if out.empty:
+        return None
+    out = out.drop_duplicates("date", keep="last").sort_values("date").set_index("date")
+    out["open"] = out["open"].fillna(out["close"])
+    out["high"] = out[["high", "open", "close"]].max(axis=1)
+    out["low"] = out[["low", "open", "close"]].min(axis=1)
+    return out[["open", "high", "low", "close"]]
+
+
+def _weekly_candles(price_df: Optional[pd.DataFrame],
+                    dates: List[str]) -> tuple[List[Optional[List[float]]], List[Optional[float]]]:
+    """把日线 OHLC 聚合成对齐到 COT 周度日期的周 K（ECharts 顺序 open, close, low, high）。
+
+    一周窗口取「COT 日往前 6 天到当天」（周三至周二共 7 天，含两端）：开=首日开，
+    高=周内最高，低=周内最低，收=末日收。窗口内没有成交时回退到近 10 天最近收盘的一字线。
+    """
+    f = _ohlc_frame(price_df)
+    if f is None or not dates:
+        return [None] * len(dates), [None] * len(dates)
+    candles: List[Optional[List[float]]] = []
+    closes: List[Optional[float]] = []
+    for d in dates:
+        ts = pd.Timestamp(d)
+        win = f.loc[(f.index >= ts - pd.Timedelta(days=6)) & (f.index <= ts)]
+        if win.empty:
+            prev = f.loc[f.index <= ts]
+            if not prev.empty and (ts - prev.index[-1]) <= pd.Timedelta(days=10):
+                c = round(float(prev["close"].iloc[-1]), 2)
+                candles.append([c, c, c, c])
+                closes.append(c)
+            else:
+                candles.append(None)
+                closes.append(None)
+            continue
+        o = round(float(win["open"].iloc[0]), 2)
+        h = round(float(win["high"].max()), 2)
+        l = round(float(win["low"].min()), 2)
+        c = round(float(win["close"].iloc[-1]), 2)
+        candles.append([o, c, l, h])
+        closes.append(c)
+    return candles, closes
 
 
 def build_ratios(prices: Optional[Dict[str, pd.DataFrame]]) -> Dict[str, Any]:
@@ -242,13 +290,14 @@ def _market_payload(key: str, sub: pd.DataFrame,
             dim_payload["latest"][short] = vals[-1] if vals else None
         osc[dim] = dim_payload
 
-    price_series = _weekly_prices(prices.get(key) if prices else None, dates)
+    candles, price_series = _weekly_candles(prices.get(key) if prices else None, dates)
     series = {
         "dates": dates,
         "open_interest": ints("open_interest"),
         "noncomm_long": ints("noncomm_long"),
         "noncomm_short": ints("noncomm_short"),
         "price": price_series,
+        "candles": candles,
         **net_series,
     }
     latest["price"] = next((v for v in reversed(price_series) if v is not None), None)
@@ -306,24 +355,17 @@ def _zoom(total: int) -> List[Dict[str, Any]]:
     ]
 
 
-def _cross_tooltip(formatter: str) -> Dict[str, Any]:
+def _cross_tooltip() -> Dict[str, Any]:
+    """只保留十字线、不弹说明浮层（浮层会遮挡 K 线与持仓线）。"""
     return {
         "trigger": "axis",
+        "showContent": False,
         "axisPointer": {
             "type": "cross",
             "lineStyle": {"color": "#4b5561", "type": "dashed", "width": 1},
             "crossStyle": {"color": "#4b5561", "type": "dashed", "width": 1},
-            "label": {"backgroundColor": "#1b222b", "color": COLOR_INK_2,
-                      "fontFamily": CJK_FONT, "fontSize": 10},
+            "label": {"show": False},
         },
-        "confine": True,
-        "backgroundColor": COLOR_SURFACE,
-        "borderColor": "#414a55",
-        "borderWidth": 1,
-        "padding": [10, 12],
-        "extraCssText": "box-shadow:0 8px 24px rgba(0,0,0,.45);border-radius:6px;",
-        "textStyle": {"color": COLOR_INK_2, "fontSize": 11, "fontFamily": CJK_FONT},
-        "formatter": formatter,
     }
 
 
@@ -333,27 +375,27 @@ def _x_axis(dates: List[str]) -> Dict[str, Any]:
         "axisLine": _axis_line(), "axisTick": {"show": False},
         "axisLabel": {"color": COLOR_TEXT, "fontSize": 10, "hideOverlap": True, "margin": 10},
         "splitLine": {"show": False},
-        "axisPointer": {"label": {"show": True}},
+        "axisPointer": {"label": {"show": False}},
     }
 
 
 def position_chart(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """净头寸（左轴，万手）+ 价格（右轴）双轴图。
+    """净头寸（左轴，万手）+ 周度价格蜡烛图（右轴）双轴图。
 
-    区分不只靠颜色：大机构实线、商业虚线、散户点线；价格用更细的蓝线加浅蓝面积
-    退到背景层，右轴刻度同步染蓝，图例由模板用同款线型渲染。
+    三条净头寸都用实线（颜色 + 线宽区分）；价格用周 K 蜡烛图（红涨绿跌）退到背景层，
+    右轴刻度染蓝，图例由模板用同款线型 / K 线样本渲染。
     """
     s = payload["series"]
     dates = s["dates"]
-    price = s.get("price") or []
-    has_price = any(v is not None for v in price)
+    candles = s.get("candles") or [None] * len(dates)
+    has_price = any(v is not None for v in candles)
     price_name = f"{payload['name']}价格"
     unit = payload["price_unit"]
 
     opt = _base_option()
     opt.update({
         "animation": False,
-        "tooltip": _cross_tooltip(f"cot-pos|{unit}"),
+        "tooltip": _cross_tooltip(),
         "grid": dict(GRID),
         "xAxis": _x_axis(dates),
         "yAxis": [
@@ -400,21 +442,14 @@ def position_chart(payload: Dict[str, Any]) -> Dict[str, Any]:
             "axisPointer": {"label": {"show": False}},
         })
         opt["series"].append({
-            "name": price_name, "type": "line", "yAxisIndex": 1,
-            "data": price, "smooth": 0.2, "showSymbol": False, "connectNulls": True,
-            "z": 1,
-            "lineStyle": {"width": 1.4, "color": PRICE_COLOR, "opacity": 0.95},
-            "itemStyle": {"color": PRICE_COLOR},
-            "areaStyle": {
-                "color": {
-                    "type": "linear", "x": 0, "y": 0, "x2": 0, "y2": 1,
-                    "colorStops": [
-                        {"offset": 0, "color": "rgba(88,166,255,0.14)"},
-                        {"offset": 1, "color": "rgba(88,166,255,0.0)"},
-                    ],
-                },
+            "name": price_name, "type": "candlestick", "yAxisIndex": 1,
+            "data": candles, "z": 2, "barMaxWidth": 9,
+            "itemStyle": {
+                "color": CANDLE_UP, "color0": CANDLE_DOWN,
+                "borderColor": CANDLE_UP, "borderColor0": CANDLE_DOWN,
+                "borderWidth": 1,
             },
-            "emphasis": {"focus": "series"},
+            "emphasis": {"itemStyle": {"borderWidth": 1.4}},
         })
     return opt
 
@@ -431,7 +466,7 @@ def osc_chart(payload: Dict[str, Any], dim: str = "week") -> Dict[str, Any]:
     opt = _base_option()
     opt.update({
         "animation": False,
-        "tooltip": _cross_tooltip("cot-osc"),
+        "tooltip": _cross_tooltip(),
         "grid": dict(GRID),
         "xAxis": _x_axis(dates),
         "yAxis": {
