@@ -31,6 +31,7 @@ STOCK_CACHE = DATA_DIR / "stock_diagnosis_cache"
 INDEX_CACHE = DATA_DIR / "index_quote_cache"
 CHAIN_CACHE = DATA_DIR / "chain_cache"
 TECH_CREDIT_CACHE = DATA_DIR / "tech_credit_cache"
+NG_CACHE = DATA_DIR / "ng_cache"
 
 # 一级栏目 → 二级子栏目（与 hugo.toml params.sections 对应）
 SECTIONS = {

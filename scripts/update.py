@@ -40,7 +40,7 @@ from utils.config import (
     MACRO_CACHE, COMMODITY_CACHE, ALLOCATION_CACHE, INDUSTRIAL_CACHE,
     CREDIT_CACHE, LIQUIDITY_CACHE, RATES_CACHE, POLICY_CACHE, TRADE_CACHE, POPULATION_CACHE,
     UNLOCK_CACHE, SAMPLE_CACHE, FINANCE_CACHE, FX_CACHE, STOCK_CACHE, INDEX_CACHE, CHAIN_CACHE,
-    TECH_CREDIT_CACHE,
+    TECH_CREDIT_CACHE, NG_CACHE,
 )
 
 TODAY = datetime.now().strftime("%Y-%m-%d")
@@ -396,6 +396,53 @@ def update_commodity_cot(use_cache: bool = True, offline: bool = False):
     for line in summary:
         print(f"  · {line}")
     print(f"[商品COT] 完成 → {path}")
+
+
+def update_ng_fundamentals(use_cache: bool = True, offline: bool = False):
+    """天然气：EIA 周度库存 + NOAA 度日 → data/ng-fundamentals.json + 两张图。"""
+    print("\n[天然气] EIA 周度库存 + NOAA 度日")
+    from fetchers.ng_fundamentals import fetch_storage, fetch_weather
+    from generators.ng_fundamentals import build, storage_chart, weather_chart
+
+    storage, s_meta = fetch_storage(NG_CACHE, use_cache=use_cache, offline=offline)
+    daily, forecast, w_meta = fetch_weather(NG_CACHE, use_cache=use_cache, offline=offline)
+    path = SNAPSHOT_DIR / "ng-fundamentals.json"
+    warn = "；".join(x for x in (s_meta.get("warning"), w_meta.get("warning")) if x)
+
+    if storage is None or storage.empty or daily is None or daily.empty:
+        if path.exists():
+            report.fallback("天然气基本面", "抓取", f"{warn or '数据不完整'}，保留上次发布数据")
+            print(f"  ⚠️ 天然气基本面数据不完整，保留 {path}")
+        else:
+            report.missing("天然气基本面", "抓取", warn or "无数据")
+            print("[天然气] 无有效数据，跳过")
+        return
+
+    payload = build(storage, daily, forecast, updated=TODAY)
+    write_json(path, payload)
+    chart_dir = CHARTS_DIR / "commodity"
+    chart_dir.mkdir(parents=True, exist_ok=True)
+    write_json(chart_dir / "ng-storage.json", storage_chart(payload["storage"]))
+    write_json(chart_dir / "ng-weather.json", weather_chart(payload["weather"]))
+
+    if warn:
+        report.fallback("天然气基本面", "抓取", warn)
+    elif s_meta.get("cache") or w_meta.get("cache"):
+        report.cache("天然气基本面", "库存/天气", "EIA + NOAA", offline=offline)
+    else:
+        report.live("天然气基本面", "库存/天气", payload["source"])
+
+    s, w = payload["storage"], payload["weather"]
+    l7, f7 = w["latest_7d"], w.get("forecast_7d")
+
+    def _f(v, fmt="+.0f", dash="-"):
+        return dash if v is None else format(v, fmt)
+
+    print(f"  库存 {s['as_of']}：{_f(s['latest'], '.0f')} BCF，周变化 {_f(s['week_chg'])}，"
+          f"较5年均值 {_f(s['vs_5y_avg'])}（{_f(s['vs_5y_pct'], '+.1f')}%）")
+    print(f"  度日 {w['as_of']}：近7天 {_f(l7['total'], '.0f')}（正常 {_f(l7['normal'], '.0f')}），"
+          f"未来7天预测 {_f(f7['total'] if f7 else None, '.0f')} 度日")
+    print(f"[天然气] 完成 → {path}")
 
 
 def update_tech_credit(use_cache: bool = True, offline: bool = False):
@@ -1344,6 +1391,8 @@ def main():
     parser.add_argument("--commodity", action="store_true", help="仅商品")
     parser.add_argument("--cot", "--gold-cot", dest="cot", action="store_true",
                         help="仅商品 CFTC COT 持仓（黄金/白银/铜/原油/天然气）")
+    parser.add_argument("--ng", action="store_true",
+                        help="仅天然气库存与度日（EIA 周度库存 / NOAA 度日）")
     parser.add_argument("--bond", action="store_true", help="仅固收")
     parser.add_argument("--cycle", action="store_true", help="仅周期矩阵")
     parser.add_argument("--allocation", action="store_true", help="仅资产配置回测")
@@ -1409,6 +1458,8 @@ def main():
          lambda: update_commodity(use_cache=use_cache, offline=offline)),
         ("commodity-cot", args.commodity or args.cot,
          lambda: update_commodity_cot(use_cache=use_cache, offline=offline)),
+        ("ng-fundamentals", args.commodity or args.ng,
+         lambda: update_ng_fundamentals(use_cache=use_cache, offline=offline)),
         ("bond", args.bond, lambda: update_bond(use_cache=use_cache, offline=offline)),
         ("cycle", args.cycle, update_cycle_matrix),
         ("indicators", args.indicators,

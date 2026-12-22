@@ -1,0 +1,52 @@
+{{/* 天然气 · EIA 周度库存：四张读数 + 季节路径图 + 区域库存。
+     入参：data/ng-fundamentals.json 的 storage 载荷。 */}}
+{{ $s := . }}
+<div class="sheet ng-sheet">
+  <div class="panel-head">
+    <h3 class="panel-title">美国天然气库存</h3>
+    <span class="panel-note">EIA 周度 · 截至 {{ $s.as_of }} · 地下储气库工作气量（BCF）</span>
+  </div>
+
+  <div class="tile-grid ng-tiles">
+    <div class="tile">
+      <div class="tile-label">库存水平<span class="tile-sub">全美合计</span></div>
+      <div class="tile-value">{{ lang.FormatNumber 0 $s.latest }}<span class="tile-unit">BCF</span></div>
+      <div class="tile-note">5年同期区间 {{ printf "%.0f" $s.min_5y }}–{{ printf "%.0f" $s.max_5y }} BCF · 分位 {{ printf "%.0f" $s.percentile }}%</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">较5年均值<span class="tile-sub">同期</span></div>
+      <div class="tile-value {{ if ge (float (or $s.vs_5y_avg 0)) 0.0 }}up{{ else }}down{{ end }}">{{ printf "%+.0f" (float (or $s.vs_5y_avg 0)) }}<span class="tile-unit">BCF</span></div>
+      <div class="tile-note">5年均值 {{ printf "%.0f" (float (or $s.avg_5y 0)) }} BCF · {{ printf "%+.1f" (float (or $s.vs_5y_pct 0)) }}%</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">同比去年<span class="tile-sub">同期</span></div>
+      <div class="tile-value {{ if ge (float (or $s.yoy 0)) 0.0 }}up{{ else }}down{{ end }}">{{ printf "%+.0f" (float (or $s.yoy 0)) }}<span class="tile-unit">BCF</span></div>
+      <div class="tile-note">去年同期 {{ printf "%.0f" (sub $s.latest (float (or $s.yoy 0))) }} BCF · {{ printf "%+.1f" (float (or $s.yoy_pct 0)) }}%</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">本周增减<span class="tile-sub">周环比</span></div>
+      <div class="tile-value {{ if ge (float (or $s.week_chg 0)) 0.0 }}up{{ else }}down{{ end }}">{{ printf "%+.0f" (float (or $s.week_chg 0)) }}<span class="tile-unit">BCF</span></div>
+      <div class="tile-note">5年同期平均 {{ printf "%+.0f" (float (or $s.week_chg_5y 0)) }} BCF · 差值 {{ printf "%+.0f" (float (or $s.week_chg_vs_5y 0)) }}</div>
+    </div>
+  </div>
+
+  <div class="cot-subhead">
+    <span class="cot-subtitle">库存季节路径</span>
+    <span class="cot-subnote">今年 vs 去年 vs 近5年区间（BCF） · 周度值向前沿用 7 天对齐日历</span>
+  </div>
+  <div class="chart" data-chart-url="/charts/commodity/ng-storage.json" style="height:380px"></div>
+
+  <div class="ng-regions">
+    {{ range $s.regions }}
+    <div class="ng-region">
+      <div class="ng-region-head">
+        <span class="ng-region-name">{{ .name }}</span>
+        <span class="ng-region-chg {{ if ge (float (or .chg 0)) 0.0 }}up{{ else }}down{{ end }}">{{ printf "%+.0f" (float (or .chg 0)) }}</span>
+      </div>
+      <div class="ng-region-value">{{ lang.FormatNumber 0 .value }}<span class="tile-unit">BCF</span></div>
+    </div>
+    {{ end }}
+  </div>
+
+  <p class="panel-foot">{{ $s.note }}</p>
+</div>

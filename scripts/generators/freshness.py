@@ -27,6 +27,7 @@ SPECS = [
     ("commodity-axis", "商品轴", "as_of", 12, "日频"),
     ("commodity", "商品行情", "as_of", 12, "日频"),
     ("commodity-cot", "商品COT", "as_of", 16, "周频"),
+    ("ng-fundamentals", "天然气库存与天气", "as_of", 18, "周频"),
     ("bond", "固收收益率", "as_of", 12, "日频"),
     ("liquidity", "流动性图谱", "as_of", 12, "日频"),
     ("real-rates", "全球利率", "as_of", 12, "日频"),

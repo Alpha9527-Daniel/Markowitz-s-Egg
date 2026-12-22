@@ -76,6 +76,10 @@ jobs:
         # --allow-stale：接口临时失败但命中旧缓存时放行（日志里记一条降级），不因为外部
         # 接口抖动就让整次部署失败。完全没有数据（missing）或步骤崩溃（error）仍会非 0
         # 退出，拦住「带着半套空数据上线」；要恢复严格模式，删掉这个参数即可。
+        env:
+          # 可选：在仓库 Secrets 配置 EIA_API_KEY（https://www.eia.gov/opendata/ 免费注册），
+          # 未配置时脚本回退 DEMO_KEY（每小时约 10 次额度，单次更新只请求一次库存接口）。
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
         run: |
           set -o pipefail
           python scripts/update.py --all --allow-stale 2>&1 | tee update.log

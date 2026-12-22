@@ -2285,6 +2285,34 @@ ul.section-note li::marker { color: var(--gold); }
 .cot-subtitle { font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
 .cot-subnote { font-family: var(--font-display); font-size: var(--text-xs); color: var(--muted); }
 
+/* 天然气库存与天气（EIA / NOAA）：复用 COT 面板样式 + 区域库存小格 */
+.ng-sheet { padding: var(--s4) var(--s4) var(--s3); margin-top: var(--s4); }
+.ng-sheet .panel-head { margin-bottom: var(--s3); }
+.ng-tiles { margin-bottom: var(--s2); }
+.ng-sheet .panel-foot { margin: var(--s3) 0 0; }
+.ng-regions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s3);
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: var(--rule-hair) solid var(--rule);
+}
+.ng-region { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ng-region-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.ng-region-name { font-size: 11px; color: var(--muted); }
+.ng-region-chg { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ng-region-chg.up { color: var(--up); }
+.ng-region-chg.down { color: var(--down); }
+.ng-region-value {
+  font-family: var(--font-mono); font-size: var(--text-base);
+  color: var(--ink); font-variant-numeric: tabular-nums;
+}
+@media (max-width: 700px) {
+  .ng-regions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2) var(--s3); }
+  .ng-sheet { padding: var(--s3); }
+}
+
 /* 两列必须用 minmax(0,1fr)：.table 自带 min-width:560px，1fr 的 auto 最小值
    会把轨道按内容撑到 560 → 两列 1200 溢出容器，右面板被裁掉。 */
 .sd-subgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s3); margin-bottom: var(--s4); }
