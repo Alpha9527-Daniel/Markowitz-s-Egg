@@ -2284,6 +2284,73 @@ ul.section-note li::marker { color: var(--gold); }
 .cot-subhead--gap { margin-top: var(--s5); }
 .cot-subtitle { font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
 .cot-subnote { font-family: var(--font-display); font-size: var(--text-xs); color: var(--muted); }
+.cot-subhead-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cot-subhead--gap { align-items: center; }
+
+/* COT 图例：用与图内一致的线型（实/虚/点 + 蓝色价格带）做颜色之外的第二编码 */
+.cot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+  padding: 9px 2px 10px;
+  margin-bottom: var(--s2);
+  border-top: var(--rule-hair) solid var(--rule);
+  border-bottom: var(--rule-hair) solid var(--rule);
+}
+.cot-legend--compact { gap: 6px 18px; padding: 7px 2px 8px; }
+.cot-legend-item { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.cot-swatch { width: 28px; height: 10px; flex: none; overflow: visible; }
+.cot-legend-name { font-family: var(--font-display); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.cot-legend-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cot-legend-val i { font-style: normal; font-size: 10px; color: var(--muted); margin-left: 2px; }
+.cot-legend-val--price { color: #8fb7dd; }
+.cot-legend-cap { margin-left: auto; font-family: var(--font-display); font-size: 11px; color: var(--muted); opacity: .8; }
+
+/* COT 持仓加速度：1 周 / 1 月 小切换 */
+.cot-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: var(--rule-hair) solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper-2);
+  flex: none;
+}
+.cot-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  line-height: 1;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.cot-tab:hover { color: var(--ink-2); }
+.cot-tab.is-active,
+.cot-tab[aria-selected="true"] {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(235, 205, 124, 0.32);
+}
+.cot-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .cot-legend { gap: 6px 14px; }
+  .cot-legend-cap { margin-left: 0; }
+  .cot-tabs { margin-left: auto; }
+}
 
 /* 天然气库存与天气（EIA / NOAA）：复用 COT 面板样式 + 区域库存小格 */
 .ng-sheet { padding: var(--s4) var(--s4) var(--s3); margin-top: var(--s4); }

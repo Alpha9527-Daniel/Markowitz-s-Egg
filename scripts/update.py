@@ -379,6 +379,7 @@ def update_commodity_cot(use_cache: bool = True, offline: bool = False):
         opts = chart_options(market)
         write_json(chart_dir / f"cot-{key}.json", opts["position"])
         write_json(chart_dir / f"cot-{key}-osc.json", opts["osc"])
+        write_json(chart_dir / f"cot-{key}-osc-month.json", opts["osc_month"])
 
     if meta.get("warning"):
         report.fallback("商品COT", "抓取", f"{meta['warning']}（已用可用年份生成）")

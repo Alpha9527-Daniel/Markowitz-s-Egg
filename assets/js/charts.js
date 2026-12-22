@@ -80,6 +80,45 @@
     return CLOCK_LABELS.indexOf(String(value)) === -1 ? '' : String(value);
   }
 
+  // 商品 COT 双轴图/持仓加速度的自定义 tooltip：带色点标记、名称左对齐、数值等宽右对齐。
+  // 约定 formatter 写成 "cot-pos|<价格单位>" 或 "cot-osc"，由 revive 换成函数。
+  function cotRow(item, text, unit, color) {
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:18px;line-height:1.85;">'
+      + '<span style="display:inline-flex;align-items:center;">' + item.marker
+      + '<span style="color:#d8d3c6;">' + item.seriesName + '</span></span>'
+      + '<span style="font-family:Consolas,ui-monospace,monospace;font-variant-numeric:tabular-nums;color:' + color + ';">'
+      + text
+      + (unit ? '<span style="color:#a9a190;font-size:10px;margin-left:3px;">' + unit + '</span>' : '')
+      + '</span></div>';
+  }
+
+  function cotValue(v, digits) {
+    if (v === null || v === undefined || v === '-' || v === '') return '—';
+    var n = Number(v);
+    return isNaN(n) ? String(v) : n.toFixed(digits);
+  }
+
+  function cotPosFormatter(unit) {
+    return function (params) {
+      if (!params || !params.length) return '';
+      var html = '<div style="font-size:10px;color:#a9a190;margin-bottom:5px;">' + params[0].axisValue + '</div>';
+      params.forEach(function (item) {
+        var isPrice = /价格$/.test(item.seriesName || '');
+        html += cotRow(item, cotValue(item.value, 2), isPrice ? unit : '万手', isPrice ? '#8fb7dd' : '#f2eee4');
+      });
+      return html;
+    };
+  }
+
+  function cotOscFormatter(params) {
+    if (!params || !params.length) return '';
+    var html = '<div style="font-size:10px;color:#a9a190;margin-bottom:5px;">' + params[0].axisValue + ' · RSI</div>';
+    params.forEach(function (item) {
+      html += cotRow(item, cotValue(item.value, 1), '', '#f2eee4');
+    });
+    return html;
+  }
+
   function revive(node) {
     if (!node || typeof node !== 'object') return;
     Object.keys(node).forEach(function (key) {
@@ -92,28 +131,104 @@
         node[key] = clockFormatter;
         return;
       }
+      if (key === 'formatter' && typeof val === 'string' && val.indexOf('cot-pos|') === 0) {
+        node[key] = cotPosFormatter(val.slice(8));
+        return;
+      }
+      if (key === 'formatter' && val === 'cot-osc') {
+        node[key] = cotOscFormatter;
+        return;
+      }
       revive(val);
     });
   }
 
+  function fetchOption(url) {
+    return fetch(withVersion(prefixed(url))).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  // 切换维度（例如 RSI 1 周 / 1 月）时保留用户当前缩放的时间窗口
+  function keepZoom(chart, option) {
+    var current = chart.getOption().dataZoom || [];
+    if (!Array.isArray(option.dataZoom) || !current.length) return option;
+    option.dataZoom = option.dataZoom.map(function (z, i) {
+      var c = current[i];
+      return c ? Object.assign({}, z, { start: c.start, end: c.end }) : z;
+    });
+    return option;
+  }
+
+  function switchVariant(el, url) {
+    if (!el) return Promise.resolve();
+    if (!el._chart) { el._variantUrl = url; return Promise.resolve(); }
+    if (el._optionUrl === url) return Promise.resolve();
+    return fetchOption(url).then(function (option) {
+      option.backgroundColor = 'transparent';
+      revive(option);
+      keepZoom(el._chart, option);
+      el._chart.setOption(option, true);
+      el._optionUrl = url;
+    }).catch(function () { /* 切换失败保留当前图，不打断阅读 */ });
+  }
+
+  // 同一 data-chart-group 下的图（如 COT 净头寸与持仓加速度）用 echarts.connect
+  // 联动十字线与缩放；同时支持 data-chart-switch 按钮组切换同一容器的另一份 option。
   function render(el) {
-    var url = withVersion(prefixed(el.getAttribute('data-chart-url')));
-    fetch(url)
-      .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
+    var initial = el.getAttribute('data-chart-url');
+    return fetchOption(initial)
       .then(function (option) {
         if (!window.echarts) throw new Error('图表引擎未就绪');
         option.backgroundColor = 'transparent';
         revive(option);
         var chart = window.echarts.init(el);
+        var group = el.getAttribute('data-chart-group');
+        if (group) chart.group = group;
         chart.setOption(option);
+        el._chart = chart;
+        el._optionUrl = initial;
         instances.push(chart);
+        if (el._variantUrl && el._variantUrl !== initial) {
+          var pending = el._variantUrl;
+          el._variantUrl = null;
+          return switchVariant(el, pending);
+        }
       })
       .catch(function (err) {
         placeholder(el, '图表数据加载失败：' + (err && err.message ? err.message : String(err)));
       });
+  }
+
+  function initSwitchers() {
+    var boxes = document.querySelectorAll('[data-chart-switch]');
+    Array.prototype.forEach.call(boxes, function (box) {
+      var target = document.getElementById(box.getAttribute('data-chart-switch'));
+      if (!target) return;
+      var tabs = Array.prototype.slice.call(box.querySelectorAll('[data-chart-variant]'));
+      function select(btn) {
+        if (btn.getAttribute('aria-selected') === 'true') return;
+        tabs.forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        switchVariant(target, btn.getAttribute('data-chart-variant-url'));
+      }
+      tabs.forEach(function (btn) {
+        btn.addEventListener('click', function () { select(btn); });
+      });
+      box.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        var i = tabs.indexOf(document.activeElement);
+        if (i < 0) return;
+        e.preventDefault();
+        var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        next.focus();
+        select(next);
+      });
+    });
   }
 
   function loadEngine(nodes) {
@@ -125,12 +240,21 @@
         nodes.forEach(function (el) { placeholder(el, '图表引擎加载失败'); });
         return;
       }
-      nodes.forEach(render);
+      Promise.all(nodes.map(render)).then(function () {
+        var groups = {};
+        instances.forEach(function (c) {
+          if (!c.group) return;
+          (groups[c.group] = groups[c.group] || []).push(c);
+        });
+        Object.keys(groups).forEach(function (g) {
+          if (groups[g].length > 1) window.echarts.connect(g);
+        });
+        document.dispatchEvent(new CustomEvent('me:charts-ready'));
+      });
       // 首屏轮播 / 窗口缩放后按真实尺寸重算
       window.addEventListener('resize', function () {
         instances.forEach(function (c) { c.resize(); });
       });
-      document.dispatchEvent(new CustomEvent('me:charts-ready'));
     };
     script.onerror = function () {
       nodes.forEach(function (el) {
@@ -145,6 +269,7 @@
       document.querySelectorAll('[data-chart-url]')
     );
     if (!nodes.length) return; // 纯文章页：不加载 ECharts
+    initSwitchers();
     loadEngine(nodes);
   }
 

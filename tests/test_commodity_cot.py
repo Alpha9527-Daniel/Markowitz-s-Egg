@@ -123,14 +123,30 @@ class BuildTest(unittest.TestCase):
         p = build(_frame())
         osc = p["markets"]["gold"]["osc"]
         self.assertEqual(osc["period"], 14)
-        self.assertIsNone(osc["noncomm"][0])
-        self.assertIsNone(osc["noncomm"][13])
-        vals = [v for v in osc["noncomm"] if v is not None]
+        week = osc["week"]
+        self.assertEqual(week["change"], 1)
+        self.assertIsNone(week["noncomm"][0])
+        self.assertIsNone(week["noncomm"][13])
+        vals = [v for v in week["noncomm"] if v is not None]
         self.assertTrue(vals)
         for v in vals:
             self.assertTrue(0 <= v <= 100)
         # 大机构净头寸单调上行 → RSI 应接近满格
-        self.assertGreater(osc["latest"]["noncomm"], 95)
+        self.assertGreater(week["latest"]["noncomm"], 95)
+
+    def test_osc_month_uses_four_week_change(self):
+        p = build(_frame())
+        osc = p["markets"]["gold"]["osc"]
+        month = osc["month"]
+        self.assertEqual(month["change"], 4)
+        # 4 周差分再经 14 期平滑：预热比周度口径长 4 周
+        self.assertIsNone(month["noncomm"][16])
+        self.assertIsNotNone(month["noncomm"][17])
+        self.assertEqual(len(month["noncomm"]), 20)
+        self.assertEqual(len(month["dates"]), 20)
+        for v in [v for v in month["noncomm"] if v is not None]:
+            self.assertTrue(0 <= v <= 100)
+        self.assertGreater(month["latest"]["noncomm"], 95)
 
     def test_position_chart_dual_axis_with_price(self):
         opts = chart_options(build(_frame(), prices={"gold": _prices()})["markets"]["gold"])
@@ -141,6 +157,14 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(len(pos["yAxis"]), 2)
         self.assertEqual(pos["yAxis"][1]["position"], "right")
         self.assertIn("markLine", pos["series"][0])
+        # 三条净头寸用线型 + 颜色双重区分，价格用细线 + 面积退到背景
+        types = [s_["lineStyle"]["type"] for s_ in pos["series"][:3]]
+        self.assertEqual(types, ["solid", "dashed", "dotted"])
+        self.assertIn("areaStyle", pos["series"][3])
+        self.assertLess(pos["series"][3]["z"], pos["series"][0]["z"])
+        # 模板图例读取最新价格
+        self.assertEqual(build(_frame(), prices={"gold": _prices()})["markets"]["gold"]["latest"]["price"],
+                         _price_on("2026-12-16"))
 
     def test_position_chart_without_price_has_three_series(self):
         pos = position_chart(build(_frame())["markets"]["gold"])
@@ -153,6 +177,23 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(osc["yAxis"]["min"], 0)
         self.assertEqual(osc["yAxis"]["max"], 100)
         self.assertTrue(any("加速度" in s["name"] or "净头寸" in s["name"] for s in osc["series"]))
+
+    def test_both_charts_share_grid_and_axis_and_month_variant(self):
+        market = build(_frame(), prices={"gold": _prices()})["markets"]["gold"]
+        opts = chart_options(market)
+        pos, week, month = opts["position"], opts["osc"], opts["osc_month"]
+        # 上下两图 grid 完全一致 → 日期竖向对齐；时间轴与 dataZoom 一致
+        self.assertEqual(pos["grid"], week["grid"])
+        self.assertEqual(week["grid"], month["grid"])
+        self.assertEqual(pos["xAxis"]["data"], week["xAxis"]["data"])
+        self.assertEqual(pos["dataZoom"][0]["start"], week["dataZoom"][0]["start"])
+        # 上下图线型一致，方便对照
+        self.assertEqual([x["lineStyle"]["type"] for x in week["series"]],
+                         [x["lineStyle"]["type"] for x in pos["series"][:3]])
+        # 1 月口径与 1 周口径确实不同（预热更长）
+        self.assertEqual(week["series"][0]["data"][:14], [None] * 14)
+        self.assertEqual(month["series"][0]["data"][:17], [None] * 17)
+        self.assertNotEqual(week["series"][0]["data"], month["series"][0]["data"])
 
     def test_ratios_computed_from_prices(self):
         prices = {
