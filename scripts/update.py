@@ -341,43 +341,61 @@ def update_commodity(use_cache: bool = True, offline: bool = False):
     print(f"[商品] 完成 → {path}（{len(items)} 项，截至 {payload['as_of']}）")
 
 
-def update_gold_cot(use_cache: bool = True, offline: bool = False):
-    """黄金 CFTC COT：近 5 年持仓 → data/gold-cot.json + 图表 option。"""
-    print("\n[黄金COT] CFTC 持仓报告（COMEX 黄金）")
-    from fetchers.gold_cot import fetch
-    from generators.gold_cot import build, chart_option
+def update_commodity_cot(use_cache: bool = True, offline: bool = False):
+    """商品 CFTC COT：黄金/白银/铜/原油/天然气持仓 → data/commodity-cot.json + 两组图。"""
+    print("\n[商品COT] CFTC 持仓报告（COMEX / NYMEX）")
+    from fetchers.commodity_cot import MARKETS, fetch
+    from generators.commodity_cot import build, chart_options
 
     df, meta = fetch(COMMODITY_CACHE, use_cache=use_cache, offline=offline)
-    path = SNAPSHOT_DIR / "gold-cot.json"
+    path = SNAPSHOT_DIR / "commodity-cot.json"
     if df is None or df.empty:
         if path.exists():
-            report.fallback("黄金COT", "抓取",
+            report.fallback("商品COT", "抓取",
                             f"{meta.get('warning', '无数据')}，保留上次发布数据")
             print(f"  ⚠️ COT 无新数据，保留 {path}")
         else:
-            report.missing("黄金COT", "抓取", meta.get("warning", "无数据"))
-            print("[黄金COT] 无有效数据，跳过")
+            report.missing("商品COT", "抓取", meta.get("warning", "无数据"))
+            print("[商品COT] 无有效数据，跳过")
         return
 
-    payload = build(df, updated=TODAY)
+    # 价格序列（日线）来自同缓存目录的商品行情，用于把走势叠加到持仓图右轴
+    prices = {}
+    for key in MARKETS:
+        p = COMMODITY_CACHE / f"{key}.csv"
+        if not p.exists():
+            continue
+        try:
+            prices[key] = pd.read_csv(p, parse_dates=["日期"])
+        except Exception:  # noqa: BLE001
+            continue
+
+    payload = build(df, prices=prices, updated=TODAY)
     write_json(path, payload)
-    chart = chart_option(payload)
-    chart_path = CHARTS_DIR / "commodity" / "gold-cot.json"
-    chart_path.parent.mkdir(parents=True, exist_ok=True)
-    write_json(chart_path, chart)
+
+    chart_dir = CHARTS_DIR / "commodity"
+    chart_dir.mkdir(parents=True, exist_ok=True)
+    for key, market in payload["markets"].items():
+        opts = chart_options(market)
+        write_json(chart_dir / f"cot-{key}.json", opts["position"])
+        write_json(chart_dir / f"cot-{key}-osc.json", opts["osc"])
 
     if meta.get("warning"):
-        report.fallback("黄金COT", "抓取", f"{meta['warning']}（已用可用年份生成）")
+        report.fallback("商品COT", "抓取", f"{meta['warning']}（已用可用年份生成）")
     elif meta.get("cache"):
-        report.cache("黄金COT", "持仓", meta.get("source", "缓存"), offline=offline)
+        report.cache("商品COT", "持仓", meta.get("source", "缓存"), offline=offline)
     else:
-        report.live("黄金COT", "持仓", meta.get("source", ""))
+        report.live("商品COT", "持仓", meta.get("source", ""))
 
-    last = payload["latest"]
-    print(f"  截至 {payload['as_of']}：大机构净 {last.get('noncomm_wan')} 万手 / "
-          f"商业净 {last.get('comm_wan')} 万手 / 散户净 {last.get('nonrep_wan')} 万手"
-          f"（{len(df)} 周）")
-    print(f"[黄金COT] 完成 → {path}")
+    summary = []
+    for key, m in payload["markets"].items():
+        l = m["latest"]
+        summary.append(f"{m['name']} 大机构 {l.get('noncomm_wan')} 万手 / "
+                       f"商业 {l.get('comm_wan')} 万手 / 散户 {l.get('nonrep_wan')} 万手")
+    print(f"  截至 {payload['as_of']}：{len(payload['markets'])} 个品种")
+    for line in summary:
+        print(f"  · {line}")
+    print(f"[商品COT] 完成 → {path}")
 
 
 def update_tech_credit(use_cache: bool = True, offline: bool = False):
@@ -1324,7 +1342,8 @@ def main():
     parser.add_argument("--all", action="store_true", help="更新全部板块")
     parser.add_argument("--macro", action="store_true", help="仅宏观")
     parser.add_argument("--commodity", action="store_true", help="仅商品")
-    parser.add_argument("--gold-cot", action="store_true", help="仅黄金 CFTC COT 持仓")
+    parser.add_argument("--cot", "--gold-cot", dest="cot", action="store_true",
+                        help="仅商品 CFTC COT 持仓（黄金/白银/铜/原油/天然气）")
     parser.add_argument("--bond", action="store_true", help="仅固收")
     parser.add_argument("--cycle", action="store_true", help="仅周期矩阵")
     parser.add_argument("--allocation", action="store_true", help="仅资产配置回测")
@@ -1388,8 +1407,8 @@ def main():
         ("axis", args.axis, lambda: update_commodity_axis(use_cache=use_cache, offline=offline)),
         ("commodity", args.commodity,
          lambda: update_commodity(use_cache=use_cache, offline=offline)),
-        ("gold-cot", args.commodity or args.gold_cot,
-         lambda: update_gold_cot(use_cache=use_cache, offline=offline)),
+        ("commodity-cot", args.commodity or args.cot,
+         lambda: update_commodity_cot(use_cache=use_cache, offline=offline)),
         ("bond", args.bond, lambda: update_bond(use_cache=use_cache, offline=offline)),
         ("cycle", args.cycle, update_cycle_matrix),
         ("indicators", args.indicators,

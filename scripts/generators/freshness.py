@@ -26,7 +26,7 @@ SPECS = [
     ("money-credit", "货币-信用", "as_of", 62, "月频"),
     ("commodity-axis", "商品轴", "as_of", 12, "日频"),
     ("commodity", "商品行情", "as_of", 12, "日频"),
-    ("gold-cot", "黄金COT", "as_of", 16, "周频"),
+    ("commodity-cot", "商品COT", "as_of", 16, "周频"),
     ("bond", "固收收益率", "as_of", 12, "日频"),
     ("liquidity", "流动性图谱", "as_of", 12, "日频"),
     ("real-rates", "全球利率", "as_of", 12, "日频"),

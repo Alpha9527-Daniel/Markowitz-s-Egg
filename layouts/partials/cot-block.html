@@ -1,0 +1,46 @@
+{{/* 商品 CFTC COT 持仓块：四个读数 + 净头寸与价格 + 持仓加速度。
+     入参：dict "m" → data/commodity-cot.json 的 markets.<key> 载荷。 */}}
+{{ $m := .m }}
+{{ $l := $m.latest }}
+<div class="sheet cot-sheet">
+  <div class="panel-head">
+    <h3 class="panel-title">CFTC COT {{ $m.name }}持仓</h3>
+    <span class="panel-note">{{ $m.venue }} · 截至 {{ $m.as_of }} · 每周二持仓、周五公布 · 近 5 年 {{ $l.weeks }} 周</span>
+  </div>
+  <div class="tile-grid cot-tiles">
+    <div class="tile">
+      <div class="tile-label">大机构净头寸<span class="tile-sub">非商业</span></div>
+      <div class="tile-value">{{ printf "%+.2f" (or $l.noncomm_wan 0) }}<span class="tile-unit">万手</span></div>
+      <div class="tile-note">周变化 {{ printf "%+.2f" (or $l.chg_wan.noncomm 0) }} 万手 · 近5年 {{ printf "%.0f" (or $l.percentile.noncomm 0) }}% 分位</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">商业净头寸<span class="tile-sub">产业套保</span></div>
+      <div class="tile-value">{{ printf "%+.2f" (or $l.comm_wan 0) }}<span class="tile-unit">万手</span></div>
+      <div class="tile-note">周变化 {{ printf "%+.2f" (or $l.chg_wan.comm 0) }} 万手 · 近5年 {{ printf "%.0f" (or $l.percentile.comm 0) }}% 分位</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">散户净头寸<span class="tile-sub">非报告</span></div>
+      <div class="tile-value">{{ printf "%+.2f" (or $l.nonrep_wan 0) }}<span class="tile-unit">万手</span></div>
+      <div class="tile-note">周变化 {{ printf "%+.2f" (or $l.chg_wan.nonrep 0) }} 万手 · 近5年 {{ printf "%.0f" (or $l.percentile.nonrep 0) }}% 分位</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">总持仓<span class="tile-sub">Open Interest</span></div>
+      <div class="tile-value">{{ printf "%.2f" (or $l.open_interest_wan 0) }}<span class="tile-unit">万手</span></div>
+      <div class="tile-note">周变化 {{ printf "%+.2f" (or $l.chg_wan.open_interest 0) }} 万手 · 多空合计</div>
+    </div>
+  </div>
+
+  <div class="cot-subhead">
+    <span class="cot-subtitle">净头寸与价格</span>
+    <span class="cot-subnote">左轴：净头寸（万手） · 右轴：{{ $m.price_unit }} · 可拖动缩放</span>
+  </div>
+  <div class="chart" data-chart-url="/charts/commodity/cot-{{ $m.key }}.json" style="height:400px"></div>
+
+  <div class="cot-subhead cot-subhead--gap">
+    <span class="cot-subtitle">持仓加速度</span>
+    <span class="cot-subnote">净头寸周度变化的 14 周 Wilder RSI（0–100） · 70 以上加仓集中、30 以下减仓集中</span>
+  </div>
+  <div class="chart" data-chart-url="/charts/commodity/cot-{{ $m.key }}-osc.json" style="height:290px"></div>
+
+  <p class="panel-foot">{{ $m.note }}</p>
+</div>
