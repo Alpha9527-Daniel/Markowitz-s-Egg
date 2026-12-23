@@ -40,10 +40,16 @@ for (const extra of siteData.auditExtraPaths || []) {
   if (!PATHS.includes(extra)) PATHS.push(extra);
 }
 
+// GitHub Actions 的 Ubuntu 23.10+ 通过 AppArmor 禁用了非特权 user namespaces，
+// Chromium 自带沙箱会直接以 FATAL: No usable sandbox 退出；巡检只访问本机静态站点，
+// Linux 下关闭沙箱即可（本机 Windows/macOS 保持默认沙箱）。
+const launchArgs = ['--hide-scrollbars', '--disable-gpu'];
+if (process.platform === 'linux') launchArgs.push('--no-sandbox', '--disable-setuid-sandbox');
+
 const browser = await puppeteer.launch({
   executablePath: findChrome(),
   headless: 'new',
-  args: ['--hide-scrollbars', '--disable-gpu'],
+  args: launchArgs,
 });
 
 const rows = [];
