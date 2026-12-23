@@ -993,7 +993,9 @@ def update_liquidity(use_cache: bool = True, offline: bool = False):
 
 
 def update_rates(use_cache: bool = True, offline: bool = False):
-    """全球利率层：美债 10Y 实际利率（TIPS）+ 中美名义/实际利差（日频）。"""
+    """全球利率层：美债 10Y 实际利率（TIPS）+ 中美名义/实际利差（日频）+ 美联储点阵图。"""
+    from fetchers.fomc_dots import fetch_fed_dots, fetch_target_range
+    from generators.fed_dots import build as build_fed_dots, chart_option as fed_dots_chart
     from generators.real_rates import build as build_rates
 
     print("\n[全球利率层] 美债实际利率与中美利差")
@@ -1009,6 +1011,24 @@ def update_rates(use_cache: bool = True, offline: bool = False):
               f"分位 {ind['percentile']:>5}  {ind['tag']}")
     if payload.get("regime"):
         print(f"  合读：{payload['regime']['name']} —— {payload['regime']['asset']}")
+
+    # 美联储点阵图：SEP 季度更新，抓取失败不阻断利率层，保留旧文件即可
+    try:
+        dots = fetch_fed_dots(RATES_CACHE, use_cache=use_cache, offline=offline)
+        if dots:
+            target = fetch_target_range(RATES_CACHE, use_cache=use_cache, offline=offline)
+            fed = build_fed_dots(dots, target)
+            write_json(SNAPSHOT_DIR / "fed-dots.json", fed)
+            write_json(CHARTS_DIR / "macro" / "fed-dots.json", fed_dots_chart(dots, fed))
+            med = " / ".join(f"{m['label']} {m['text']}" for m in fed["medians"])
+            print(f"  点阵图（{fed['meeting_label']}）中位：{med}")
+            if target:
+                print(f"  当前目标区间：{target['lower']:.2f}%–{target['upper']:.2f}%"
+                      f"（截至 {target['as_of']}）")
+        else:
+            print("  点阵图：无可用 SEP 数据，跳过")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  点阵图更新失败，保留旧文件：{type(exc).__name__} {exc}")
 
 
 def update_policy(offline: bool = False):

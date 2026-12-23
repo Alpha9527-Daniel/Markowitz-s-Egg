@@ -119,6 +119,36 @@
     return html;
   }
 
+  // 美联储点阵图：悬停单个点显示年份、档位与该档人数（不弹系列名长条）
+  function fedRate(v) {
+    var n = Number(v);
+    if (isNaN(n)) return String(v);
+    return String(parseFloat(n.toFixed(3))) + '%';
+  }
+
+  function fedDotFormatter(p) {
+    var d = (p && p.data) || {};
+    var rate = d.rate;
+    if (rate === undefined && p && p.value) rate = p.value[1];
+    var year = String(d.year || '');
+    var head = year === '长期'
+      ? '更长周期 · 参与者预测'
+      : (year ? year + ' 年末 · 参与者预测' : '参与者预测');
+    var html = '<div style="font-size:10px;color:#a9a190;margin-bottom:4px;">' + head + '</div>';
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:20px;line-height:1.8;">'
+      + '<span style="display:inline-flex;align-items:center;">' + (p.marker || '')
+      + '<span style="color:#d8d3c6;">目标区间中点</span></span>'
+      + '<span style="font-family:Consolas,ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#f2eee4;">'
+      + fedRate(rate) + '</span></div>';
+    if (d.count) {
+      var text = '该档 ' + d.count + ' 人';
+      if (d.total) text += ' / 共 ' + d.total + ' 人';
+      if (d.median !== undefined && d.median !== null) text += ' · 年中位 ' + fedRate(d.median);
+      html += '<div style="font-size:10px;color:#a9a190;margin-top:2px;">' + text + '</div>';
+    }
+    return html;
+  }
+
   function revive(node) {
     if (!node || typeof node !== 'object') return;
     Object.keys(node).forEach(function (key) {
@@ -137,6 +167,10 @@
       }
       if (key === 'formatter' && val === 'cot-osc') {
         node[key] = cotOscFormatter;
+        return;
+      }
+      if (key === 'formatter' && val === 'fed-dot') {
+        node[key] = fedDotFormatter;
         return;
       }
       revive(val);

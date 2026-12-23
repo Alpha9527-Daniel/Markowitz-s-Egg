@@ -2,6 +2,7 @@
 
 {{ $snapshot := index hugo.Data "market-snapshot" }}
 {{ $rr := index hugo.Data "real-rates" }}
+{{ $dots := index hugo.Data "fed-dots" }}
 {{ $pol := index hugo.Data "policy-rates" }}
 {{ $lq := index hugo.Data "liquidity" }}
 {{ $bond := index hugo.Data "bond" }}
@@ -119,6 +120,42 @@
   <ul class="section-note" style="padding-left:1.1em">
     {{ range .indicators }}<li>{{ .judge }}</li>{{ end }}
   </ul>
+
+  {{ with $dots }}
+  {{ $prev := .prev_label }}
+  <div class="sheet fd-sheet" style="margin-top:var(--s5)">
+    <div class="readout-head">
+      <span>美联储点阵图 · 联邦基金利率预期</span>
+      <span>{{ .meeting_label }} · {{ .participants }} 位参与者</span>
+    </div>
+    <div class="fd-bar">
+      {{ with .target }}
+      <div class="fd-now">
+        <span class="fd-now-k">当前目标区间</span>
+        <span class="fd-now-v">{{ .lower_text }}–{{ .upper_text }}</span>
+        <span class="fd-now-m">中点 {{ .mid_text }}</span>
+      </div>
+      {{ end }}
+      <div class="fd-keys">
+        <span class="fd-key"><i class="fd-sw fd-sw--dot"></i>参与者预测</span>
+        <span class="fd-key"><i class="fd-sw fd-sw--dia"></i>本次中位</span>
+        {{ with .prev_label }}<span class="fd-key"><i class="fd-sw fd-sw--prev"></i>{{ . }}中位</span>{{ end }}
+      </div>
+    </div>
+    <div class="chart" data-chart-url="/charts/macro/fed-dots.json" style="height:352px"></div>
+    <div class="fd-medians">
+      {{ range .medians }}
+      <div class="fd-med">
+        <span class="fd-med-y">{{ .label }}</span>
+        <span class="fd-med-v">{{ .text }}</span>
+        {{ if $prev }}<span class="fd-med-c {{ .dir }}">较 {{ $prev }} {{ .chg_text }}</span>{{ end }}
+      </div>
+      {{ end }}
+    </div>
+    <p class="fd-summary">{{ .summary }}</p>
+    <p class="sheet-foot">{{ .note }}</p>
+  </div>
+  {{ end }}
 
   <div class="sheet" style="margin-top:var(--s5)">
     <div class="readout-head"><span>美债 10Y：实际 / 名义 / 通胀预期</span><span>近十年</span></div>

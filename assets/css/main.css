@@ -2380,6 +2380,97 @@ ul.section-note li::marker { color: var(--gold); }
   .ng-sheet { padding: var(--s3); }
 }
 
+/* 美联储点阵图（SEP）：读数栏 + 点阵图 + 年中位读数条 */
+.fd-sheet { padding: var(--s4) var(--s4) var(--s3); }
+.fd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 18px;
+  padding: 9px 2px 10px;
+  margin-bottom: 2px;
+  border-top: var(--rule-hair) solid var(--rule);
+  border-bottom: var(--rule-hair) solid var(--rule);
+}
+.fd-now { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.fd-now-k { font-family: var(--font-display); font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+.fd-now-v {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--gold-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fd-now-m { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fd-keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.fd-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.fd-sw { display: inline-block; flex: none; }
+.fd-sw--dot { width: 8px; height: 8px; border-radius: 50%; background: #8ea3b8; box-shadow: inset 0 0 0 1px rgba(14, 18, 24, 0.9); }
+.fd-sw--dia { width: 7px; height: 7px; background: var(--accent-2); transform: rotate(45deg); }
+.fd-sw--prev { width: 14px; height: 0; border-top: 1.5px dashed #8c939c; }
+.fd-medians {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: var(--rule-hair) solid var(--rule);
+}
+.fd-med {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 4px;
+  text-align: center;
+}
+.fd-med + .fd-med { border-left: var(--rule-hair) solid var(--rule); }
+.fd-med-y { font-family: var(--font-display); font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+.fd-med-v {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fd-med-c {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.fd-med-c.up { color: var(--up); }
+.fd-med-c.down { color: var(--down); }
+.fd-summary {
+  margin: var(--s3) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.fd-sheet .sheet-foot { margin-top: 6px; }
+@media (max-width: 700px) {
+  .fd-sheet { padding: var(--s3); }
+  .fd-bar { gap: 6px 10px; }
+  .fd-keys { gap: 4px 10px; }
+  .fd-key { font-size: 10px; }
+  .fd-med { padding: 0 2px; }
+  .fd-med-v { font-size: 14px; }
+  .fd-med-y,
+  .fd-med-c { font-size: 10px; }
+  .fd-summary { font-size: var(--text-xs); }
+}
+
 /* 两列必须用 minmax(0,1fr)：.table 自带 min-width:560px，1fr 的 auto 最小值
    会把轨道按内容撑到 560 → 两列 1200 溢出容器，右面板被裁掉。 */
 .sd-subgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s3); margin-bottom: var(--s4); }
