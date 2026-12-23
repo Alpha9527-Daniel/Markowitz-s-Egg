@@ -7,6 +7,9 @@ import numpy as np
 import pandas as pd
 
 TRADING_DAYS = 252
+# 无风险利率假设：1.5%（大致对应国内 1 年期国债 / DR 中枢）。
+# 夏普不设 0：rf=0 会把无风险收益算成超额收益，系统性高估所有策略。
+DEFAULT_RF = 0.015
 
 
 def _normalize_with_bounds(weights: np.ndarray, min_weight: float, max_weight: float) -> np.ndarray:
@@ -159,8 +162,13 @@ def _run_strategy(
     }
 
 
-def performance_metrics(returns: pd.Series) -> dict:
-    """收益和风险指标均使用小数口径；Sharpe 的无风险利率假设为 0。"""
+def performance_metrics(returns: pd.Series, rf: float = 0.0) -> dict:
+    """收益和风险指标均使用小数口径；Sharpe 用 (日收益 − rf/252) 的年化夏普。
+
+    `rf` 默认 0 仅保留给旧调用/单测；回测入口 `run_backtest` 默认用 DEFAULT_RF=1.5%。
+    """
+    if rf < 0:
+        raise ValueError("无风险利率不能为负")
     clean = returns.dropna()
     if len(clean) < 2:
         raise ValueError("收益序列过短")
@@ -173,13 +181,15 @@ def performance_metrics(returns: pd.Series) -> dict:
     if std < 1e-12:
         std = 0.0
     volatility = float(std * math.sqrt(TRADING_DAYS))
-    sharpe = float(clean.mean() / std * math.sqrt(TRADING_DAYS)) if std > 0 else None
+    excess = clean - rf / TRADING_DAYS
+    sharpe = float(excess.mean() / std * math.sqrt(TRADING_DAYS)) if std > 0 else None
     drawdown = nav / nav.cummax() - 1.0
     return {
         "total_return": float(nav.iloc[-1] - 1.0),
         "annual_return": annual_return,
         "volatility": volatility,
         "sharpe": sharpe,
+        "risk_free_rate": float(rf),
         "max_drawdown": float(drawdown.min()),
     }
 
@@ -191,12 +201,22 @@ def run_backtest(
     cost_bps: float = 5.0,
     ewm_lambda: float = 0.94,
     max_turnover: float = 0.15,
+    max_weight: float = 0.70,
+    min_weight: float = 0.05,
+    rf: float = DEFAULT_RF,
 ) -> dict:
-    """执行 EWMA 风险平价策略与 60/40 基准的同口径回测。"""
+    """执行 EWMA 风险平价策略与基准的同口径回测。
+
+    夏普默认使用 1.5% 无风险利率；`max_weight` 可调，供敏感性表复用同一套逻辑。
+    """
     if lookback < 60:
         raise ValueError("EWMA 风险平价的滚动窗口不应小于 60 个交易日")
     if not 0 < max_turnover <= 1:
         raise ValueError("单次再平衡换手上限必须在 (0, 1] 内")
+    if not (0 < min_weight <= max_weight < 1):
+        raise ValueError("权重上下限不合法")
+    if rf < 0:
+        raise ValueError("无风险利率不能为负")
     returns = prices.pct_change(fill_method=None).dropna()
     required = lookback + 60
     if len(returns) < required:
@@ -204,10 +224,16 @@ def run_backtest(
     returns = returns.tail(min(len(returns), lookback + TRADING_DAYS * years))
 
     def rp_func(history: pd.DataFrame) -> pd.Series:
-        return risk_parity_weights(ewma_covariance(history, lam=ewm_lambda))
+        return risk_parity_weights(
+            ewma_covariance(history, lam=ewm_lambda),
+            min_weight=min_weight, max_weight=max_weight,
+        )
 
+    global_weight = 0.30 if "global" in returns.columns else 0.0
+    equity_weight = 0.60 - global_weight
     benchmark_weights = pd.Series(
-        {"equity": 0.60, "bond": 0.40, "gold": 0.0}
+        {"equity": equity_weight, "global": global_weight,
+         "bond": 0.40, "gold": 0.0}
     ).reindex(returns.columns).fillna(0.0)
 
     strategy = _run_strategy(returns, rp_func, lookback, cost_bps,
@@ -224,8 +250,8 @@ def run_backtest(
         "strategy": strategy,
         "benchmark": benchmark,
         "metrics": {
-            "strategy": performance_metrics(strategy["returns"]),
-            "benchmark": performance_metrics(benchmark["returns"]),
+            "strategy": performance_metrics(strategy["returns"], rf=rf),
+            "benchmark": performance_metrics(benchmark["returns"], rf=rf),
         },
         "current_weights": current_weights,
         "current_risk": current_risk,
@@ -240,4 +266,57 @@ def run_backtest(
         "cost_bps": cost_bps,
         "ewm_lambda": ewm_lambda,
         "max_turnover": max_turnover,
+        "max_weight": max_weight,
+        "min_weight": min_weight,
+        "rf": rf,
+        "years": years,
     }
+
+
+def sensitivity_analysis(
+    prices: pd.DataFrame,
+    lookback: int = 120,
+    years: int = 5,
+    cost_bps: float = 5.0,
+    ewm_lambda: float = 0.94,
+    max_turnover: float = 0.15,
+    rf: float = DEFAULT_RF,
+) -> list[dict]:
+    """约束/成本/窗口敏感性：同一套 `run_backtest`，只改一个维度。
+
+    返回行字段 kind/label/value/annual_return/volatility/sharpe/max_drawdown；
+    目的是把「结果靠哪条假设撑着」写清楚，而不是给出更多策略。
+    """
+    scenarios: list[tuple[str, str, dict]] = []
+    for label, val, kw in (
+        ("权重上限 60%", 0.60, {"max_weight": 0.60}),
+        ("权重上限 70%（基线）", 0.70, {"max_weight": 0.70}),
+        ("权重上限 80%", 0.80, {"max_weight": 0.80}),
+    ):
+        scenarios.append(("bounds", label, kw))
+    for bps in (5.0, 10.0, 20.0):
+        scenarios.append(("cost", f"交易成本 {bps:.0f}bp（基线 5bp）" if bps == 5 else f"交易成本 {bps:.0f}bp",
+                          {"cost_bps": bps}))
+    scenarios.append(("window", f"近 {years} 年（基线）", {"years": years}))
+    scenarios.append(("window", "近 3 年", {"years": 3}))
+
+    rows: list[dict] = []
+    for kind, label, kw in scenarios:
+        try:
+            res = run_backtest(prices, lookback=lookback, years=kw.get("years", years),
+                               cost_bps=kw.get("cost_bps", cost_bps),
+                               ewm_lambda=ewm_lambda, max_turnover=max_turnover,
+                               max_weight=kw.get("max_weight", 0.70),
+                               rf=rf)
+        except ValueError:
+            continue
+        m = res["metrics"]["strategy"]
+        rows.append({
+            "kind": kind,
+            "label": label,
+            "annual_return": round(float(m["annual_return"]) * 100, 2),
+            "volatility": round(float(m["volatility"]) * 100, 2),
+            "sharpe": None if m["sharpe"] is None else round(float(m["sharpe"]), 2),
+            "max_drawdown": round(float(m["max_drawdown"]) * 100, 2),
+        })
+    return rows

@@ -42,6 +42,12 @@ ASSETS = {
         "asset_class": "黄金",
         "color": "#e7c96a",
     },
+    "global": {
+        "symbol": "513500",
+        "name": "标普500ETF",
+        "asset_class": "海外权益",
+        "color": "#6f86d6",
+    },
 }
 
 

@@ -76,6 +76,21 @@
 
 <div class="notice" id="bl-error" hidden>数据未生成：运行 <code>python scripts/update.py --bl</code> 后刷新本页。</div>
 
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">五 · 在线试算（不改已发布目标）</h2>
+    <span class="section-aside">浏览器内计算 · 与本地调参台同一套算式</span>
+  </div>
+  <div id="bl-lab" class="bl-lab">
+    <p class="section-note">试算加载中…</p>
+  </div>
+  <p class="section-note">
+    试算只用于理解「一条观点如何传导到权重」：拖到 ±1σ 约让该观点相对先验移动一个标准差，
+    单资产权重仍被限制在 5%–70%、不加杠杆不做空，偏离先验有惩罚项 κ。试算结果不保存、不回写，
+    上方一至四节展示的才是已经提交的目标与调仓清单。
+  </p>
+</section>
+
 <script>
 window.BL_CONFIG_URL = "{{ $base }}allocation/bl-config.json";
 window.BL_REBALANCE_URL = "{{ $base }}allocation/bl-rebalance.json";
@@ -83,5 +98,8 @@ window.BL_REBALANCE_URL = "{{ $base }}allocation/bl-rebalance.json";
 {{ $js := resources.Get "js/bl-readonly.js" }}
 {{ if hugo.IsProduction }}{{ $js = $js | minify | fingerprint }}{{ end }}
 <script src="{{ $js.RelPermalink }}" defer></script>
+{{ $lab := resources.Get "js/bl-lab.js" }}
+{{ if hugo.IsProduction }}{{ $lab = $lab | minify | fingerprint }}{{ end }}
+<script src="{{ $lab.RelPermalink }}" defer></script>
 
 {{ end }}

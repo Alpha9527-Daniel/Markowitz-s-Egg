@@ -292,6 +292,51 @@ def fetch_financials(pure: str, sina: str, cache_dir: Path,
 # ---------------------------------------------------------------------------
 # 5. 质押比例（东财快照，按最近交易日）
 # ---------------------------------------------------------------------------
+def _pledge_snapshot(cache_dir: Path) -> pd.DataFrame | None:
+    """全市场质押快照按天共享：多只股票批量诊断不再各拉一次全市场。
+
+    批处理 30 只时若每只都请求一次 `stock_gpzy_pledge_ratio_em`，既慢又容易
+    触发限流；把最近一次成功快照存成 `pledge_snapshot_YYYYMMDD.csv`，当天内
+    复用，接口失败时回退最近一份历史快照（质押是低频月度数据，不追求当日）。
+    """
+    cache_dir = Path(cache_dir)
+    today = datetime.now().strftime("%Y%m%d")
+    files = sorted(cache_dir.glob("pledge_snapshot_*.csv"), reverse=True)
+    # 当日快照 12 小时内直接复用
+    for f in files[:1]:
+        if f.stem.endswith(today) and _fresh(f, CACHE_HOURS):
+            try:
+                return pd.read_csv(f, dtype={"股票代码": str})
+            except Exception:  # noqa: BLE001
+                pass
+    snap = None
+    used_day = ""
+    if not files or not files[0].stem.endswith(today):
+        for back in range(0, 8):
+            day = (datetime.now() - timedelta(days=back)).strftime("%Y%m%d")
+            try:
+                candidate = _call_with_retry(
+                    ak.stock_gpzy_pledge_ratio_em, date=day, tries=2, wait=0.6)
+            except Exception:  # noqa: BLE001
+                continue
+            if candidate is None or candidate.empty or "股票代码" not in candidate.columns:
+                continue
+            snap, used_day = candidate, day
+            break
+        if snap is not None:
+            try:
+                snap.to_csv(cache_dir / f"pledge_snapshot_{used_day}.csv", index=False,
+                            encoding="utf-8-sig")
+            except Exception:  # noqa: BLE001
+                pass
+    if snap is None and files:
+        try:
+            snap = pd.read_csv(files[0], dtype={"股票代码": str})
+        except Exception:  # noqa: BLE001
+            snap = None
+    return snap
+
+
 def fetch_pledge(pure: str, cache_dir: Path,
                  use_cache: bool = True, offline: bool = False):
     """从质押比例全市场快照里取该股 → {ratio, date}。"""
@@ -308,23 +353,14 @@ def fetch_pledge(pure: str, cache_dir: Path,
     if offline:
         return cached or {}, {"source": "none", "cache": True, "stale": cached is None}
     try:
+        snap = _pledge_snapshot(cache_dir)
         df = None
         used_day = ""
-        # 最近若干天往前找，单日失败（接口间歇性返回 None）不阻断后续日期
-        for back in range(8):
-            day = (datetime.now() - timedelta(days=back)).strftime("%Y%m%d")
-            try:
-                snap = _call_with_retry(ak.stock_gpzy_pledge_ratio_em, date=day,
-                                        tries=2, wait=0.6)
-            except Exception:  # noqa: BLE001
-                continue
-            if snap is None or snap.empty or "股票代码" not in snap.columns:
-                continue
+        if snap is not None and len(snap) and "股票代码" in snap.columns:
             hit = snap[snap["股票代码"].astype(str).str.zfill(6) == pure]
             if len(hit):
                 df = hit.iloc[0]
-                used_day = day
-                break
+                used_day = str(df.get("交易日期", "")).replace("-", "") or ""
         if df is None:
             out = {"ratio": None, "date": "", "note": "无质押记录或接口暂缺"}
         else:

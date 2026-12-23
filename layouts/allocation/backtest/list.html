@@ -15,6 +15,7 @@
 {{ with $alloc }}
 {{ $s := .metrics.strategy }}
 {{ $b := .metrics.benchmark }}
+{{ $p := .parameters }}
 
 {{/* ===== 01 回测摘要 ===== */}}
 <section class="section">
@@ -39,7 +40,7 @@
     <div class="tile">
       <div class="tile-label">夏普比率</div>
       <div class="tile-value">{{ printf "%.2f" $s.sharpe }}</div>
-      <div class="tile-note">基准 {{ printf "%.2f" $b.sharpe }}</div>
+      <div class="tile-note">基准 {{ printf "%.2f" $b.sharpe }} · 无风险 {{ $p.sharpe_rf }}</div>
     </div>
 
     <div class="tile">
@@ -54,7 +55,7 @@
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">净值与回撤</h2>
-    <span class="section-aside">风险平价 vs 60/40 基准</span>
+    <span class="section-aside">风险平价 vs 全球 60/40 基准</span>
   </div>
 
   <div class="sheet">
@@ -73,11 +74,45 @@
     <div class="chart" data-chart-url="/charts/allocation/drawdown.json" style="height:260px"></div>
     <p class="sheet-foot">
       风险平价的最大回撤 {{ printf "%.2f%%" $s.max_drawdown }}，基准 {{ printf "%.2f%%" $b.max_drawdown }}。
-      回撤更浅来自债券与黄金的缓冲，不代表组合不会跌；当三条腿同时回撤时，风险平价也会失效。
+      回撤更浅来自债券与黄金的缓冲，不代表组合不会跌；当四条腿同时回撤时，风险平价也会失效。
     </p>
   </div>
 </section>
 {{ end }}
+
+{{/* ===== 02b 敏感性：结果靠哪条假设撑着 ===== */}}
+{{ with $alloc }}{{ with .sensitivity }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">敏感性：结论靠哪条假设</h2>
+    <span class="section-aside">同一套回测只改一个参数 · 无风险 {{ printf "%.1f" (mul $alloc.parameters.rf 100) }}%</span>
+  </div>
+  <div class="sheet">
+    <div class="table-wrap" style="border:0">
+      <table class="table">
+        <thead>
+          <tr><th>情景</th><th class="num">年化收益</th><th class="num">年化波动</th><th class="num">夏普</th><th class="num">最大回撤</th></tr>
+        </thead>
+        <tbody>
+          {{ range . }}
+          <tr>
+            <td>{{ .label }}</td>
+            <td class="num">{{ printf "%.2f%%" .annual_return }}</td>
+            <td class="num">{{ printf "%.2f%%" .volatility }}</td>
+            <td class="num">{{ if ne .sharpe nil }}{{ printf "%.2f" .sharpe }}{{ else }}—{{ end }}</td>
+            <td class="num down">{{ printf "%.2f%%" .max_drawdown }}</td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+    <p class="sheet-foot">
+      权重上限从 60% 放宽到 80%、成本从 5bp 升到 20bp、窗口缩到 3 年，都能改变收益与回撤；
+      表格不是策略菜单，而是提醒：单一基线数字依赖这些约束假设，实盘成本更高时高换手方案会被高估。
+    </p>
+  </div>
+</section>
+{{ end }}{{ end }}
 
 {{/* ===== 03 复盘文章 ===== */}}
 <section class="section">
@@ -93,7 +128,7 @@
     {{ end }}
   </div>
   {{ else }}
-  <div class="chart-empty">还没有回测复盘。运行 <code>python scripts/update.py --allocation</code> 生成当期摘要。</div>
+  <div class="chart-empty">本页是固定 URL 的实时回测结果页；自动生成的重复日期文章已移除，月度复盘见 <a class="link" href="{{ .Site.Home.RelPermalink }}review/">复盘页</a>。</div>
   {{ end }}
 </section>
 
@@ -115,9 +150,15 @@
     </div>
     <div>
       <h3 class="step-title">最后看代理</h3>
-      <p class="step-text">三只 ETF 只是资产类别代理，不代表完整可投资范围；共同交易日对齐也会影响结果。</p>
+      <p class="step-text">沪深300 / 标普500 / 5 年国债 / 黄金 ETF 只是资产类别代理，不代表完整可投资范围；共同交易日对齐也会影响结果。</p>
     </div>
   </div>
+
+  <p class="section-note">
+    宏观与回测的分工：本页是纯风险平价基线，不读取任何宏观状态或主观观点；宏观判断只通过
+    <a class="link" href="{{ .Site.Home.RelPermalink }}allocation/bl/">BL 配置器</a> 的已提交观点改变目标权重。
+    两者分开，回测才保持可复现、无前视，BL 观点才有可审计的基准。
+  </p>
 </section>
 
 {{ end }}

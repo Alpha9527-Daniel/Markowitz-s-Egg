@@ -1,0 +1,23 @@
+{{ define "main" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+<section class="section">
+  <div class="search-box">
+    <input id="search-input" class="search-input" type="search"
+           placeholder="搜索栏目、图表或文章，例如：普林格、美债、黄金、回测…"
+           autocomplete="off" spellcheck="false" aria-label="站内搜索">
+  </div>
+  <p class="section-note" id="search-msg">输入关键词开始搜索；索引由 Pagefind 在构建后生成，只包含公开页面。</p>
+  <div class="search-results" id="search-results"></div>
+</section>
+
+<script>
+window.ME_PAGEFIND_URL = "{{ "pagefind/pagefind.js" | relURL }}";
+</script>
+<script src="{{ "js/search.js" | relURL }}" defer></script>
+{{ end }}

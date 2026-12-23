@@ -154,7 +154,7 @@
 
       <p class="lead-foot">
         {{ .window.start }} ~ {{ .window.end }} · {{ .window.observations }} 个交易日 · {{ printf "%.0f" .window.cost_bps }}bp 成本<br>
-        三条腿统一为全收益口径；夏普最高的一行标金<br>
+        各资产腿统一为全收益口径；夏普最高的一行标金<br>
         {{ with .rp_weights }}{{ $ws := slice }}
         {{ range sort . "weight" "desc" }}{{ $ws = $ws | append (printf "%s %.0f%%" .short .weight) }}{{ end }}
         风险平价 {{ $w.lookback_days }} 日 EWMA λ{{ printf "%.2f" $w.ewm_lambda }} · 换手≤{{ printf "%.0f%%" (mul $w.max_turnover 100) }} · 权重 {{ delimit $ws " · " }}{{ end }}

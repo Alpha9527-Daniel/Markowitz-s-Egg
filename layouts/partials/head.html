@@ -2,7 +2,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ if .IsHome }}{{ .Site.Title }}，{{ .Site.Params.brandEN }}{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
 <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.description }}{{ end }}">
-<meta name="robots" content="index, follow">
+<meta name="robots" content="{{ if .Params.noindex }}noindex, nofollow{{ else }}index, follow{{ end }}">
+<link rel="canonical" href="{{ .Permalink }}">
+
+{{/* 结构化数据：首页给 WebSite，文章给 Article，栏目/专题页给 WebPage */}}
+{{ if .IsHome }}
+{{ $ld := dict "@context" "https://schema.org" "@type" "WebSite" "name" .Site.Title "alternateName" .Site.Params.brandEN "url" .Site.Home.Permalink "description" .Site.Params.description "inLanguage" "zh-CN" }}
+<script type="application/ld+json">{{ $ld | jsonify }}</script>
+{{ else if and .IsPage (not .Params.noindex) }}
+{{ $ld := dict "@context" "https://schema.org" "@type" "Article" "headline" .Title "description" (or .Description .Site.Params.description) "url" .Permalink "datePublished" (.Date.Format "2006-01-02") "dateModified" (.Lastmod.Format "2006-01-02") "inLanguage" "zh-CN" "author" (dict "@type" "Person" "name" .Site.Params.author) "publisher" (dict "@type" "Organization" "name" .Site.Title) }}
+<script type="application/ld+json">{{ $ld | jsonify }}</script>
+{{ else if not .Params.noindex }}
+{{ $ld := dict "@context" "https://schema.org" "@type" "WebPage" "name" .Title "description" (or .Description .Site.Params.description) "url" .Permalink "inLanguage" "zh-CN" "isPartOf" (dict "@type" "WebSite" "name" .Site.Title "url" .Site.Home.Permalink) }}
+<script type="application/ld+json">{{ $ld | jsonify }}</script>
+{{ end }}
 
 {{/* 分享元信息：微信 / 微博 / X 抓同一套标题与描述，图片用站标 */}}
 {{ $pageTitle := printf "%s | %s" .Title .Site.Title }}

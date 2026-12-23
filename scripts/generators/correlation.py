@@ -21,6 +21,7 @@ SYMBOLS = {
     "equity": ("510300", "沪深300"),
     "bond": ("511010", "5年国债"),
     "gold": ("518880", "黄金"),
+    "global": ("513500", "标普500"),
 }
 
 WINDOW = 60
@@ -155,7 +156,7 @@ def build(cache_dir: Path, chart_target: Path) -> Dict[str, Any]:
     # 分散化比率：加权平均波动 / 组合波动。>1 说明资产没同步走，分散有用。
     vols = tail.std() * (252 ** 0.5)
     idx = list(vols.index)
-    w = pd.Series({k: 1 / 3 for k in idx})  # 等权近似，只用来读相关性方向
+    w = pd.Series({k: 1 / len(idx) for k in idx})  # 等权近似，只用来读相关性方向
     cov = tail.cov() * 252
     port_vol = float((w.T @ cov.loc[idx, idx] @ w) ** 0.5)
     avg_vol = float(sum(vols[k] * w[k] for k in idx))
@@ -172,6 +173,9 @@ def build(cache_dir: Path, chart_target: Path) -> Dict[str, Any]:
             "equity_bond": cell("equity", "bond"),
             "equity_gold": cell("equity", "gold"),
             "bond_gold": cell("bond", "gold"),
+            **({"equity_global": cell("equity", "global"),
+                "global_bond": cell("global", "bond"),
+                "global_gold": cell("global", "gold")} if "global" in corr.columns else {}),
         },
         "diversification_ratio": div_ratio,
     }

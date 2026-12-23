@@ -537,10 +537,14 @@ def update_bond(use_cache: bool = True, offline: bool = False):
         print("[固收] 有效样本不足，跳过")
         return
 
+    from utils.chart_series import thin_category_data
+
     cg = ChartGenerator(CHARTS_DIR / "bond")
     dates = d["日期"].dt.strftime("%Y-%m").tolist()
     y10 = [round(float(v), 3) for v in d["中国国债收益率10年"]]
-    cg.save("cn-10y", _yield_chart(dates, y10, "中国10Y国债", "#ddba4e"))
+    # 2002 年至今约 280 个点，前端只画 800px 宽：服务端 LTTB 抽稀到 720 点内
+    dates10, y10 = thin_category_data(dates, y10)
+    cg.save("cn-10y", _yield_chart(dates10, y10, "中国10Y国债", "#ddba4e"))
 
     # 固收页的「当前 vs 一月前」曲线与宏观利率页同源。此前只在 update_macro 里
     # 写到 macro/，bond/yield-curve.json 成了再也不更新的历史文件。
@@ -570,8 +574,10 @@ def update_bond(use_cache: bool = True, offline: bool = False):
     if spread_col in d.columns and pd.notna(last.get(spread_col)):
         spreads = d[spread_col].dropna()
         sdates = d.loc[spreads.index, "日期"].dt.strftime("%Y-%m").tolist()
+        sdates, svals = thin_category_data(
+            sdates, [round(float(v), 3) for v in spreads])
         cg.save("cn-term-spread", _yield_chart(
-            sdates, [round(float(v), 3) for v in spreads], "期限利差10Y-2Y", "#ddba4e"))
+            sdates, svals, "期限利差10Y-2Y", "#ddba4e"))
         payload["spread_10y2y"] = round(float(last[spread_col]), 3)
 
     path = SNAPSHOT_DIR / "bond.json"
@@ -659,7 +665,7 @@ def update_cycle_matrix():
 
 # 配置页资产色：与 chart_gen.PALETTE 的亮色一档对齐（ETF 原始配置里的
 # #c2181f / #a8801f / #e7c96a 是深底版，落在近黑印张上发闷）
-ALLOC_COLORS = {"equity": "#d33a30", "bond": "#b8912f", "gold": "#f0d68e"}
+ALLOC_COLORS = {"equity": "#d33a30", "bond": "#b8912f", "gold": "#f0d68e", "global": "#6f86d6"}
 
 
 def _alloc_line_chart(dates: list, series: list, ymin=None) -> dict:
@@ -737,12 +743,14 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
     from fetchers.allocation_data import fetch_price_panel
     from generators import correlation
     from generators.chart_gen import ChartGenerator
-    from generators.portfolio import run_backtest
+    from generators.portfolio import DEFAULT_RF, run_backtest, sensitivity_analysis
 
     prices, sources = fetch_price_panel(
         str(ALLOCATION_CACHE), years=7, use_cache=use_cache, offline=offline)
     result = run_backtest(prices, lookback=120, years=5, cost_bps=5.0,
-                          ewm_lambda=0.94, max_turnover=0.15)
+                          ewm_lambda=0.94, max_turnover=0.15, rf=DEFAULT_RF)
+    sensitivity = sensitivity_analysis(prices, lookback=120, years=5, cost_bps=5.0,
+                                       ewm_lambda=0.94, max_turnover=0.15, rf=DEFAULT_RF)
 
     cg = ChartGenerator(CHARTS_DIR / "allocation")
 
@@ -779,7 +787,8 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
     r = result["current_risk"]
     # 条形图按「黄金 / 固收 / 权益」从上到下，和正文里的资产顺序反着，
     # 是为了让权重最大的固收落在中间，视觉重心稳定
-    order = ["gold", "bond", "equity"]
+    order = [k for k in ("gold", "bond", "equity", "global")
+             if any(x["key"] == k for x in sources)]
     labels = [f"{sources[[x['key'] for x in sources].index(k)]['asset_class']}"
               for k in order]
     cg.save("weights", _alloc_bar_chart(
@@ -837,9 +846,11 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
             "ewm_lambda": float(result["ewm_lambda"]),
             "max_turnover": float(result["max_turnover"]),
             "weight_bounds": "单资产 5%–70%，不加杠杆",
-            "sharpe_rf": "0%",
-            "benchmark": "沪深300ETF 60% + 5年期国债ETF 40%，同频率与成本",
+            "sharpe_rf": f"{DEFAULT_RF * 100:.1f}%",
+            "rf": DEFAULT_RF,
+            "benchmark": "沪深300ETF 30% + 标普500ETF 30% + 5年期国债ETF 40%，同频率与成本",
         },
+        "sensitivity": sensitivity,
         "correlation": corr,
     }
 
@@ -1029,6 +1040,19 @@ def update_rates(use_cache: bool = True, offline: bool = False):
             print("  点阵图：无可用 SEP 数据，跳过")
     except Exception as exc:  # noqa: BLE001
         print(f"  点阵图更新失败，保留旧文件：{type(exc).__name__} {exc}")
+
+    # 美债曲线 + 信用利差长历史（FRED）：失败不阻断利率层
+    try:
+        from generators.us_curve import build as build_us_curve
+        curve = build_us_curve(RATES_CACHE, SNAPSHOT_DIR / "us-curve.json",
+                               CHARTS_DIR / "macro", use_cache=use_cache, offline=offline)
+        if curve.get("curve"):
+            c = curve["curve"]
+            print(f"  美债曲线（{c['as_of']}）10Y−2Y {c['spread_10y2y']}% · {c['shape']}")
+        else:
+            print("  美债曲线：无可用数据，保留旧文件")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  美债曲线更新失败，保留旧文件：{type(exc).__name__} {exc}")
 
 
 def update_policy(offline: bool = False):
@@ -1407,6 +1431,84 @@ def update_freshness():
     return payload
 
 
+def update_signals():
+    """每日信号快照 + 周度 diff + 月度复盘 → data/signals.json + data/signal-history.json"""
+    from generators.signals import build as build_signals
+
+    payload = build_signals(SNAPSHOT_DIR, SNAPSHOT_DIR / "signal-history.json",
+                            SNAPSHOT_DIR / "signals.json")
+    ag = payload["agreement"]
+    print(f"[信号快照] {payload['as_of']} · {ag['label']}（一致度 {ag['score']}）"
+          f" · {payload['weekly']['summary']} → {SNAPSHOT_DIR / 'signals.json'}")
+    return payload
+
+
+def update_cma(use_cache: bool = True, offline: bool = False):
+    """CMA 预期收益与情景压力测试 → data/cma.json（协方差与回测同源）"""
+    from fetchers.allocation_data import fetch_price_panel
+    from generators.cma import build as build_cma
+    from generators.portfolio import ewma_covariance
+
+    market = None
+    try:
+        prices, sources = fetch_price_panel(str(ALLOCATION_CACHE), years=7,
+                                            use_cache=use_cache, offline=offline)
+        order = [k for k in ("equity", "bond", "gold", "global") if k in prices.columns]
+        if len(order) >= 2:
+            returns = prices[order].pct_change().dropna().tail(500)
+            cov = ewma_covariance(returns, lam=0.94) * 252
+            names = {s["key"]: s["name"] for s in sources if s.get("key") in order}
+            market = {
+                "order": order,
+                "names": names,
+                "vols": {k: float(cov.loc[k, k] ** 0.5) for k in order},
+                "cov": [[float(cov.loc[i, j]) for j in order] for i in order],
+            }
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [CMA] 价格面板不可用，退回 BL 协方差：{type(exc).__name__} {exc}")
+
+    payload = build_cma(SNAPSHOT_DIR, SNAPSHOT_DIR / "cma.json", market=market)
+    p = payload.get("portfolio") or {}
+    print(f"[CMA] rf {payload['rf']}% · 组合预期年化 {p.get('expected_return', '—')}%"
+          f" / 波动 {p.get('volatility', '—')}% / 夏普 {p.get('sharpe', '—')}"
+          f" · 情景 {len(payload.get('scenarios') or [])} 个 → {SNAPSHOT_DIR / 'cma.json'}")
+    return payload
+
+
+def update_global_macro(use_cache: bool = True, offline: bool = False):
+    """全球宏观（美国就业/通胀、欧日央行、美元与人民币）→ data/global-macro.json"""
+    from generators.global_macro import build as build_global
+
+    payload = build_global(RATES_CACHE, SNAPSHOT_DIR, SNAPSHOT_DIR / "global-macro.json",
+                           use_cache=use_cache, offline=offline)
+    print(f"[全球宏观] 截至 {payload.get('as_of') or '—'} · {len(payload.get('blocks') or [])} 组"
+          f" → {SNAPSHOT_DIR / 'global-macro.json'}")
+    return payload
+
+
+def update_industry_consensus():
+    """行业一致预期与 ETF 资金面代理 → data/industry-consensus.json"""
+    from generators.industry_consensus import build as build_consensus
+
+    payload = build_consensus(SNAPSHOT_DIR,
+                              Path("static/equity/industry/data/etf.json"),
+                              SNAPSHOT_DIR / "industry-consensus.json")
+    print(f"[行业一致预期] {len(payload.get('rows') or [])} 个行业 · 意见分布 "
+          f"{payload.get('stance_counts')} → {SNAPSHOT_DIR / 'industry-consensus.json'}")
+    return payload
+
+
+def update_methodology():
+    """方法与数据总页 → data/methodology.json（读 freshness 与模型版本日志）"""
+    from generators.methodology import build as build_methodology
+
+    payload = build_methodology(SNAPSHOT_DIR, SNAPSHOT_DIR / "model-changelog.json",
+                                SNAPSHOT_DIR / "methodology.json")
+    print(f"[方法与数据] {len(payload.get('sources') or [])} 个模块 · "
+          f"{len(payload.get('changelog') or [])} 条版本日志 → {SNAPSHOT_DIR / 'methodology.json'}")
+    return payload
+
+
 def main():
     # allow_abbrev=False：argparse 默认允许前缀缩写，--industry 会被当成
     # --industry-insight 的缩写悄悄跑起来，看着像「旧命令还活着」。
@@ -1443,6 +1545,16 @@ def main():
     parser.add_argument("--chain", action="store_true", help="仅产业链拆解（AI 链 / 集成电路链的环节快照）")
     parser.add_argument("--tech-credit", action="store_true", help="仅科技信用（美国科技公司 5Y CDS 利差）")
     parser.add_argument("--freshness", action="store_true", help="仅扫描数据新鲜度")
+    parser.add_argument("--signals", action="store_true",
+                        help="仅每日信号快照 + 周度 diff + 月度复盘")
+    parser.add_argument("--cma", action="store_true",
+                        help="仅 CMA 预期收益与情景压力测试")
+    parser.add_argument("--global-macro", action="store_true",
+                        help="仅全球宏观（美国就业/通胀、欧日央行、美元与人民币）")
+    parser.add_argument("--industry-consensus", action="store_true",
+                        help="仅行业一致预期与 ETF 资金面代理")
+    parser.add_argument("--methodology", action="store_true",
+                        help="仅方法与数据总页（来源/截止日历/版本日志）")
     parser.add_argument("--industry-insight", action="store_true", help="同步行业看板 Industry-Insight 数据")
     parser.add_argument("--ii-code", action="store_true", help="同步时连前端代码一起覆盖")
     parser.add_argument("--ii-prune", action="store_true", help="同步时清理归档窗口外的日快照")
@@ -1515,8 +1627,16 @@ def main():
         ("allocation", args.allocation,
          lambda: update_allocation(use_cache=use_cache, offline=offline)),
         ("bl", args.bl, lambda: update_bl(use_cache=use_cache, offline=offline)),
+        ("industry-consensus", args.industry_consensus, update_industry_consensus),
+        ("global-macro", args.global_macro,
+         lambda: update_global_macro(use_cache=use_cache, offline=offline)),
+        # 信号快照依赖周期矩阵/工业/货币-信用/流动性，放在它们之后
+        ("signals", args.signals, update_signals),
+        # CMA 依赖回测权重与协方差，放在 allocation / bl 之后
+        ("cma", args.cma, lambda: update_cma(use_cache=use_cache, offline=offline)),
         # 放在最后：全量更新后立刻按新日期扫描，个别模块失败也能在页面/日志里看出来
         ("freshness", args.freshness, update_freshness),
+        ("methodology", args.methodology, update_methodology),
     ]
 
     selected_flags = [selected for _, selected, _ in tasks]

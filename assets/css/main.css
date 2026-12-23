@@ -3118,3 +3118,105 @@ ul.section-note li::marker { color: var(--gold); }
   .ch-chain-lede { flex-basis: 100%; }
   .ch-stage-foot { font-size: 10.5px; }
 }
+
+/* ===== House View 个人研究台账 ===== */
+.hv-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 0; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.hv-bar-sep { color: var(--rule-2); }
+.hv-call { border-left: 2px solid var(--gold); padding-left: 16px; }
+.hv-regime { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; margin-top: 18px; background: var(--rule); border: 1px solid var(--rule); }
+.hv-regime-item { background: var(--paper-2); padding: 13px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hv-k { font-family: var(--font-mono); font-size: 10px; color: var(--gold-ink); letter-spacing: .06em; }
+.hv-v { font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+.hv-list { display: flex; flex-direction: column; gap: 12px; }
+.hv-card { border: 1px solid var(--rule); background: var(--sheet); padding: 16px 18px; }
+.hv-card--active { border-left: 2px solid var(--gold); }
+.hv-card--watch { border-left: 2px solid var(--rule-2); }
+.hv-card--constrained { border-left: 2px solid var(--warn); }
+.hv-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; }
+.hv-title-wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.hv-asset { font-size: 16px; font-weight: 600; color: var(--ink); margin: 0; }
+.hv-proxy { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.hv-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hv-tag { font-size: 11px; line-height: 1.5; padding: 2px 8px; border: 1px solid var(--rule-2); color: var(--ink-2); white-space: nowrap; }
+.hv-stance { border-color: var(--gold); color: var(--gold-ink); font-weight: 600; }
+.hv-dir { color: var(--ink); }
+.hv-meta { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-left: 4px; }
+.hv-grid { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 14px 18px; margin: 14px 0 0; }
+.hv-grid > div { padding-top: 10px; border-top: 1px solid var(--rule); min-width: 0; }
+.hv-grid dt { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: .04em; margin-bottom: 5px; }
+.hv-grid dd { margin: 0; font-size: 12.5px; line-height: 1.68; color: var(--ink-2); }
+.hv-inval { color: var(--red-ink) !important; }
+.hv-foot { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rule); font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+.hv-status { color: var(--gold-ink); }
+.hv-note { color: var(--muted); }
+.hv-principles { margin: 0; padding-left: 1.1em; }
+.hv-edit { margin-top: 34px; }
+@media (max-width: 900px) {
+  .hv-regime { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .hv-regime { grid-template-columns: 1fr; }
+  .hv-grid { grid-template-columns: 1fr; gap: 10px; }
+}
+
+/* 诊断搜索联想：覆盖标记 */
+.sd-sug-item { display: flex; align-items: baseline; gap: 8px; }
+.sd-sug-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-sug-cov { flex: 0 0 auto; font-family: var(--font-mono); font-size: 9.5px; padding: 1px 5px; border: 1px solid var(--rule-2); color: var(--muted); }
+.sd-sug-item.is-covered .sd-sug-cov { color: var(--gold-ink); border-color: var(--gold); }
+
+/* ---------- 站内搜索 ---------- */
+.search-box { margin-bottom: var(--s3); }
+.search-input {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  outline: none;
+}
+.search-input:focus { border-color: var(--gold); }
+.search-input::placeholder { color: var(--muted); }
+.search-results { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s3); }
+.search-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  text-decoration: none;
+  color: inherit;
+}
+.search-item:hover { border-color: var(--gold); background: var(--surface-2); }
+.search-title { font-family: var(--font-display); font-size: 15px; color: var(--ink); }
+.search-excerpt { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+
+/* 表格里的次要说明 / 通用小字 */
+.tbl-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+.cot-derived { margin-top: var(--s2); }
+
+/* ---------- BL 在线试算 ---------- */
+.bl-lab {
+  background: var(--surface);
+  border: 1px dashed var(--rule-2);
+  padding: var(--s4);
+}
+.bl-lab-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+.bl-lab-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.bl-lab .bl-view { margin-bottom: var(--s3); }
+.bl-lab-range {
+  width: 100%;
+  margin-top: var(--s2);
+  accent-color: var(--gold);
+  cursor: pointer;
+}

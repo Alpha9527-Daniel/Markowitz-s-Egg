@@ -60,10 +60,38 @@ GROUPS = (
 NOTE = (
     "COT 为每周二持仓、周五公布的滞后数据，净头寸单位为万手（总持仓为多空合计）。"
     "非商业净头寸反映大机构方向，商业净头寸是产业套保盘，非报告净头寸近似散户；三者相加约为 0。"
+    "净头寸占总持仓比重（净头寸 ÷ 总持仓）与近 3 年（156 周）滚动 z-score 是作者衍生指标："
+    "原始字段来自 CFTC，占比与标准化由本站计算，只用于跨品种/跨时间比较，不是 CFTC 口径。"
     "持仓加速度为净头寸变化的 14 周 Wilder RSI，可选 1 周变化或 1 月（4 周）变化两种口径："
     "50 附近表示加减仓力度均衡，越高说明净头寸上行（加仓/减空）越集中，"
     "越低说明下行（减仓/加空）越集中；它是持仓动能，不预测价格。"
 )
+
+ZSCORE_WEEKS = 156  # 3 年滚动窗口
+
+
+def _pct_oi(values: List[Optional[float]], oi: List[Optional[float]],
+            oi_wan: bool = False) -> List[Optional[float]]:
+    """净头寸 ÷ 总持仓 × 100（%）；总持仓缺失或为 0 时留空。"""
+    out: List[Optional[float]] = []
+    for net, total in zip(values, oi):
+        if net is None or total in (None, 0):
+            out.append(None)
+        else:
+            out.append(round(net / total * 100, 2))
+    return out
+
+
+def _zscore(values: List[Optional[float]], window: int = ZSCORE_WEEKS) -> Optional[float]:
+    """最新值相对近 window 周均值/标准差的 z-score（ddof=0），样本不足 26 周不计算。"""
+    s = pd.Series([np.nan if v is None else float(v) for v in values], dtype="float64").dropna()
+    if len(s) < 26:
+        return None
+    tail = s.tail(window)
+    std = tail.std(ddof=0)
+    if not std or np.isnan(std) or std == 0:
+        return None
+    return round(float((s.iloc[-1] - tail.mean()) / std), 2)
 
 
 def _num(v: Any) -> Optional[float]:
@@ -280,6 +308,18 @@ def _market_payload(key: str, sub: pd.DataFrame,
     latest["open_interest_wan"] = _wan(_num(last["open_interest"]))
     latest["chg_wan"]["open_interest"] = _wan(latest["chg"].get("open_interest"))
 
+    # 标准化口径（作者衍生指标）：净头寸 ÷ 总持仓 ×100，以及该占比的 3 年滚动 z-score。
+    # 原始净头寸随总持仓规模膨胀，跨品种比较（黄金 vs 铜）和跨时间比较都失真；
+    # 占比消掉规模，z-score 再消掉品种自身波动的量纲。
+    oi_list = sub["open_interest"].tolist()
+    latest["net_oi_pct"] = {}
+    latest["zscore"] = {}
+    for col, short, _, _ in GROUPS:
+        ratio = _pct_oi(sub[col].tolist(), oi_list)
+        latest["net_oi_pct"][short] = ratio[-1] if ratio else None
+        latest["zscore"][short] = _zscore(ratio, ZSCORE_WEEKS)
+    latest["zscore_weeks"] = ZSCORE_WEEKS
+
     net_series = {col: ints(col) for col, _, _, _ in GROUPS}
     osc: Dict[str, Any] = {"period": RSI_PERIOD}
     for dim, _, change in RSI_DIMS:
@@ -336,6 +376,11 @@ def build(df: pd.DataFrame, prices: Optional[Dict[str, pd.DataFrame]] = None,
         "source": "CFTC Commitments of Traders · Legacy Futures Only（COMEX / NYMEX）",
         "markets": markets,
         "ratios": build_ratios(prices),
+        "derived": {
+            "net_oi_pct": "净头寸 ÷ 总持仓 × 100（%）",
+            "zscore": f"净头寸占比相对近 {ZSCORE_WEEKS} 周（约 3 年）均值偏离的标准差倍数",
+            "publisher": "作者衍生指标（原始数据来自 CFTC）",
+        },
         "note": NOTE,
     }
 

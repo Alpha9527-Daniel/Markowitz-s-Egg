@@ -31,6 +31,15 @@
       <div class="tile-note">周变化 {{ printf "%+.2f" (or $l.chg_wan.open_interest 0) }} 万手 · 多空合计</div>
     </div>
   </div>
+  {{ with $l.net_oi_pct }}
+  <p class="panel-foot cot-derived">
+    标准化（作者衍生指标）：净头寸 ÷ 总持仓 ×100，括号内为近 {{ or $l.zscore_weeks 156 }} 周 z-score。
+    大机构 {{ printf "%+.1f" (or .noncomm 0) }}%（{{ printf "%+.2f" (or (index $l.zscore "noncomm") 0) }}σ）·
+    商业 {{ printf "%+.1f" (or .comm 0) }}%（{{ printf "%+.2f" (or (index $l.zscore "comm") 0) }}σ）·
+    散户 {{ printf "%+.1f" (or .nonrep 0) }}%（{{ printf "%+.2f" (or (index $l.zscore "nonrep") 0) }}σ）。
+    占比消掉总持仓规模，z-score 消掉品种自身波动量纲，可用于跨品种与跨时间比较。
+  </p>
+  {{ end }}
 
   <div class="cot-subhead">
     <span class="cot-subtitle">净头寸与价格</span>

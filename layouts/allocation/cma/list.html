@@ -1,0 +1,137 @@
+{{ define "main" }}
+{{ $c := index hugo.Data "cma" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{ with $c }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">组合层面</h2>
+    <span class="section-aside">无风险利率 rf {{ .rf }}% · 10Y 国债 {{ .cn10y }}% · 截至 {{ .as_of }}</span>
+  </div>
+  {{ with .portfolio }}
+  <div class="tile-grid tile-grid--4">
+    <div class="tile">
+      <div class="tile-label">预期年化收益</div>
+      <div class="tile-value">{{ .expected_return }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">当前策略权重 × 资产预期收益</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">预期波动</div>
+      <div class="tile-value">{{ .volatility }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">w′Σw，与回测同源 EWMA 协方差</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">预期夏普</div>
+      <div class="tile-value">{{ .sharpe }}</div>
+      <div class="tile-note">(预期收益 − rf {{ .rf }}%) ÷ 波动</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">口径</div>
+      <div class="tile-value tile-value--text">长期假设</div>
+      <div class="tile-note">{{ $c.horizon }}</div>
+    </div>
+  </div>
+  {{ end }}
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">资产预期收益：假设拼出来的数</h2>
+    <span class="section-aside">{{ $c.horizon }}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>资产</th>
+          <th>预期收益构成</th>
+          <th class="num">预期年化</th>
+          <th class="num">风险溢价</th>
+          <th class="num">波动</th>
+          <th class="num">夏普</th>
+          <th class="num">当前权重</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range $c.rows }}
+        <tr>
+          <td>{{ .name }}<span class="tbl-sub">{{ .asset_class }}</span></td>
+          <td>{{ .build_up }}<span class="tbl-sub">{{ .basis }}</span></td>
+          <td class="num">{{ .expected_return }}%</td>
+          <td class="num">{{ printf "%+.2f" .risk_premium }}%</td>
+          <td class="num">{{ .volatility }}%</td>
+          <td class="num">{{ .sharpe }}</td>
+          <td class="num">{{ if ne .weight nil }}{{ .weight }}%{{ else }}—{{ end }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  <ul class="section-note" style="padding-left:1.2em;margin-top:var(--s3)">
+    {{ range $c.assumptions }}<li>{{ . }}</li>{{ end }}
+  </ul>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">情景压力测试</h2>
+    <span class="section-aside">按当前策略权重的一次性静态冲击 · 非概率预测</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>情景</th>
+          <th>历史类比 / 设定</th>
+          <th class="num">沪深300</th>
+          <th class="num">5年国债</th>
+          <th class="num">黄金</th>
+          <th class="num">标普500</th>
+          <th class="num">组合冲击</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range $c.scenarios }}
+        <tr>
+          <td>{{ .name }}</td>
+          <td>{{ .basis }}</td>
+          <td class="num">{{ printf "%+.1f" (or (index .shocks "equity") 0) }}%</td>
+          <td class="num">{{ printf "%+.1f" (or (index .shocks "bond") 0) }}%</td>
+          <td class="num">{{ printf "%+.1f" (or (index .shocks "gold") 0) }}%</td>
+          <td class="num">{{ printf "%+.1f" (or (index .shocks "global") 0) }}%</td>
+          <td class="num">{{ printf "%+.2f" .impact_pct }}%</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  <p class="section-note">
+    组合冲击 = Σ（当前权重 × 该资产情景冲击）。六个情景里，债券 70% 的仓位把权益冲击大部分吸收掉；
+    但 2022 式「股债双杀」下债券也下跌，防御效果明显减弱——这就是风险平价最怕的环境。
+  </p>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">局限</h2>
+    <span class="section-aside">把假设摊开，才能被反驳</span>
+  </div>
+  <ul class="section-note" style="padding-left:1.2em;margin:0">
+    {{ range $c.limitations }}<li>{{ . }}</li>{{ end }}
+  </ul>
+  <p class="section-note">{{ $c.note }}</p>
+  <p class="section-note">
+    相关页面：<a class="link" href="{{ $base }}allocation/backtest/">组合回测</a> ·
+    <a class="link" href="{{ $base }}allocation/bl/">BL 配置器</a> ·
+    <a class="link" href="{{ $base }}house-view/">House View（个人台账）</a>
+  </p>
+</section>
+{{ end }}
+{{ end }}

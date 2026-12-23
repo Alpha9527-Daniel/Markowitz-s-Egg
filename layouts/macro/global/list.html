@@ -1,0 +1,46 @@
+{{ define "main" }}
+{{ $g := index hugo.Data "global-macro" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ partial "section-tabs.html" . }}
+
+{{ range $g.blocks }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">{{ .title }}</h2>
+    <span class="section-aside">截至 {{ or $g.as_of "—" }}</span>
+  </div>
+  <div class="tile-grid tile-grid--4">
+    {{ range .items }}
+    <div class="tile">
+      <div class="tile-label">{{ .label }}</div>
+      <div class="tile-value">{{ if ne .value nil }}{{ .value }}{{ else }}—{{ end }}{{ with .unit }}<span class="tile-unit">{{ . }}</span>{{ end }}</div>
+      <div class="tile-note">{{ if .delta }}{{ .delta }} · {{ end }}{{ .note }}</div>
+    </div>
+    {{ end }}
+  </div>
+  <p class="section-note">{{ .judge }}</p>
+</section>
+{{ end }}
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">口径与边界</h2>
+    <span class="section-aside">来源：{{ $g.source }}</span>
+  </div>
+  <ul class="section-note" style="padding-left:1.2em;margin:0">
+    {{ range $g.limitations }}<li>{{ . }}</li>{{ end }}
+  </ul>
+  <p class="section-note">{{ $g.note }}</p>
+  <p class="section-note">
+    相关页面：<a class="link" href="{{ $base }}macro/rate/">全球利率（美债实际利率与中美利差）</a> ·
+    <a class="link" href="{{ $base }}macro/fx/">人民币汇率</a> ·
+    <a class="link" href="{{ $base }}macro/">宏观概览</a>
+  </p>
+</section>
+{{ end }}

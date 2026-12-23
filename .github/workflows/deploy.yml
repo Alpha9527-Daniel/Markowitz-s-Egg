@@ -154,6 +154,30 @@ jobs:
         # 两者源文件都保留在仓库，只在公开产物里删掉。
         run: rm -rf public/admin public/write
 
+      - name: Build search index (Pagefind)
+        # 静态索引写到 public/pagefind/，/search/ 页在浏览器里按需加载；
+        # noindex 页面（House View、写作台等）默认不会被索引。
+        run: npx --yes pagefind@1 --site public
+
+      - name: Setup Chrome for page audit
+        # 巡检需要真实浏览器渲染 canvas；CI 默认没有 Chrome/Edge
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Audit rendered pages
+        # 将 public 挂在子路径下用本地静态服务器服务，再跑 1280/1920/390 三档巡检：
+        # 横向溢出、控制台错误、图表 canvas 未渲染都会以非 0 退出并阻断部署。
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          rm -rf /tmp/site && mkdir -p /tmp/site
+          ln -s "$PWD/public" /tmp/site/Markowitz-s-Egg
+          python3 -m http.server 8000 --directory /tmp/site >/tmp/http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8000/Markowitz-s-Egg/ >/dev/null && break; sleep 1; done
+          node scripts/audit.mjs http://127.0.0.1:8000 --mobile
+
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:

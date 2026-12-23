@@ -48,8 +48,9 @@ const browser = await puppeteer.launch({
 
 const rows = [];
 for (const path of PATHS) {
-  // 站点在桌面使用，巡检断点按桌面两档（用户明确不在手机上看）
-  for (const width of [1280, 1920]) {
+  // 默认桌面两档；--mobile 额外加 390px 冒烟，覆盖手机浏览器（CI 巡检启用）
+  const widths = process.argv.includes('--mobile') ? [1280, 1920, 390] : [1280, 1920];
+  for (const width of widths) {
     const page = await browser.newPage();
     const errors = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 120)); });
@@ -81,8 +82,13 @@ for (const path of PATHS) {
 }
 await browser.close();
 
+let bad = 0;
 for (const r of rows) {
   const flag = (r.overflow > 1 ? ' OVERFLOW' : '') + (r.charts && r.rendered < r.charts ? ` CHART ${r.rendered}/${r.charts}` : '') + (r.errors ? ' ERR' : '');
+  if (flag) bad++;
   console.log(`${String(r.width).padStart(4)} ${r.path.padEnd(42)} overflow=${r.overflow} charts=${r.rendered}/${r.charts} h=${r.tall}${flag}`);
   if (r.errors) console.log('      ', r.errors);
 }
+console.log(`audit: ${rows.length} 个页面视图，${bad} 个有问题`);
+// CI 必须靠退出码失败：只打印不返回非 0 会让巡检形同虚设
+if (bad) process.exitCode = 1;

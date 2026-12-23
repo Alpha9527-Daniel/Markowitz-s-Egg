@@ -1,0 +1,137 @@
+{{ define "main" }}
+{{ $m := index hugo.Data "methodology" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">数据来源与口径</h2>
+    <span class="section-aside">截至 {{ $m.updated }} · 新鲜度检查 {{ or $m.freshness_checked_at "—" }}</span>
+  </div>
+  <p class="section-note">{{ $m.note }}</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>模块</th>
+          <th>来源</th>
+          <th>口径 / 方法</th>
+          <th>频率</th>
+          <th>最新截止</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range $m.sources }}
+        <tr>
+          <td>{{ .label }}</td>
+          <td>{{ .source }}</td>
+          <td>{{ .method }}</td>
+          <td>{{ .frequency }}</td>
+          <td class="num">{{ or .as_of "—" }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">数据截止日历</h2>
+    <span class="section-aside">超出容忍窗口的模块 {{ with $m.stale }}{{ len . }}{{ else }}0{{ end }} 个</span>
+  </div>
+  <p class="section-note">
+    按「观测日 + 容忍窗口」排序，越靠前越需要尽快复核。容忍窗口按发布频率留了节假日余量，
+    超期只提示核验，不自动隐藏旧读数。
+  </p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>模块</th>
+          <th>频率</th>
+          <th>观测日</th>
+          <th>已过天数</th>
+          <th>最晚复核日</th>
+          <th>状态</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range $m.cutoff }}
+        <tr>
+          <td>{{ .label }}</td>
+          <td>{{ .frequency }}</td>
+          <td class="num">{{ or .observed .as_of "—" }}</td>
+          <td class="num">{{ .age_days }} 天</td>
+          <td class="num">{{ .deadline }}{{ if eq .status "aging" }}（临期）{{ end }}</td>
+          <td>
+            {{ if eq .status "ok" }}正常{{ else if eq .status "aging" }}临期{{ else }}需核验{{ end }}
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">已知边界</h2>
+    <span class="section-aside">从各模块 JSON 的 limitations 直接汇总</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>模块</th><th>限制与替代口径</th></tr>
+      </thead>
+      <tbody>
+        {{ range $m.limitations }}
+        <tr>
+          <td>{{ .module }}</td>
+          <td>
+            <ul style="margin:0;padding-left:1.1em">
+              {{ range .items }}<li>{{ . }}</li>{{ end }}
+            </ul>
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">模型版本日志</h2>
+    <span class="section-aside">口径变了就记一条，避免把方法变化误读为市场变化</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>日期</th><th>模块</th><th>版本</th><th>变更说明</th></tr>
+      </thead>
+      <tbody>
+        {{ range $m.changelog }}
+        <tr>
+          <td class="num">{{ .date }}</td>
+          <td>{{ .module }}</td>
+          <td class="num">{{ .version }}</td>
+          <td>{{ .change }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<p class="section-note">
+  相关页面：<a class="link" href="{{ $base }}about/">关于这个站</a> ·
+  <a class="link" href="{{ $base }}house-view/">House View（个人台账）</a> ·
+  <a class="link" href="{{ $base }}weekly/">每周信号</a> ·
+  <a class="link" href="{{ $base }}review/">月度复盘</a>
+</p>
+{{ end }}

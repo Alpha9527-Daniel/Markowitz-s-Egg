@@ -1,0 +1,94 @@
+{{ define "main" }}
+
+{{/* 个人研究台账：只给自己看，不做成对外营销的「观点卡」。
+     数据唯一来源 data/house-view.json；改台账直接改这份 JSON。 */}}
+{{ $hv := index hugo.Data "house-view" }}
+{{ $base := .Site.Home.RelPermalink }}
+
+<header class="page-head">
+  <h1 class="page-title">{{ .Title }}<span class="page-title-en">{{ .Params.nameEN }}</span></h1>
+  <p class="page-lede">{{ .Params.description }}</p>
+</header>
+
+{{ with $hv }}
+<div class="hv-bar">
+  <span class="hv-bar-date">更新 {{ .updated }}</span>
+  <span class="hv-bar-sep">·</span>
+  <span>{{ .cadence }}</span>
+</div>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">当前一句话</h2>
+    <span class="section-aside">台账总判断 · 不是预测</span>
+  </div>
+  <p class="ov-call hv-call">{{ .desk_view }}</p>
+
+  {{ with .regime }}
+  <div class="hv-regime">
+    <div class="hv-regime-item"><span class="hv-k">周期</span><span class="hv-v">{{ .phase }}</span></div>
+    <div class="hv-regime-item"><span class="hv-k">宏观</span><span class="hv-v">{{ .macro }}</span></div>
+    <div class="hv-regime-item"><span class="hv-k">流动性</span><span class="hv-v">{{ .liquidity }}</span></div>
+    <div class="hv-regime-item"><span class="hv-k">利率</span><span class="hv-v">{{ .rates }}</span></div>
+    <div class="hv-regime-item"><span class="hv-k">资产含义</span><span class="hv-v">{{ .asset }}</span></div>
+  </div>
+  {{ end }}
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">资产台账</h2>
+    <span class="section-aside">{{ len .assets }} 条 · 按组排列</span>
+  </div>
+
+  <div class="hv-list">
+    {{ range .assets }}
+    <article class="hv-card hv-card--{{ .status }}">
+      <div class="hv-card-head">
+        <div class="hv-title-wrap">
+          <h3 class="hv-asset">{{ .asset }}</h3>
+          <span class="hv-proxy">{{ .proxy }}</span>
+        </div>
+        <div class="hv-tags">
+          <span class="hv-tag hv-group">{{ .group }}</span>
+          <span class="hv-tag hv-stance hv-stance--{{ replace .stance " " "-" }}">{{ .stance }}</span>
+          <span class="hv-tag hv-dir">{{ .direction }}</span>
+          <span class="hv-meta">{{ .horizon }} · 置信{{ .conviction }}</span>
+        </div>
+      </div>
+      <dl class="hv-grid">
+        <div><dt>核心驱动</dt><dd>{{ .drivers }}</dd></div>
+        <div><dt>估值 / 赔率</dt><dd>{{ .valuation }}</dd></div>
+        <div><dt>催化剂</dt><dd>{{ .catalysts }}</dd></div>
+        <div><dt>证伪条件</dt><dd class="hv-inval">{{ .invalidation }}</dd></div>
+      </dl>
+      <div class="hv-foot">
+        <span class="hv-status">状态：{{ if eq .status "active" }}有效{{ else if eq .status "constraint" }}约束{{ else if eq .status "constrained" }}受约束{{ else }}观察{{ end }}</span>
+        <span>复核日 {{ .reviewed_at }}</span>
+        {{ with .note }}<span class="hv-note">{{ . }}</span>{{ end }}
+      </div>
+    </article>
+    {{ end }}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">写台账的规矩</h2>
+    <span class="section-aside">先约束自己</span>
+  </div>
+  <ul class="section-note hv-principles">
+    {{ range .principles }}<li>{{ . }}</li>{{ end }}
+  </ul>
+</section>
+{{ end }}
+
+<p class="section-note hv-edit">
+  编辑方式：直接修改 <code>data/house-view.json</code>，提交后 Hugo 静态渲染。本页对搜索引擎 noindex；
+  个人研究记录，不构成投资建议。相关页面：
+  <a class="link" href="{{ $base }}allocation/backtest/">组合回测</a> ·
+  <a class="link" href="{{ $base }}allocation/cma/">CMA 与压力测试</a> ·
+  <a class="link" href="{{ $base }}methodology/">方法与数据</a>
+</p>
+
+{{ end }}

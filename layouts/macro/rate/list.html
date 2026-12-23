@@ -3,6 +3,7 @@
 {{ $snapshot := index hugo.Data "market-snapshot" }}
 {{ $rr := index hugo.Data "real-rates" }}
 {{ $dots := index hugo.Data "fed-dots" }}
+{{ $uc := index hugo.Data "us-curve" }}
 {{ $pol := index hugo.Data "policy-rates" }}
 {{ $lq := index hugo.Data "liquidity" }}
 {{ $bond := index hugo.Data "bond" }}
@@ -184,6 +185,97 @@
   </p>
   {{ end }}
 </section>
+{{ end }}
+
+{{/* ===== 美债曲线与信用利差长历史 ===== */}}
+{{ with $uc }}
+{{ with .curve }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">美债曲线与信用利差长历史</h2>
+    <span class="section-aside">FRED · 截至 {{ .as_of }}</span>
+  </div>
+
+  <div class="tile-grid tile-grid--4">
+    {{ range .tenors }}
+    <div class="tile">
+      <div class="tile-label">美债 {{ .tenor }}</div>
+      <div class="tile-value">{{ printf "%.2f" .value }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">20 日 {{ if ne .chg_20d_bp nil }}{{ printf "%+.0f" .chg_20d_bp }}bp{{ else }}—{{ end }} · {{ .as_of }}</div>
+    </div>
+    {{ end }}
+  </div>
+
+  <div class="table-wrap" style="margin-top:var(--s3)">
+    <table class="table" style="min-width:0">
+      <thead>
+        <tr><th>曲线形态</th><th class="num">10Y−2Y</th><th class="num">近一月</th><th class="num">近十年分位</th><th>含义</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>{{ .shape }}</td>
+          <td class="num">{{ printf "%+.0f" (mul .spread_10y2y 100) }}bp</td>
+          <td class="num">{{ if ne .spread_10y2y_chg_1m_bp nil }}{{ printf "%+.0f" .spread_10y2y_chg_1m_bp }}bp{{ else }}—{{ end }}</td>
+          <td class="num">{{ printf "%.0f" .spread_10y2y_percentile }}%</td>
+          <td>{{ .shape_note }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sheet" style="margin-top:var(--s4)">
+    <div class="readout-head"><span>美债收益率曲线</span><span>2Y / 5Y / 10Y / 30Y · 近十年</span></div>
+    <div class="chart" data-chart-url="/charts/macro/us-treasury-curve.json" style="height:320px"></div>
+  </div>
+
+  <div class="duo" style="margin-top:var(--s4)">
+    <div class="sheet">
+      <div class="readout-head"><span>Baa 公司债 − 10Y 国债</span><span>1990 年至今 · 长历史信用利差</span></div>
+      <div class="chart" data-chart-url="/charts/macro/credit-spread-long.json" style="height:280px"></div>
+    </div>
+    <div class="sheet">
+      <div class="readout-head"><span>美国 IG / HY OAS</span><span>FRED 可得近三年</span></div>
+      <div class="chart" data-chart-url="/charts/macro/us-credit-oas.json" style="height:280px"></div>
+    </div>
+  </div>
+</section>
+{{ end }}
+
+{{ with .spreads }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">信用利差读数</h2>
+    <span class="section-aside">美国口径，与中国 AA 中票利差分开看</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>指标</th><th class="num">最新</th><th class="num">近一月</th><th class="num">分位</th><th>窗口</th><th>来源</th></tr>
+      </thead>
+      <tbody>
+        {{ range $k, $v := . }}
+        <tr>
+          <td>{{ $v.name }}</td>
+          <td class="num">{{ printf "%.2f" $v.value }}%</td>
+          <td class="num">{{ if ne $v.chg_1m nil }}{{ printf "%+.0f" $v.chg_1m }}bp{{ else }}—{{ end }}</td>
+          <td class="num">{{ printf "%.0f" $v.percentile }}%<span class="tbl-sub">{{ $v.pct_label }}</span></td>
+          <td>{{ $v.window }}</td>
+          <td>{{ $v.source }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  <p class="section-note">
+    为什么不是中国信用利差长历史：中债 AA 中票曲线接口只开放近 3 个月，做不了跨周期分位。
+    这里用美国 Baa−10Y 的长历史补足「跨周期信用溢价」视角，中国信用利差仍在流动性图谱里按近 3 个月读数展示，两者不可直接对照。
+  </p>
+  {{ with $uc.limitations }}
+  <p class="section-note">{{ range $i, $l := . }}{{ if $i }}<br>{{ end }}· {{ $l }}{{ end }}</p>
+  {{ end }}
+  <p class="section-note">信用利差的中文口径说明见 <a class="link" href="{{ $base }}bond/credit/">信用观察</a>；美国科技公司单名 CDS 见 <a class="link" href="{{ $base }}equity/tech-credit/">科技信用</a>。</p>
+</section>
+{{ end }}
 {{ end }}
 
 {{ end }}

@@ -167,11 +167,15 @@
     if (!list.length) { hideSuggest(); return; }
     var box = ensureBox();
     sugIdx = -1;
+    var covered = (cfg.available || []);
     box.innerHTML = list.map(function (x) {
-      return '<button type="button" class="sd-sug-item" role="option" data-sug="' + x.code +
+      var has = covered.indexOf(x.code) !== -1;
+      return '<button type="button" class="sd-sug-item' + (has ? ' is-covered' : '') +
+        '" role="option" data-sug="' + x.code +
         '" data-suffix="' + x.suffix + '">' +
         '<span class="sd-sug-code">' + esc(x.code) + esc(x.suffix) + '</span>' +
-        '<span class="sd-sug-name">' + esc(x.name) + '</span></button>';
+        '<span class="sd-sug-name">' + esc(x.name) + '</span>' +
+        '<span class="sd-sug-cov">' + (has ? '已覆盖' : '未覆盖') + '</span></button>';
     }).join('');
     box.hidden = false;
     input.setAttribute('aria-expanded', 'true');
@@ -340,7 +344,10 @@
   function show(code) {
     hideSuggest();
     if (cfg.available.indexOf(code) === -1) {
-      setMsg(code + ' 尚未生成数据，运行 python scripts/update.py --stock ' + code + ' 后刷新', 'err');
+      var pool = (cfg.available || []).slice(0, 12).join('、');
+      var more = (cfg.available || []).length > 12 ? ' 等 ' + cfg.available.length + ' 只' : '';
+      setMsg('尚未覆盖 ' + code + '。当前预生成清单：' + pool + more +
+        '；本地可运行 python scripts/update.py --stock ' + code + '.SZ/.SH 生成。', 'err');
       return;
     }
     setMsg('正在载入 ' + code + ' …');

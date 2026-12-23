@@ -77,3 +77,27 @@ class BuilderThinningTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ThinCategoryDataTest(unittest.TestCase):
+    def test_preserves_alignment_and_caps_points(self):
+        from utils.chart_series import thin_category_data
+        cats = [f"2000-{i:02d}" for i in range(1, 241)]
+        vals = [float((i * 7) % 13) for i in range(240)]
+        c, v = thin_category_data(cats, vals, max_points=50)
+        self.assertLessEqual(len(c), 50)
+        self.assertEqual(len(c), len(v))
+        self.assertEqual(c[0], cats[0])
+        self.assertEqual(c[-1], cats[-1])
+        mapping = dict(zip(cats, vals))
+        for cat, val in zip(c, v):
+            self.assertEqual(mapping[cat], val)
+
+    def test_short_series_untouched(self):
+        from utils.chart_series import thin_category_data
+        self.assertEqual(thin_category_data(["a", "b"], [1, 2]), (["a", "b"], [1, 2]))
+
+    def test_length_mismatch_raises(self):
+        from utils.chart_series import thin_category_data
+        with self.assertRaises(ValueError):
+            thin_category_data(["a", "b"], [1])

@@ -92,6 +92,35 @@ def _is_pair_series(data: Any) -> bool:
     return isinstance(data, list) and bool(data) and isinstance(data[0], (list, tuple))
 
 
+def thin_category_data(
+    categories: Sequence[Any],
+    values: Sequence[Any],
+    max_points: int = DEFAULT_MAX_POINTS,
+) -> tuple[list, list]:
+    """类目轴 + 数值序列的抽稀：返回同序号对齐的 categories / values。
+
+    类目轴图（如中债 10Y 月频序列 280+ 点）在 series.data 里是纯数值，
+    不能走 `thin_option` 的 [x, y] 分支；这里用同样的 LTTB 选点并同步裁类目，
+    阶梯序列只留变点。
+    """
+    cats = list(categories)
+    vals = list(values)
+    if len(cats) != len(vals):
+        raise ValueError("类目与数值长度不一致")
+    if len(vals) <= max_points:
+        return cats, vals
+    points = [[i, v] for i, v in enumerate(vals)]
+    if all(v is not None and v == vals[0] for v in vals):
+        sampled = [points[0], points[-1]]
+    else:
+        sampled = thin_step(points) if max_points >= len(vals) else thin_points(points, max_points)
+        # 阶梯线变点仍多于上限时退回 LTTB
+        if len(sampled) > max_points:
+            sampled = thin_points(points, max_points)
+    idx = [int(p[0]) for p in sampled]
+    return [cats[i] for i in idx], [vals[i] for i in idx]
+
+
 def thin_option(option: dict, max_points: int = DEFAULT_MAX_POINTS) -> dict:
     """就地抽稀 option 中所有折线/柱状序列，返回同一个 dict 方便链式返回。"""
     for s in option.get("series", []) or []:
