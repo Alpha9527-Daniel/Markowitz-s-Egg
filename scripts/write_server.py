@@ -31,6 +31,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from utils.gitsub import describe_failure, run_git
 from utils.site_url import local_url
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -169,10 +170,7 @@ def list_docs() -> list[dict]:
 
 def git(*args: str, root: Path = ROOT) -> subprocess.CompletedProcess:
     """只走 git 可执行文件，不用 shell；参数以列表传递，杜绝命令拼接。"""
-    return subprocess.run(
-        ["git", *args], cwd=str(root), capture_output=True, text=True,
-        encoding="utf-8", errors="replace", shell=False, timeout=60,
-    )
+    return run_git(list(args), str(root))
 
 
 def publish_status(root: Path = ROOT) -> dict:
@@ -233,7 +231,7 @@ def publish_doc(slug: str, custom_message: str = "", do_push: bool = True,
     with WRITE_LOCK:
         staged = git("add", "--", rel, root=root)
         if staged.returncode != 0:
-            raise RuntimeError(staged.stderr.strip() or "git add 失败")
+            raise RuntimeError(describe_failure(staged, "git add"))
 
         # 内容没变时 add 不会产生暂存改动，这时不该造一个空 commit
         diff = git("diff", "--cached", "--quiet", "--", rel, root=root)
@@ -247,7 +245,8 @@ def publish_doc(slug: str, custom_message: str = "", do_push: bool = True,
             # 常见情形：没配 user.name / user.email
             if "Author identity unknown" in detail or "unable to auto-detect" in detail:
                 detail += "；请先运行 git config user.name 与 git config user.email"
-            raise RuntimeError(detail)
+                raise RuntimeError(f"git commit 失败：{detail}")
+            raise RuntimeError(describe_failure(committed, "git commit"))
 
         head = git("rev-parse", "--short", "HEAD", root=root)
         sha = head.stdout.strip() if head.returncode == 0 else ""
@@ -261,7 +260,7 @@ def publish_doc(slug: str, custom_message: str = "", do_push: bool = True,
             if p.returncode == 0:
                 pushed = True
             else:
-                note = "已提交到本地，但推送失败：" + (p.stderr.strip() or p.stdout.strip())[:300]
+                note = "已提交到本地，但推送失败：" + describe_failure(p, "git push")[:300]
         elif do_push:
             note = "已提交到本地。仓库尚未配置 GitHub 远端，无法推送上线；" \
                    "请先运行 git remote add origin <仓库地址>。"

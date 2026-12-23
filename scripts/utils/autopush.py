@@ -12,14 +12,14 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from utils.gitsub import describe_failure, run_git
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def git(*args: str, root: Path = ROOT) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["git", *args], cwd=str(root), capture_output=True, text=True,
-        encoding="utf-8", errors="replace", shell=False, timeout=60,
-    )
+    # 走统一的子进程入口：无控制台启动 + stdin 关闭，避免 git 被 Ctrl+C 静默中止
+    return run_git(list(args), str(root))
 
 
 def remotes(root: Path = ROOT) -> list[str]:
@@ -52,7 +52,7 @@ def commit_and_push(rel_paths: list[str], message: str,
 
     added = git("add", "--", *safe, root=root)
     if added.returncode != 0:
-        raise RuntimeError(added.stderr.strip() or "git add 失败")
+        raise RuntimeError(describe_failure(added, "git add"))
 
     diff = git("diff", "--cached", "--quiet", "--", *safe, root=root)
     if diff.returncode == 0:
@@ -64,7 +64,8 @@ def commit_and_push(rel_paths: list[str], message: str,
         detail = c.stderr.strip() or c.stdout.strip()
         if "Author identity unknown" in detail or "unable to auto-detect" in detail:
             detail += "；请先配置 git user.name 与 user.email"
-        raise RuntimeError(detail)
+            raise RuntimeError(f"git commit 失败：{detail}")
+        raise RuntimeError(describe_failure(c, "git commit"))
 
     head = git("rev-parse", "--short", "HEAD", root=root)
     sha = head.stdout.strip() if head.returncode == 0 else ""
@@ -83,5 +84,5 @@ def commit_and_push(rel_paths: list[str], message: str,
         out["note"] = f"已推送到 {origin}/{target}，流水线将自动刷新博客。"
     else:
         out["note"] = ("已提交到本地，推送失败：" +
-                       (p.stderr.strip() or p.stdout.strip())[:300])
+                       describe_failure(p, "git push")[:300])
     return out

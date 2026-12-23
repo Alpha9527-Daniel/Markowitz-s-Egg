@@ -62,16 +62,23 @@ def preview(cfg: dict, tilts: list[float]) -> dict:
     }
 
 
+def clean_note(note: str) -> str:
+    """种子备注只是占位说明；调了观点还带着它会把旧说明写进新目标。"""
+    text = (note or "").strip()
+    return "" if text.startswith("初始种子") else text
+
+
 def save_target(cfg: dict, tilts: list[float], note: str = "") -> dict:
     """落盘目标：权重由服务端算，不接受前端传来的权重。"""
     pv = preview(cfg, tilts)
+    note = clean_note(note)
     target = {
         "status": "ok",
         "set_at": datetime.now().strftime("%Y-%m-%d"),
         "as_of": cfg["as_of"],
         "tilts": [round(float(t), 4) for t in tilts],
         "weights": pv["weights"],
-        "note": note.strip(),
+        "note": note,
     }
     DATA.mkdir(parents=True, exist_ok=True)
     tmp = TARGET_PATH.with_suffix(".json.part")

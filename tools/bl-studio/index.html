@@ -202,7 +202,8 @@
         if(t.status==='ok'&&t.tilts&&t.tilts.length===tilts.length){
           tilts=t.tilts.slice();
           $('views').querySelectorAll('[data-slider]').forEach(function(s,i){s.value=String(Math.round(tilts[i]*100));});
-          $('note').value=t.note||'';
+          var oldNote=t.note||'';
+          $('note').value=/^初始种子/.test(oldNote)?'':oldNote;
           refresh();
         }
       }).catch(function(){});
