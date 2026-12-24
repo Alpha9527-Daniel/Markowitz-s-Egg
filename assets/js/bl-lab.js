@@ -56,6 +56,16 @@
     return s;
   }
   function clip(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
+  // 观点强度对访客只显示三档中文，不暴露标准差（σ）术语
+  function strengthText(t, label) {
+    var a = Math.abs(t);
+    if (a < 1e-9) return '中性';
+    var isPair = label && label.indexOf('vs') >= 0;
+    var side = t > 0 ? (isPair ? '偏多沪深300' : '超配') : (isPair ? '偏多科创50' : '低配');
+    if (a < 0.25) return '略微' + side;
+    if (a < 0.65) return '明确' + side;
+    return '强烈' + side;
+  }
   function project(v, lo, hi) {
     var a = Math.min.apply(null, v) - 2, b = Math.max.apply(null, v) + 2;
     for (var it = 0; it < 100; it++) {
@@ -135,7 +145,7 @@
 
     root.innerHTML =
       '<div class="bl-lab-head">' +
-      '<span class="bl-lab-note">拖动滑块设置观点强度（单位 σ）：0 = 无观点，回到风险平价先验；试算只在浏览器内完成，不保存、不改变上方已发布目标。</span>' +
+      '<span class="bl-lab-note">拖动滑块：向左低配、向右超配，越靠两端代表越确信（略微 / 明确 / 强烈三档）。0 = 中性，回到风险平价先验；试算只在浏览器内完成，不保存、不改变上方已发布目标。</span>' +
       '<button type="button" class="bl-reset" id="bl-lab-reset">归零</button>' +
       '</div>' +
       '<div class="bl-views" id="bl-lab-views"></div>' +
@@ -146,9 +156,9 @@
     viewsBox.innerHTML = views.map(function (v, i) {
       return '<div class="bl-view"><div class="bl-view-head">' +
         '<span class="bl-view-label">' + v.label + '</span>' +
-        '<span class="bl-view-badge" id="bl-lab-val-' + i + '">0.00σ</span></div>' +
+        '<span class="bl-view-badge" id="bl-lab-val-' + i + '">中性</span></div>' +
         '<input class="bl-slider bl-lab-range" type="range" min="-2" max="2" step="0.25" value="0" ' +
-        'data-idx="' + i + '" aria-label="' + v.label + ' 观点强度">' +
+        'data-idx="' + i + '" aria-label="' + v.label + ' 观点方向与强度">' +
         '</div>';
     }).join('');
 
@@ -158,7 +168,7 @@
         var el = document.getElementById('bl-lab-val-' + i);
         if (!el) return;
         var t = tilts[i];
-        el.textContent = (t === 0 ? '无观点' : (t > 0 ? '超配 +' : '低配 −') + Math.abs(t).toFixed(2) + 'σ');
+        el.textContent = strengthText(t, v.label);
         el.className = 'bl-view-badge' + (Math.abs(t) < 1e-9 ? '' : (t > 0 ? ' is-up' : ' is-down'));
       });
       document.getElementById('bl-lab-bars').innerHTML = assets.map(function (a, i) {

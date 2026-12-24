@@ -96,6 +96,54 @@
   </div>
 </section>
 
+{{/* ===== 02b 曲线形态与关键期限 ===== */}}
+{{ with $bond.curve_shape }}
+<p class="ov-call">
+  近 22 个交易日：2Y {{ printf "%+.1f" .chg_2y_bp }}bp、10Y {{ printf "%+.1f" .chg_10y_bp }}bp，
+  曲线形态为「{{ .label }}」（10Y−2Y 变化 {{ printf "%+.1f" .spread_chg_bp }}bp）。{{ .note }}
+</p>
+{{ end }}
+
+{{ with $bond.curve }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">关键期限读数</h2>
+    <span class="section-aside">2 / 5 / 10 / 30Y · 截至 {{ $bond.as_of }}</span>
+  </div>
+  <div class="sheet">
+    <div class="table-wrap" style="border:0">
+      <table class="table" style="min-width:0">
+        <thead>
+          <tr>
+            <th>期限</th>
+            <th class="num">到期收益率</th>
+            <th class="num">日变动</th>
+            <th class="num">近 22 日变动</th>
+            <th class="num">历史分位（2002 起）</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range . }}
+          <tr>
+            <td>{{ .label }}</td>
+            <td class="num">{{ printf "%.2f%%" .yield }}</td>
+            <td class="num">{{ printf "%+.1f" .daily_bp }}bp</td>
+            <td class="num">{{ printf "%+.1f" .monthly_bp }}bp</td>
+            <td class="num">{{ printf "%.1f%%" .percentile }}</td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+    <p class="sheet-foot">
+      短端锚定资金与政策利率，长端定价增长、通胀与期限溢价；全线处于历史低分位时，
+      票息保护很薄，久期不是免费的收益来源。方法细节见
+      <a class="link" href="{{ $base }}bond/notes/">固收笔记</a>。
+    </p>
+  </div>
+</section>
+{{ end }}
+
 {{/* ===== 03 资金面接口 ===== */}}
 <section class="section">
   <div class="section-head">

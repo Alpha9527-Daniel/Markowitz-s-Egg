@@ -79,14 +79,13 @@ def _label_color(value: float) -> str:
     return DARK_FILL if value < 0.25 else LIGHT_FILL
 
 
-def heatmap_option(corr: pd.DataFrame) -> Dict[str, Any]:
-    labels = [SYMBOLS[k][1] for k in corr.columns]
+def _heatmap_from_matrix(matrix: list[list[float]], labels: list[str]) -> Dict[str, Any]:
+    """按矩阵与标签生成热力图 option：标签和数值一一对应，不依赖字典键。"""
     data = []
-    for i, row in enumerate(corr.index):
-        for j, col in enumerate(corr.columns):
-            v = round(float(corr.loc[row, col]), 2)
+    for i, row in enumerate(matrix):
+        for j, raw in enumerate(row):
+            v = round(float(raw), 2)
             if i == j:
-                # 对角线恒为 1，没有信息量，压成中性底色免得抢戏
                 data.append({
                     "value": [j, i, 1],
                     "itemStyle": {"color": DIAG_FILL},
@@ -96,7 +95,7 @@ def heatmap_option(corr: pd.DataFrame) -> Dict[str, Any]:
                 continue
             data.append({
                 "value": [j, i, v],
-                "name": f"{SYMBOLS[row][1]} × {SYMBOLS[col][1]}：{v:+.2f}",
+                "name": f"{labels[i]} × {labels[j]}：{v:+.2f}",
                 "itemStyle": {"color": _fill(v)},
                 "label": {"color": _label_color(v)},
             })
@@ -113,29 +112,32 @@ def heatmap_option(corr: pd.DataFrame) -> Dict[str, Any]:
         },
         "grid": {"left": 76, "right": 24, "top": 10, "bottom": 42},
         "xAxis": {
-            "type": "category",
-            "data": labels,
-            "splitArea": {"show": False},
+            "type": "category", "data": labels, "splitArea": {"show": False},
             "axisLine": {"lineStyle": {"color": "#2a3038"}},
             "axisTick": {"show": False},
             "axisLabel": {"color": "#d8d3c6", "fontSize": 12},
         },
         "yAxis": {
-            "type": "category",
-            "data": labels,
-            "splitArea": {"show": False},
+            "type": "category", "data": labels, "splitArea": {"show": False},
             "axisLine": {"lineStyle": {"color": "#2a3038"}},
             "axisTick": {"show": False},
             "axisLabel": {"color": "#d8d3c6", "fontSize": 12},
         },
         "series": [{
-            "type": "heatmap",
-            "data": data,
-            "label": {"show": True, "fontSize": 12, "fontFamily": "Consolas, ui-monospace, monospace"},
+            "type": "heatmap", "data": data,
+            "label": {"show": True, "fontSize": 12,
+                      "fontFamily": "Consolas, ui-monospace, monospace"},
             "itemStyle": {"borderColor": "#0e1218", "borderWidth": 2},
             "emphasis": {"itemStyle": {"borderColor": "#f2eee4", "borderWidth": 1}},
         }],
     }
+
+
+def heatmap_option(corr: pd.DataFrame) -> Dict[str, Any]:
+    labels = [SYMBOLS[k][1] for k in corr.columns]
+    matrix = [[round(float(corr.loc[row, col]), 2) for col in corr.columns]
+              for row in corr.index]
+    return _heatmap_from_matrix(matrix, labels)
 
 
 def build(cache_dir: Path, chart_target: Path) -> Dict[str, Any]:
@@ -178,4 +180,55 @@ def build(cache_dir: Path, chart_target: Path) -> Dict[str, Any]:
                 "global_gold": cell("global", "gold")} if "global" in corr.columns else {}),
         },
         "diversification_ratio": div_ratio,
+    }
+
+
+def build_from_assets(cfg: Dict[str, Any], chart_target: Path) -> Dict[str, Any]:
+    """BL 四资产配置的 EWMA 相关矩阵热力图（与 BL 模型同源、同窗口）。"""
+    matrix = cfg.get("corr") or []
+    assets = cfg.get("assets") or []
+    labels: list[str] = []
+    for a in assets:
+        name = str(a.get("name") or a.get("key") or "")
+        labels.append(name.replace("ETF", ""))
+    if not matrix or len(matrix) != len(labels):
+        return {"status": "empty"}
+    chart_target.parent.mkdir(parents=True, exist_ok=True)
+    write_json(chart_target, _heatmap_from_matrix(matrix, labels))
+
+    keys = [str(a.get("key")) for a in assets]
+    idx = {k: i for i, k in enumerate(keys)}
+
+    def cell(a: str, b: str) -> float | None:
+        if a not in idx or b not in idx:
+            return None
+        return round(float(matrix[idx[a]][idx[b]]), 2)
+
+    vols = [float(a.get("vol") or 0.0) for a in assets]
+    avg_vol = sum(vols) / len(vols) if vols else 0.0
+    n = len(vols)
+    port_var = 0.0
+    for i in range(n):
+        for j in range(n):
+            c = float(matrix[i][j])
+            port_var += (1.0 / n) * (1.0 / n) * c * vols[i] * vols[j]
+    div = round(avg_vol / (port_var ** 0.5), 2) if port_var > 0 else None
+
+    pairs = {
+        "equity_growth": cell("equity", "growth"),
+        "equity_bond": cell("equity", "bond"),
+        "equity_gold": cell("equity", "gold"),
+        "growth_bond": cell("growth", "bond"),
+        "growth_gold": cell("growth", "gold"),
+        "bond_gold": cell("bond", "gold"),
+    }
+    return {
+        "status": "ok",
+        "window": cfg.get("window", {}).get("days"),
+        "basis": cfg.get("window", {}).get("basis"),
+        "as_of": cfg.get("as_of"),
+        "labels": labels,
+        "matrix": [[round(float(v), 2) for v in row] for row in matrix],
+        "pairs": {k: v for k, v in pairs.items() if v is not None},
+        "diversification_ratio": div,
     }

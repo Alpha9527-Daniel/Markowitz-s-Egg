@@ -78,6 +78,7 @@
 
   <section>
     <h2>二 · 你的观点</h2>
+    <p class="lede" style="margin-bottom:12px">向左拖 = 低配，向右拖 = 超配；越靠两端越确信（略微 / 明确 / 强烈三档）。0 = 中性，权重回到风险平价。</p>
     <div id="views"></div>
   </section>
 
@@ -113,6 +114,14 @@
   function pct(x,d){return (x*100).toFixed(d===undefined?1:d);}
   function signed(x){var v=x,s=v>=0?'+':'−';return s+Math.abs(v).toFixed(1);}
   function desc(k){return {equity:'股票整体：沪深300 + 科创50',bond:'国债：组合的减震器',commodity:'黄金：与股债都不同步的那条腿',pair:'权益内部：谁更值得拿'}[k]||'';}
+  function strengthText(t){
+    var a=Math.abs(t);
+    if(a<1e-9)return '中性';
+    var side=t>0?'超配':'低配';
+    if(a<0.25)return '略微'+side;
+    if(a<0.65)return '明确'+side;
+    return '强烈'+side;
+  }
 
   function renderPrior(){
     $('asof').textContent='数据截至 '+cfg.as_of+' · '+cfg.window.basis;
@@ -130,9 +139,9 @@
       return '<div class="view"><div class="view-head">'+
         '<span class="view-label">'+v.label+'</span>'+
         '<span class="view-desc">'+desc(v.key)+'</span>'+
-        '<span class="badge" data-badge="'+i+'">无观点</span></div>'+
-        '<input type="range" min="-100" max="100" step="5" value="0" data-slider="'+i+'" aria-label="'+v.label+'观点强度">'+
-        '<div class="scale"><span>−1σ 低配</span><span>0</span><span>超配 +1σ</span></div></div>';
+        '<span class="badge" data-badge="'+i+'">中性</span></div>'+
+        '<input type="range" min="-100" max="100" step="5" value="0" data-slider="'+i+'" aria-label="'+v.label+'观点方向与强度">'+
+        '<div class="scale"><span>强烈低配</span><span>中性</span><span>强烈超配</span></div></div>';
     }).join('');
     $('views').querySelectorAll('[data-slider]').forEach(function(inp){
       inp.addEventListener('input',function(){
@@ -147,7 +156,7 @@
   function refresh(){
     cfg.views.forEach(function(_,i){
       var b=$('views').querySelector('[data-badge="'+i+'"]'), t=tilts[i];
-      b.textContent=Math.abs(t)<1e-9?'无观点':(t>0?'超配 +':'低配 −')+Math.abs(t).toFixed(2)+'σ';
+      b.textContent=strengthText(t);
       b.className='badge'+(Math.abs(t)<1e-9?'':(t>0?' up':' down'));
     });
     clearTimeout(timer);

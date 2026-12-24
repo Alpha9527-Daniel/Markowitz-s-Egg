@@ -580,6 +580,163 @@ def update_bond(use_cache: bool = True, offline: bool = False):
             sdates, svals, "期限利差10Y-2Y", "#ddba4e"))
         payload["spread_10y2y"] = round(float(last[spread_col]), 3)
 
+    # ===== 关键期限读数（2/5/10/30Y）与曲线形态 =====
+    tenor_cols = [
+        ("2Y", "2 年", "中国国债收益率2年"),
+        ("5Y", "5 年", "中国国债收益率5年"),
+        ("10Y", "10 年", "中国国债收益率10年"),
+        ("30Y", "30 年", "中国国债收益率30年"),
+    ]
+    curve = []
+    changes: dict[str, float] = {}
+    for code, label, col in tenor_cols:
+        if col not in d.columns:
+            continue
+        vals = d[["日期", col]].dropna()
+        if len(vals) < 25:
+            continue
+        last_v = float(vals[col].iloc[-1])
+        daily_bp = (last_v - float(vals[col].iloc[-2])) * 100
+        monthly_bp = (last_v - float(vals[col].iloc[-23])) * 100
+        hist = vals.loc[vals["日期"] >= "2002-01-01", col]
+        if len(hist) < 30:
+            hist = vals[col]
+        pct = float((hist < last_v).mean() * 100)
+        changes[code] = monthly_bp
+        curve.append({
+            "code": code,
+            "label": label,
+            "yield": round(last_v, 2),
+            "daily_bp": round(daily_bp, 1),
+            "monthly_bp": round(monthly_bp, 1),
+            "percentile": round(pct, 1),
+        })
+    payload["curve"] = curve
+    if "2Y" in changes and "10Y" in changes:
+        d2, d10 = changes["2Y"], changes["10Y"]
+        spread_chg = d10 - d2
+        if d10 < 0 and d2 < 0:
+            if spread_chg > 0:
+                shape, tone = "牛陡", "ok"
+                note = "长端与短端同步下行，短端降得更多：宽松先行，曲线走陡。"
+            else:
+                shape, tone = "牛平", "ok"
+                note = "长端与短端同步下行，长端降得更多：增长预期走弱，久期更有价值。"
+        elif d10 > 0 and d2 > 0:
+            if spread_chg > 0:
+                shape, tone = "熊陡", "warn"
+                note = "两端同步上行，长端升得更多：通胀或供给担忧推高期限溢价。"
+            else:
+                shape, tone = "熊平", "warn"
+                note = "两端同步上行，短端升得更多：政策收紧、资金面先紧。"
+        else:
+            shape, tone = "曲线扭曲", "warn"
+            note = "两端方向不同：看是短端资金还是长端预期在主导，别急着下方向结论。"
+        payload["curve_shape"] = {
+            "label": shape,
+            "tone": tone,
+            "note": note,
+            "chg_2y_bp": round(d2, 1),
+            "chg_10y_bp": round(d10, 1),
+            "spread_chg_bp": round(spread_chg, 1),
+        }
+
+    # ===== 5 年期国债 ETF 体检：收益、波动、回撤、年度表现、股债滚动相关性 =====
+    def _load_close(symbol: str) -> pd.Series:
+        cache = Path(ALLOCATION_CACHE) / f"{symbol}.csv"
+        if not cache.exists():
+            return pd.Series(dtype=float)
+        try:
+            df = pd.read_csv(cache, encoding="utf-8-sig", parse_dates=["date"])
+            df["close"] = pd.to_numeric(df["close"], errors="coerce")
+            df = df.dropna(subset=["date", "close"]).sort_values("date")
+            return df.set_index("date")["close"].astype(float)
+        except Exception:
+            return pd.Series(dtype=float)
+
+    bond_close = _load_close("511010")
+    if len(bond_close) > 260:
+        end = bond_close.index[-1]
+
+        def _ret_since(years: int):
+            cut = end - pd.DateOffset(years=years)
+            hist = bond_close.loc[:cut]
+            if hist.empty:
+                return None
+            start_d, start_v = hist.index[-1], float(hist.iloc[-1])
+            days = max((end - start_d).days, 1)
+            total = float(bond_close.iloc[-1]) / start_v - 1.0
+            ann = (1.0 + total) ** (365.25 / days) - 1.0
+            return round(total * 100, 2), round(ann * 100, 2)
+
+        r1, r3, r5 = _ret_since(1), _ret_since(3), _ret_since(5)
+        daily_rets = bond_close.pct_change().dropna()
+        vol1 = None
+        if len(daily_rets) >= 60:
+            vol1 = float(daily_rets.tail(252).std(ddof=1) * (252 ** 0.5))
+
+        window5 = bond_close.loc[end - pd.DateOffset(years=5):]
+        nav5 = window5 / window5.iloc[0]
+        dd5 = nav5 / nav5.cummax() - 1.0
+        trough = dd5.idxmin()
+        maxdd = float(dd5.min())
+        peak = window5.loc[:trough].idxmax() if len(dd5) else None
+
+        year_returns = []
+        for y in range(bond_close.index.min().year, end.year + 1):
+            yr = bond_close[bond_close.index.year == y]
+            prev = bond_close[bond_close.index.year == y - 1]
+            if len(yr) == 0 or len(prev) == 0:
+                continue
+            ret = float(yr.iloc[-1] / prev.iloc[-1] - 1.0) * 100
+            year_returns.append({
+                "year": str(y),
+                "return_pct": round(ret, 2),
+                "partial": bool(y == end.year),
+            })
+
+        corr_val = None
+        eq_close = _load_close("510300")
+        if len(eq_close) > 60:
+            pair = pd.concat(
+                [bond_close.rename("bond"), eq_close.rename("equity")],
+                axis=1, join="inner",
+            ).dropna()
+            if len(pair) > 80:
+                pr = pair.pct_change().dropna()
+                roll = pr["bond"].rolling(60).corr(pr["equity"]).dropna()
+                if len(roll):
+                    corr_val = round(float(roll.iloc[-1]), 2)
+                    weekly = roll.resample("W-FRI").last().dropna()
+                    cdates = [dt.strftime("%Y-%m-%d") for dt in weekly.index]
+                    cvals = [round(float(v), 3) for v in weekly.values]
+                    opt = _yield_chart(cdates, cvals, "股债 60 日滚动相关性", "#6f86d6")
+                    opt["yAxis"].update({"min": -1, "max": 1, "scale": False})
+                    opt["series"][0]["markLine"] = {
+                        "symbol": "none", "silent": True,
+                        "lineStyle": {"color": "#8f887a", "type": "dashed", "width": 1},
+                        "data": [{"yAxis": 0}],
+                    }
+                    cg.save("stock-bond-corr", opt)
+
+        payload["etf"] = {
+            "symbol": "511010",
+            "name": "5年期国债ETF",
+            "as_of": end.strftime("%Y-%m-%d"),
+            "last_close": round(float(bond_close.iloc[-1]), 3),
+            "ret_1y": r1[0] if r1 else None,
+            "ret_3y_ann": r3[1] if r3 else None,
+            "ret_5y_ann": r5[1] if r5 else None,
+            "vol_1y": round(vol1 * 100, 2) if vol1 is not None else None,
+            "max_drawdown_5y": round(maxdd * 100, 2),
+            "max_drawdown_peak": peak.strftime("%Y-%m-%d") if peak is not None else None,
+            "max_drawdown_trough": trough.strftime("%Y-%m-%d") if trough is not None else None,
+            "calmar_5y": round((r5[1] / 100) / abs(maxdd), 2) if (r5 and maxdd < 0) else None,
+            "corr_60d_equity": corr_val,
+            "year_returns": year_returns,
+            "source": "5年期国债ETF（511010）前复权日线，本地缓存",
+        }
+
     path = SNAPSHOT_DIR / "bond.json"
     write_json(path, payload)
     print(f"[固收] 完成 → {path}（10Y {payload['cn10y']['value']}%，截至 {payload['as_of']}）")
@@ -737,6 +894,43 @@ def _alloc_bar_chart(names: list, values: list, colors: list) -> dict:
     return opt
 
 
+
+def _alloc_grouped_bar_chart(names: list, series: list) -> dict:
+    """两组条形对照（风险平价 vs BL 目标）：权重、风险贡献共用。"""
+    from generators.chart_gen import (
+        COLOR_AXIS, COLOR_SPLIT, COLOR_INK_2, COLOR_SURFACE, COLOR_TEXT, _base_option,
+    )
+
+    opt = _base_option()
+    opt.update({
+        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"},
+                    "backgroundColor": COLOR_SURFACE, "borderColor": "#414a55",
+                    "borderWidth": 1, "textStyle": {"color": COLOR_INK_2}},
+        "legend": {"data": [x["name"] for x in series],
+                   "textStyle": {"color": COLOR_TEXT}, "top": 4},
+        "grid": {"left": 8, "right": 46, "top": 34, "bottom": 8, "containLabel": True},
+        "xAxis": {"type": "value", "axisLine": {"show": False},
+                  "axisTick": {"show": False},
+                  "axisLabel": {"color": COLOR_INK_2, "fontSize": 10, "hideOverlap": True},
+                  "splitLine": {"lineStyle": {"color": COLOR_SPLIT, "width": 1}}},
+        "yAxis": {"type": "category", "data": names,
+                  "axisLine": {"lineStyle": {"color": COLOR_AXIS}},
+                  "axisTick": {"show": False},
+                  "axisLabel": {"color": COLOR_INK_2, "fontSize": 12}},
+        "series": [
+            {
+                "name": item["name"], "type": "bar", "barWidth": 9, "barGap": "20%",
+                "data": [round(float(v), 2) for v in item["values"]],
+                "itemStyle": {"color": item["color"]},
+                "label": {"show": True, "position": "right", "color": COLOR_INK_2,
+                          "fontSize": 10, "formatter": "{c}%"},
+            }
+            for item in series
+        ],
+    })
+    return opt
+
+
 def update_allocation(use_cache: bool = True, offline: bool = False):
     """资产配置：60 日滚动协方差风险平价回测 → data/allocation.json + 4 张图"""
     print("\n[配置] 开始更新...")
@@ -861,17 +1055,21 @@ def update_allocation(use_cache: bool = True, offline: bool = False):
 
 
 def update_bl(use_cache: bool = True, offline: bool = False):
-    """BL：四资产协方差 → 风险平价先验 → 读取本地目标 → 生成调仓清单。
+    """BL：四资产协方差 → 风险平价先验 → 读取本地目标 → 调仓清单与对照回放。
 
     目标 data/bl-target.json 由 tools/bl-studio 在本机调观点后写入并提交，
     流水线只读它、不写它；清单 data/bl-rebalance.json 每次刷新，
-    目标未变时沿用上一期清单，不把差额清零。
+    目标未变时沿用上一期清单，不把差额清零。同时生成 data/bl-compare.json：
+    同一四资产面板上「风险平价 vs 当前 BL 目标」的回放与敏感性。
     """
-    print("\n[BL] 四资产先验与调仓清单")
+    print("\n[BL] 四资产先验、调仓清单与风险平价对照")
     from fetchers.allocation_data import fetch_bl_panel
-    from generators import bl_config, bl_target
+    from generators import bl_compare, bl_config, bl_target, correlation
+    from generators.chart_gen import ChartGenerator
+    from generators.portfolio import DEFAULT_RF
 
-    prices, sources = fetch_bl_panel(str(ALLOCATION_CACHE), years=3,
+    # 对照回放需要 5 年 + 120 日窗口，取 7 年缓存；BL 协方差只用最近 500 日
+    prices, sources = fetch_bl_panel(str(ALLOCATION_CACHE), years=7,
                                      use_cache=use_cache, offline=offline)
     cfg = bl_config.build(prices, sources)
     web_dir = Path(__file__).resolve().parent.parent / "static" / "allocation"
@@ -888,6 +1086,57 @@ def update_bl(use_cache: bool = True, offline: bool = False):
     rb = bl_target.build(cfg, target, old)
     bl_target.write_outputs(rb, SNAPSHOT_DIR, web_dir / "bl-rebalance.json")
 
+    compare = bl_compare.build(
+        prices, cfg, target, lookback=120, years=5, cost_bps=5.0,
+        ewm_lambda=0.94, max_turnover=0.15, max_weight=0.70,
+        min_weight=0.05, rf=DEFAULT_RF,
+    )
+    series = compare.pop("_series", {})
+    compare["correlation"] = correlation.build_from_assets(
+        cfg, CHARTS_DIR / "allocation" / "bl-correlation.json")
+
+    cg = ChartGenerator(CHARTS_DIR / "allocation")
+    if series:
+        cg.save("bl-nav", _alloc_line_chart(series["dates"], [
+            {"name": "风险平价", "type": "line", "smooth": True, "showSymbol": False,
+             "data": series["nav_risk_parity"],
+             "lineStyle": {"width": 2, "color": "#ddba4e"},
+             "itemStyle": {"color": "#ddba4e"}},
+            {"name": "BL 目标", "type": "line", "smooth": True, "showSymbol": False,
+             "data": series["nav_bl_target"],
+             "lineStyle": {"width": 2, "color": "#6f86d6"},
+             "itemStyle": {"color": "#6f86d6"}},
+        ]))
+        dd_values = series["dd_risk_parity"] + series["dd_bl_target"]
+        dd_floor = math.floor(min(dd_values) / 5) * 5 if dd_values else -5
+        cg.save("bl-drawdown", _alloc_line_chart(
+            series["dd_dates"], [
+                {"name": "风险平价", "type": "line", "smooth": True, "showSymbol": False,
+                 "data": series["dd_risk_parity"],
+                 "lineStyle": {"width": 2, "color": "#ddba4e"},
+                 "itemStyle": {"color": "#ddba4e"}},
+                {"name": "BL 目标", "type": "line", "smooth": True, "showSymbol": False,
+                 "data": series["dd_bl_target"],
+                 "lineStyle": {"width": 2, "color": "#6f86d6"},
+                 "itemStyle": {"color": "#6f86d6"}},
+            ],
+            ymin=dd_floor if dd_floor < 0 else -5,
+        ))
+    names = [w["name"] for w in compare["weights"]]
+    cg.save("bl-weights", _alloc_grouped_bar_chart(names, [
+        {"name": "风险平价", "color": "#ddba4e",
+         "values": [w["risk_parity"] for w in compare["weights"]]},
+        {"name": "BL 目标", "color": "#6f86d6",
+         "values": [w["bl_target"] for w in compare["weights"]]},
+    ]))
+    cg.save("bl-risk-contribution", _alloc_grouped_bar_chart(names, [
+        {"name": "风险平价", "color": "#ddba4e",
+         "values": [w["rc_risk_parity"] for w in compare["weights"]]},
+        {"name": "BL 目标", "color": "#6f86d6",
+         "values": [w["rc_bl_target"] for w in compare["weights"]]},
+    ]))
+    bl_compare.write_outputs(compare, SNAPSHOT_DIR)
+
     vols = " / ".join(f"{a['name']} {a['vol'] * 100:.1f}%" for a in cfg["assets"])
     wts = " / ".join(f"{a['name']} {a['weight_rp'] * 100:.1f}%" for a in cfg["assets"])
     print(f"  截至 {cfg['as_of']}，年化波动：{vols}")
@@ -895,6 +1144,11 @@ def update_bl(use_cache: bool = True, offline: bool = False):
     print(f"  目标设定 {rb['set_at']} · 单边换手 {rb['turnover_pp']}pp · " +
           ("观点为零，目标＝先验" if all(abs(t) < 1e-9 for t in target["tilts"])
            else f"已设 {sum(abs(t) >= 1e-9 for t in target['tilts'])} 条观点"))
+    m = compare["metrics"]
+    print(f"  对照回放 {compare['start_date']}~{compare['end_date']}：风险平价年化 "
+          f"{m['risk_parity']['annual_return']}% / BL 目标 {m['bl_target']['annual_return']}%"
+          f"（最大回撤 {m['risk_parity']['max_drawdown']}% vs {m['bl_target']['max_drawdown']}%）")
+    print(f"  → {SNAPSHOT_DIR / 'bl-compare.json'}")
 
 
 def update_chain(use_cache: bool = True, offline: bool = False):
@@ -1486,18 +1740,6 @@ def update_global_macro(use_cache: bool = True, offline: bool = False):
     return payload
 
 
-def update_industry_consensus():
-    """行业一致预期与 ETF 资金面代理 → data/industry-consensus.json"""
-    from generators.industry_consensus import build as build_consensus
-
-    payload = build_consensus(SNAPSHOT_DIR,
-                              Path("static/equity/industry/data/etf.json"),
-                              SNAPSHOT_DIR / "industry-consensus.json")
-    print(f"[行业一致预期] {len(payload.get('rows') or [])} 个行业 · 意见分布 "
-          f"{payload.get('stance_counts')} → {SNAPSHOT_DIR / 'industry-consensus.json'}")
-    return payload
-
-
 def update_methodology():
     """方法与数据总页 → data/methodology.json（读 freshness 与模型版本日志）"""
     from generators.methodology import build as build_methodology
@@ -1551,8 +1793,6 @@ def main():
                         help="仅 CMA 预期收益与情景压力测试")
     parser.add_argument("--global-macro", action="store_true",
                         help="仅全球宏观（美国就业/通胀、欧日央行、美元与人民币）")
-    parser.add_argument("--industry-consensus", action="store_true",
-                        help="仅行业一致预期与 ETF 资金面代理")
     parser.add_argument("--methodology", action="store_true",
                         help="仅方法与数据总页（来源/截止日历/版本日志）")
     parser.add_argument("--industry-insight", action="store_true", help="同步行业看板 Industry-Insight 数据")
@@ -1627,7 +1867,6 @@ def main():
         ("allocation", args.allocation,
          lambda: update_allocation(use_cache=use_cache, offline=offline)),
         ("bl", args.bl, lambda: update_bl(use_cache=use_cache, offline=offline)),
-        ("industry-consensus", args.industry_consensus, update_industry_consensus),
         ("global-macro", args.global_macro,
          lambda: update_global_macro(use_cache=use_cache, offline=offline)),
         # 信号快照依赖周期矩阵/工业/货币-信用/流动性，放在它们之后

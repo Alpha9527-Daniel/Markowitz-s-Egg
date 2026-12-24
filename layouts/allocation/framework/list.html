@@ -2,7 +2,7 @@
 
 {{/* 配置框架：把「为什么这样配」写清楚，不重复回测结果。
      参数全部来自 data/allocation.json 的 parameters，避免方法论与回测两张皮。 */}}
-{{ $alloc := index hugo.Data "allocation" }}
+{{ $alloc := index hugo.Data "bl-compare" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <header class="page-head">
@@ -76,7 +76,7 @@
           <tr><td>再平衡</td><td>{{ $p.rebalance }}</td><td>月度频率，单次单向换手上限 {{ printf "%.0f%%" (mul $p.max_turnover 100) }}</td></tr>
           <tr><td>权重边界</td><td>{{ $p.weight_bounds }}</td><td>防止单一资产占满组合，兼顾流动性与可交易性</td></tr>
           <tr><td>交易成本</td><td>{{ $p.cost_bps }}bp</td><td>按双边交易额计，已从净值扣除</td></tr>
-          <tr><td>基准</td><td>{{ $p.benchmark }}</td><td>同频率、同成本，避免「无成本基准」的假优势</td></tr>
+          <tr><td>对照</td><td>{{ $p.comparison }}</td><td>同一区间、同一四资产与成本；BL 目标曲线为当前目标的历史回放，不是逐期观点业绩</td></tr>
           <tr><td>无风险利率</td><td>{{ $p.sharpe_rf }}</td><td>夏普比率的分子端假设，偏低会高估夏普</td></tr>
         </tbody>
       </table>
@@ -102,7 +102,7 @@
     <div class="model">
       <div class="model-name">02 资产<small>Proxy Selection</small></div>
       <div class="model-value">选代理</div>
-      <p class="model-note">权益用沪深300ETF，海外权益用标普500ETF，债券用 5 年期国债 ETF，黄金用黄金 ETF；先保证可交易、可定价。</p>
+      <p class="model-note">权益用沪深300ETF 与科创50ETF，债券用 5 年期国债 ETF，黄金用黄金 ETF；先保证可交易、可定价。</p>
       <div class="model-foot"><a class="link" href="{{ $base }}equity/">权益研究 →</a> · <a class="link" href="{{ $base }}bond/">固收 →</a></div>
     </div>
 

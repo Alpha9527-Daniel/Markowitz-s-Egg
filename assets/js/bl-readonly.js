@@ -7,6 +7,16 @@
   var $ = function (id) { return document.getElementById(id); };
   function pct(x, d) { return (x * 100).toFixed(d === undefined ? 1 : d); }
   function signed(x) { return (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2); }
+  // 观点强度对访客只显示三档中文，不暴露标准差（σ）术语
+  function strengthText(t, label) {
+    var a = Math.abs(t);
+    if (a < 1e-9) return '中性 · 无观点';
+    var isPair = label && label.indexOf('vs') >= 0;
+    var side = t > 0 ? (isPair ? '偏多沪深300' : '超配') : (isPair ? '偏多科创50' : '低配');
+    if (a < 0.25) return '略微' + side;
+    if (a < 0.65) return '明确' + side;
+    return '强烈' + side;
+  }
 
   function render(cfg, d) {
     $('bl-asof').textContent = '设定 ' + d.set_at + ' · 数据截至 ' + d.as_of;
@@ -20,8 +30,7 @@
 
     $('bl-views').innerHTML = d.views.map(function (v) {
       var t = v.tilt, cls = Math.abs(t) < 1e-9 ? '' : (t > 0 ? ' is-up' : ' is-down');
-      var txt = Math.abs(t) < 1e-9 ? '无观点 · 回到先验'
-        : (t > 0 ? '超配 +' : '低配 −') + Math.abs(t).toFixed(2) + 'σ';
+      var txt = strengthText(t, v.label);
       return '<div class="bl-view"><div class="bl-view-head">' +
         '<span class="bl-view-label">' + v.label + '</span>' +
         '<span class="bl-view-badge' + cls + '">' + txt + '</span></div></div>';
@@ -66,7 +75,7 @@
       'pp · 基准：' + (d.baseline === 'prior' ? '风险平价先验（首次）' : '上一期目标 ' + d.previous.set_at);
 
     $('bl-call').textContent = d.note;
-    $('bl-basis').textContent = '口径：先验 Π = δ·Σ·w_rp，观点 Q = P·Π + tilt·σ_view，' +
+    $('bl-basis').textContent = '口径：先验 Π = δ·Σ·w_rp，观点 Q = P·Π + tilt·σ_view（tilt 为标准化强度，页面按略微 / 明确 / 强烈三档展示），' +
       'Ω = τ·diag(PΣPᵀ)，后验 μ = Π + ΣPᵀ(PΣPᵀ+Ω)⁻¹(Q−PΠ)，' +
       '权重解带上下界的均值-方差问题并对偏离先验加惩罚 κ。' +
       '调参只在本地进行，提交 data/bl-target.json 后由流水线重算，目标未变时清单不重置。';

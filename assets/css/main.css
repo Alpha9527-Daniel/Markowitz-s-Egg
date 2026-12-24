@@ -3220,3 +3220,7 @@ ul.section-note li::marker { color: var(--gold); }
   accent-color: var(--gold);
   cursor: pointer;
 }
+
+/* 表格居中列（代码等短字段） */
+.table th.tbl-center,
+.table td.tbl-center { text-align: center; white-space: nowrap; }

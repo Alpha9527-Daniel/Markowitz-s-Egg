@@ -75,6 +75,66 @@
   </div>
 </section>
 
+{{/* ===== 02b 信用债的收益与代价 ===== */}}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">信用债：多出来的收益从哪来</h2>
+    <span class="section-aside">收益是补偿，不是白送的</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>维度</th><th>利率债（国债 / 国开）</th><th>信用债（中票 / 企业债 / 二永）</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>收益来源</td>
+          <td>票息 + 久期资本利得</td>
+          <td>票息 + 久期 + 信用利差 + 流动性溢价</td>
+        </tr>
+        <tr>
+          <td>主要风险</td>
+          <td>利率上行、曲线变陡</td>
+          <td>利率风险之外，还有违约、评级下调、流动性折价与条款风险</td>
+        </tr>
+        <tr>
+          <td>底仓角色</td>
+          <td>对冲权益波动、提供流动性</td>
+          <td>增强收益，但需要逐主体信用研究与分散持仓</td>
+        </tr>
+        <tr>
+          <td>本站处理</td>
+          <td>用 5 年期国债 ETF 作为债券代理进入回测</td>
+          <td>只做利差观察与框架说明，不把信用债塞进机械底仓</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="model-grid" style="margin-top:var(--s4)">
+    <div class="model">
+      <div class="model-name">纪律一<small>Grade</small></div>
+      <div class="model-value">不因票息沉资质</div>
+      <p class="model-note">低等级多出的几十 bp 利差，单次违约就可能抹掉数年超额收益；性价比不对称。</p>
+    </div>
+    <div class="model">
+      <div class="model-name">纪律二<small>Concentration</small></div>
+      <div class="model-value">不押单一主体</div>
+      <p class="model-note">单一发行人、单一区域或单一行业的敞口要设上限；城投与地产链的尾部相关性很高。</p>
+    </div>
+    <div class="model">
+      <div class="model-name">纪律三<small>Liquidity</small></div>
+      <div class="model-value">先看退出路径</div>
+      <p class="model-note">买之前先问急跌时谁来接：成交清淡、条款复杂（永续、减记、赎回）的品种不放进底仓。</p>
+    </div>
+    <div class="model">
+      <div class="model-name">纪律四<small>Duration</small></div>
+      <div class="model-value">久期与信用分开管</div>
+      <p class="model-note">信用下沉不解决利率方向；在低利率环境里拉长久期，本质是在做另一个方向性赌注。</p>
+    </div>
+  </div>
+</section>
+
 {{/* ===== 03 状态与边界 ===== */}}
 <section class="section">
   <div class="section-head">

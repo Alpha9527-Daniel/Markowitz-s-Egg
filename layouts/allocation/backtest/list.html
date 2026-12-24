@@ -2,7 +2,7 @@
 
 {{/* 组合回测：结果摘要 + 净值/回撤 + 复盘文章。
      文章列表只列本栏目 RegularPages，不混入配置框架的方法论页。 */}}
-{{ $alloc := index hugo.Data "allocation" }}
+{{ $alloc := index hugo.Data "bl-compare" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <header class="page-head">
@@ -13,8 +13,8 @@
 {{ partial "section-tabs.html" . }}
 
 {{ with $alloc }}
-{{ $s := .metrics.strategy }}
-{{ $b := .metrics.benchmark }}
+{{ $s := .metrics.risk_parity }}
+{{ $b := .metrics.bl_target }}
 {{ $p := .parameters }}
 
 {{/* ===== 01 回测摘要 ===== */}}
@@ -28,25 +28,25 @@
     <div class="tile">
       <div class="tile-label">年化收益</div>
       <div class="tile-value up">{{ printf "%.2f" $s.annual_return }}<span class="tile-unit">%</span></div>
-      <div class="tile-note">基准 {{ printf "%.2f%%" $b.annual_return }} · 累计 {{ printf "%.2f%%" $s.total_return }}</div>
+      <div class="tile-note">BL 目标 {{ printf "%.2f%%" $b.annual_return }} · 累计 {{ printf "%.2f%%" $s.total_return }}</div>
     </div>
 
     <div class="tile">
       <div class="tile-label">年化波动</div>
       <div class="tile-value">{{ printf "%.2f" $s.volatility }}<span class="tile-unit">%</span></div>
-      <div class="tile-note">基准 {{ printf "%.2f%%" $b.volatility }}</div>
+      <div class="tile-note">BL 目标 {{ printf "%.2f%%" $b.volatility }}</div>
     </div>
 
     <div class="tile">
       <div class="tile-label">夏普比率</div>
       <div class="tile-value">{{ printf "%.2f" $s.sharpe }}</div>
-      <div class="tile-note">基准 {{ printf "%.2f" $b.sharpe }} · 无风险 {{ $p.sharpe_rf }}</div>
+      <div class="tile-note">BL 目标 {{ printf "%.2f" $b.sharpe }} · 无风险 {{ $p.sharpe_rf }}</div>
     </div>
 
     <div class="tile">
       <div class="tile-label">最大回撤</div>
       <div class="tile-value down">{{ printf "%.2f" $s.max_drawdown }}<span class="tile-unit">%</span></div>
-      <div class="tile-note">基准 {{ printf "%.2f%%" $b.max_drawdown }}</div>
+      <div class="tile-note">BL 目标 {{ printf "%.2f%%" $b.max_drawdown }}</div>
     </div>
   </div>
 </section>
@@ -55,7 +55,7 @@
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">净值与回撤</h2>
-    <span class="section-aside">风险平价 vs 全球 60/40 基准</span>
+    <span class="section-aside">风险平价 vs BL 目标（当前目标历史回放）</span>
   </div>
 
   <div class="sheet">
@@ -63,7 +63,7 @@
       <span>组合净值</span>
       <span>初始 1.0 · 已扣成本</span>
     </div>
-    <div class="chart" data-chart-url="/charts/allocation/nav.json" style="height:320px"></div>
+    <div class="chart" data-chart-url="/charts/allocation/bl-nav.json" style="height:320px"></div>
   </div>
 
   <div class="sheet" style="margin-top:var(--s4)">
@@ -71,10 +71,10 @@
       <span>回撤曲线</span>
       <span>净值距历史高点 · %</span>
     </div>
-    <div class="chart" data-chart-url="/charts/allocation/drawdown.json" style="height:260px"></div>
+    <div class="chart" data-chart-url="/charts/allocation/bl-drawdown.json" style="height:260px"></div>
     <p class="sheet-foot">
-      风险平价的最大回撤 {{ printf "%.2f%%" $s.max_drawdown }}，基准 {{ printf "%.2f%%" $b.max_drawdown }}。
-      回撤更浅来自债券与黄金的缓冲，不代表组合不会跌；当四条腿同时回撤时，风险平价也会失效。
+      风险平价的最大回撤 {{ printf "%.2f%%" $s.max_drawdown }}，BL 目标 {{ printf "%.2f%%" $b.max_drawdown }}。
+      BL 目标是当前目标权重的历史回放（每月回到目标），不是逐期观点业绩；回撤更浅来自债券与黄金的缓冲，不代表组合不会跌。
     </p>
   </div>
 </section>
@@ -150,7 +150,7 @@
     </div>
     <div>
       <h3 class="step-title">最后看代理</h3>
-      <p class="step-text">沪深300 / 标普500 / 5 年国债 / 黄金 ETF 只是资产类别代理，不代表完整可投资范围；共同交易日对齐也会影响结果。</p>
+      <p class="step-text">沪深300 / 科创50 / 5 年国债 / 黄金 ETF 只是资产类别代理，不代表完整可投资范围；共同交易日对齐也会影响结果。</p>
     </div>
   </div>
 

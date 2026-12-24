@@ -1,8 +1,10 @@
 {{ define "main" }}
 
-{{/* 配置概览 = 组合结果看板：指标 → 净值 → 权重/风险 → 相关性 → 回撤 → 明细 → 口径。
-     数据全部来自真实 ETF 回测（data/allocation.json），不使用演示净值。 */}}
-{{ $alloc := index hugo.Data "allocation" }}
+{{/* 配置概览 = 组合看板：风险平价 vs BL 目标（同一四资产、同一区间与成本）。
+     回测数据来自 data/bl-compare.json（由 update_bl 生成），不使用演示净值。
+     BL 目标的历史曲线是「当前目标权重带回历史」的回放，不是逐期观点的业绩。 */}}
+{{ $cmp := index hugo.Data "bl-compare" }}
+{{ $blcfg := index hugo.Data "bl-config" }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <header class="page-head">
@@ -35,45 +37,47 @@
   </div>
 </section>
 
-{{ with $alloc }}
-{{ $s := .metrics.strategy }}
-{{ $b := .metrics.benchmark }}
+{{ with $cmp }}
+{{ $rp := .metrics.risk_parity }}
+{{ $bl := .metrics.bl_target }}
 {{ $p := .parameters }}
-{{ $eq := index (where .weights "asset_class" "权益") 0 }}
-{{ $bd := index (where .weights "asset_class" "固收") 0 }}
-{{ $gd := index (where .weights "asset_class" "黄金") 0 }}
-{{ $gl := index (where .weights "asset_class" "海外权益") 0 }}
+{{ $weights := .weights }}
+{{ $corr := .correlation }}
+{{ $eq := index (where .groups "asset_class" "权益") 0 }}
+{{ $bd := index (where .groups "asset_class" "固收") 0 }}
+{{ $gd := index (where .groups "asset_class" "商品") 0 }}
+{{ $bw := index (where .weights "key" "bond") 0 }}
 
-{{/* ===== 01 回测核心指标 ===== */}}
+{{/* ===== 01 对照核心指标 ===== */}}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">回测核心指标</h2>
+    <h2 class="section-title">对照核心指标</h2>
     <span class="section-aside">{{ .start_date }} 至 {{ .end_date }} · {{ .observations }} 个交易日</span>
   </div>
 
   <div class="tile-grid tile-grid--5">
     <div class="tile">
-      <div class="tile-label">组合年化收益</div>
-      <div class="tile-value up">{{ printf "%.2f" $s.annual_return }}<span class="tile-unit">%</span></div>
-      <div class="tile-note">累计 {{ printf "%.2f%%" $s.total_return }} · 基准 {{ printf "%.2f%%" $b.annual_return }}</div>
+      <div class="tile-label">风险平价年化收益</div>
+      <div class="tile-value up">{{ printf "%.2f" $rp.annual_return }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">BL 目标 {{ printf "%.2f%%" $bl.annual_return }} · 累计 {{ printf "%.2f%%" $rp.total_return }}</div>
     </div>
 
     <div class="tile">
       <div class="tile-label">年化波动率</div>
-      <div class="tile-value">{{ printf "%.2f" $s.volatility }}<span class="tile-unit">%</span></div>
-      <div class="tile-note">60/40 基准 {{ printf "%.2f%%" $b.volatility }}</div>
+      <div class="tile-value">{{ printf "%.2f" $rp.volatility }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">BL 目标 {{ printf "%.2f%%" $bl.volatility }}</div>
     </div>
 
     <div class="tile">
       <div class="tile-label">夏普比率</div>
-      <div class="tile-value">{{ printf "%.2f" $s.sharpe }}</div>
-      <div class="tile-note">基准 {{ printf "%.2f" $b.sharpe }} · 无风险 {{ $p.sharpe_rf }}</div>
+      <div class="tile-value">{{ printf "%.2f" $rp.sharpe }}</div>
+      <div class="tile-note">BL 目标 {{ printf "%.2f" $bl.sharpe }} · 无风险 {{ $p.sharpe_rf }}</div>
     </div>
 
     <div class="tile">
       <div class="tile-label">最大回撤</div>
-      <div class="tile-value down">{{ printf "%.2f" $s.max_drawdown }}<span class="tile-unit">%</span></div>
-      <div class="tile-note">基准 {{ printf "%.2f%%" $b.max_drawdown }}</div>
+      <div class="tile-value down">{{ printf "%.2f" $rp.max_drawdown }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">BL 目标 {{ printf "%.2f%%" $bl.max_drawdown }}</div>
     </div>
 
     <div class="tile">
@@ -84,10 +88,12 @@
   </div>
 
   <p class="ov-call">
-    风险平价把 {{ printf "%.0f%%" $bd.weight }} 的资金给债券，但债券的风险贡献是
-    {{ printf "%+.2f%%" $bd.risk_contribution }}——真正的风险预算主要由权益（{{ printf "%.2f%%" $eq.risk_contribution }}）、
-    海外权益（{{ if $gl }}{{ printf "%.2f%%" $gl.risk_contribution }}{{ else }}—{{ end }}）与黄金（{{ printf "%.2f%%" $gd.risk_contribution }}）分担。
-    这不是模型失灵，而是负相关资产在组合里的正常表现：它压低波动，也意味着收益弹性主要来自另外两条腿。
+    相比风险平价先验，当前 BL 目标把权益从 {{ printf "%.1f%%" $eq.risk_parity }} 调到
+    {{ printf "%.1f%%" $eq.bl_target }}，债券从 {{ printf "%.1f%%" $bd.risk_parity }} 调到
+    {{ printf "%.1f%%" $bd.bl_target }}，黄金从 {{ printf "%.1f%%" $gd.risk_parity }} 调到
+    {{ printf "%.1f%%" $gd.bl_target }}。历史回放里风险平价年化 {{ printf "%.2f%%" $rp.annual_return }}、
+    最大回撤 {{ printf "%.2f%%" $rp.max_drawdown }}；BL 目标年化 {{ printf "%.2f%%" $bl.annual_return }}、
+    最大回撤 {{ printf "%.2f%%" $bl.max_drawdown }}——{{ if gt $bl.annual_return $rp.annual_return }}权益敞口更高，历史年化更高，也换来了更深的回撤{{ else }}权益敞口更高，历史区间收益反而更低、回撤也更深：高配权益买的是收益弹性，不是保证更高回报{{ end }}。
   </p>
 </section>
 
@@ -95,7 +101,7 @@
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">组合净值曲线</h2>
-    <span class="section-aside">风险平价 vs 全球 60/40 基准 · 已扣假设交易成本</span>
+    <span class="section-aside">风险平价 vs BL 目标 · 已扣假设交易成本</span>
   </div>
 
   <div class="sheet">
@@ -103,10 +109,10 @@
       <span>净值</span>
       <span>{{ .start_date }} 起 · 初始 1.0</span>
     </div>
-    <div class="chart" data-chart-url="/charts/allocation/nav.json" style="height:360px"></div>
+    <div class="chart" data-chart-url="/charts/allocation/bl-nav.json" style="height:360px"></div>
     <p class="sheet-foot">
-      黄线是风险平价组合，红线是「30% 沪深300ETF + 30% 标普500ETF + 40% 5 年期国债 ETF」的全球 60/40 基准。
-      两条线的差距主要来自 2022 年与 2024 年的权益回撤段：债券权重把回撤压住，代价是牛市段跟涨不足。
+      黄线是风险平价组合，蓝线是按当前 BL 目标权重每月回到目标的历史回放（不是逐期观点业绩）。
+      同一区间、同一 5bp 成本下，BL 目标承担了更高的波动去换权益弹性，两条线的差距随权益行情放大。
     </p>
   </div>
 </section>
@@ -114,65 +120,66 @@
 {{/* ===== 03 权重与风险 ===== */}}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">权重与风险</h2>
-    <span class="section-aside">最新模型输出 · 截至 {{ .end_date }}</span>
+    <h2 class="section-title">权重与风险贡献</h2>
+    <span class="section-aside">最新模型输出 · 目标设定 {{ or .target_set_at "—" }}</span>
   </div>
 
   <div class="duo">
     <div class="sheet">
       <div class="readout-head">
-        <span>最新模型资金权重</span>
+        <span>资金权重：风险平价 vs BL 目标</span>
         <span>%</span>
       </div>
-      <div class="chart" data-chart-url="/charts/allocation/weights.json" style="height:200px"></div>
+      <div class="chart" data-chart-url="/charts/allocation/bl-weights.json" style="height:220px"></div>
     </div>
 
     <div class="sheet">
       <div class="readout-head">
-        <span>最新风险贡献分解</span>
+        <span>风险贡献：风险平价 vs BL 目标</span>
         <span>{{ $p.lookback_days }} 日 EWMA 协方差</span>
       </div>
-      <div class="chart" data-chart-url="/charts/allocation/risk-contribution.json" style="height:200px"></div>
+      <div class="chart" data-chart-url="/charts/allocation/bl-risk-contribution.json" style="height:220px"></div>
     </div>
   </div>
 
   <p class="section-note">
-    资金权重与风险贡献不是一回事：债券拿 {{ printf "%.0f%%" $bd.weight }} 的钱，风险贡献却是
-    {{ printf "%+.2f%%" $bd.risk_contribution }}。负值不是亏损，而是它与权益负相关、在组合里起到对冲作用；
-    真正决定组合波动的，是权益、海外权益与黄金这几条腿。
+    资金权重与风险贡献不是一回事：风险平价里债券拿 {{ printf "%.0f%%" $bw.risk_parity }} 的钱，风险贡献却是
+    {{ printf "%+.2f%%" $bw.rc_risk_parity }}；BL 目标里债券权重 {{ printf "%.1f%%" $bw.bl_target }}，风险贡献
+    {{ printf "%+.2f%%" $bw.rc_bl_target }}。负值不是亏损，而是它与权益负相关、在组合里起到对冲作用；
+    真正决定组合波动的，是权益与黄金这几条腿。
   </p>
 </section>
 
 {{/* ===== 04 相关性与分散化 ===== */}}
+{{ with $corr }}
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">资产相关性</h2>
-    <span class="section-aside">近 {{ .correlation.window }} 个交易日 · 截至 {{ .correlation.as_of }}</span>
+    <span class="section-aside">{{ .window }} 个交易日 EWMA · 截至 {{ .as_of }}</span>
   </div>
 
   <div class="sheet">
     <div class="readout-head">
       <span>相关性矩阵</span>
-      <span>沪深300 / 标普500 / 5 年国债 / 黄金</span>
+      <span>{{ delimit .labels " / " }}</span>
     </div>
-    <div class="chart" data-chart-url="/charts/allocation/correlation.json" style="height:260px"></div>
+    <div class="chart" data-chart-url="/charts/allocation/bl-correlation.json" style="height:280px"></div>
     <div class="corr-legend">
       <span>反向（分散有效）</span>
       <span class="corr-legend-bar"></span>
       <span>同涨同跌（分散失效）</span>
     </div>
 
-    {{ $eb := .correlation.pairs.equity_bond }}
     <p class="panel-note" style="margin-top:var(--s3); line-height:1.75">
-      股债 {{ printf "%.2f" $eb }}（{{ if lt $eb 0.2 }}对冲仍有效{{ else if lt $eb 0.5 }}开始同向，对冲打折{{ else }}同涨同跌，债券挡不住股票回撤{{ end }}），
-      股金 {{ printf "%.2f" .correlation.pairs.equity_gold }}，
-      债金 {{ printf "%.2f" .correlation.pairs.bond_gold }}{{ with .correlation.pairs.equity_global }}，
-      沪深300 × 标普500 {{ printf "%.2f" . }}{{ end }}。
-      等权组合分散化比率 {{ printf "%.2f" .correlation.diversification_ratio }}——大于 1 表示资产没一起走，分散确实压低了组合波动；
-      这个数字掉到 1.05 附近，风险平价就该降杠杆了。
+      股债 {{ printf "%.2f" .pairs.equity_bond }}（{{ if lt .pairs.equity_bond 0.2 }}对冲仍有效{{ else if lt .pairs.equity_bond 0.5 }}开始同向，对冲打折{{ else }}同涨同跌，债券挡不住股票回撤{{ end }}），
+      股金 {{ printf "%.2f" .pairs.equity_gold }}，
+      债金 {{ printf "%.2f" .pairs.bond_gold }}，
+      沪深300 × 科创50 {{ printf "%.2f" .pairs.equity_growth }}——同属权益，分散有限。
+      等权组合分散化比率 {{ printf "%.2f" .diversification_ratio }}——大于 1 表示资产没一起走，分散确实压低了组合波动。
     </p>
   </div>
 </section>
+{{ end }}
 
 {{/* ===== 05 历史回撤 ===== */}}
 <section class="section">
@@ -184,12 +191,12 @@
   <div class="sheet">
     <div class="readout-head">
       <span>回撤曲线</span>
-      <span>风险平价 vs 60/40 · %</span>
+      <span>风险平价 vs BL 目标 · %</span>
     </div>
-    <div class="chart" data-chart-url="/charts/allocation/drawdown.json" style="height:280px"></div>
+    <div class="chart" data-chart-url="/charts/allocation/bl-drawdown.json" style="height:280px"></div>
     <p class="sheet-foot">
-      最大回撤 {{ printf "%.2f%%" $s.max_drawdown }}，基准 {{ printf "%.2f%%" $b.max_drawdown }}：
-      风险平价把回撤压到基准的三分之一，但这不是「无风险」——债券与黄金同时回撤时，组合仍会跌。
+      风险平价最大回撤 {{ printf "%.2f%%" $rp.max_drawdown }}，BL 目标 {{ printf "%.2f%%" $bl.max_drawdown }}：
+      BL 目标权益敞口更高，回撤更深；这不是说风险平价一定更好，而是你为观点愿意承担多少回撤。
     </p>
   </div>
 </section>
@@ -198,23 +205,35 @@
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">最新权重明细</h2>
-    <span class="section-aside">模型输出 · 不构成个性化配置建议</span>
+    <span class="section-aside">目标设定 {{ or .target_set_at "—" }} · 不构成个性化配置建议</span>
   </div>
 
   <div class="sheet">
     <div class="table-wrap" style="border:0">
       <table class="table" style="min-width:0">
         <thead>
-          <tr><th>资产类别</th><th>代理 ETF</th><th>代码</th><th class="num">资金权重</th><th class="num">风险贡献</th></tr>
+          <tr>
+            <th>资产类别</th>
+            <th>代理 ETF</th>
+            <th class="tbl-center">代码</th>
+            <th class="num">风险平价</th>
+            <th class="num">BL 目标</th>
+            <th class="num">偏离</th>
+            <th class="num">风险贡献·风险平价</th>
+            <th class="num">风险贡献·BL</th>
+          </tr>
         </thead>
         <tbody>
-          {{ range .weights }}
+          {{ range $weights }}
           <tr>
             <td>{{ .asset_class }}</td>
             <td>{{ .name }}</td>
-            <td class="num">{{ .symbol }}</td>
-            <td class="num">{{ printf "%.2f%%" .weight }}</td>
-            <td class="num">{{ printf "%+.2f%%" .risk_contribution }}</td>
+            <td class="tbl-center"><span class="mono">{{ .symbol }}</span></td>
+            <td class="num">{{ printf "%.2f%%" .risk_parity }}</td>
+            <td class="num">{{ printf "%.2f%%" .bl_target }}</td>
+            <td class="num {{ if gt .delta_pp 0 }}up{{ else if lt .delta_pp 0 }}down{{ end }}">{{ printf "%+.2f" .delta_pp }}pp</td>
+            <td class="num">{{ printf "%+.2f%%" .rc_risk_parity }}</td>
+            <td class="num">{{ printf "%+.2f%%" .rc_bl_target }}</td>
           </tr>
           {{ end }}
         </tbody>
@@ -232,12 +251,12 @@
 
   <div class="duo">
     <div class="sheet">
-      <div class="readout-head"><span>回测方法与约束</span><span>{{ $p.strategy }}</span></div>
+      <div class="readout-head"><span>回放方法与约束</span><span>{{ $p.strategy }}</span></div>
       <ul class="section-note" style="padding-left:1.1em;margin-top:var(--s3)">
-        <li>{{ $p.rebalance }}。</li>
-        <li>{{ $p.weight_bounds }}；交易额成本假设 {{ $p.cost_bps }}bp。</li>
-        <li>{{ $p.benchmark }}。</li>
-        <li>使用共同交易日和前复权价格；首月权重只使用此前数据，避免前视偏差。</li>
+        <li>风险平价：{{ $p.rebalance }}；单资产 5%–70%，不加杠杆，成本 {{ $p.cost_bps }}bp。</li>
+        <li>BL 目标：当前已提交目标权重固定，每月回到目标权重；{{ $p.target }}。</li>
+        <li>两者使用同一四资产价格面板、同一区间与前复权价格；首月权重只使用此前数据，避免前视偏差。</li>
+        <li>风险平价没有前视；BL 目标不是逐期观点历史，不能当作历史业绩。</li>
       </ul>
     </div>
 
@@ -246,7 +265,7 @@
       <div class="table-wrap" style="border:0;margin-top:var(--s3)">
         <table class="table" style="min-width:0">
           <tbody>
-            {{ range .sources }}
+            {{ range $blcfg.sources }}
             <tr>
               <td>{{ .name }} <span class="num">{{ .symbol }}</span></td>
               <td>{{ .source }}{{ if .cache }}，本地缓存{{ end }}{{ if .stale }}，可能滞后{{ end }}</td>
@@ -260,13 +279,14 @@
   </div>
 
   <p class="section-note">
-    过往表现不预示未来收益。回测使用 5 年期国债 ETF 与黄金 ETF 作为资产类别代理，
+    {{ .note }}
+    过往表现不预示未来收益。沪深300ETF、科创50ETF、5 年期国债 ETF 与黄金 ETF 只是资产类别代理，
     不代表完整可投资范围；费率、滑点与申赎限制未逐项模拟，结果只用于比较配置逻辑，不构成投资建议。
   </p>
 </section>
 
 {{ else }}
-<p class="notice">配置回测尚未生成。运行 <code>python scripts/update.py --allocation</code> 后展示真实结果；不使用示例数据替代。</p>
+<p class="notice">配置对照尚未生成。运行 <code>python scripts/update.py --bl</code> 后展示真实结果；不使用示例数据替代。</p>
 {{ end }}
 
 {{ end }}

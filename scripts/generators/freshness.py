@@ -43,12 +43,12 @@ SPECS = [
     ("industry", "行业洞察", "date", 12, "日频"),
     ("tech-credit", "科技信用", "as_of", 12, "日频"),
     ("allocation", "组合回测", "generated_at", 12, "日频"),
+    ("bl-compare", "配置对照（BL vs 风险平价）", "generated_at", 12, "日频"),
     ("sample-portfolios", "样本组合", "generated_at", 12, "日频"),
     ("us-curve", "美债曲线与信用利差", "as_of", 12, "日频"),
     ("signals", "每日信号快照", "as_of", 12, "日频"),
     ("cma", "预期收益与压力测试", "as_of", 12, "日频"),
     ("global-macro", "全球宏观", "as_of", 12, "日频"),
-    ("industry-consensus", "行业一致预期", "as_of", 12, "日频"),
 ]
 
 

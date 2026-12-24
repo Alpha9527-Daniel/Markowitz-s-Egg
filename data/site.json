@@ -80,11 +80,6 @@
           "slug": "tech-credit",
           "name": "科技信用",
           "nameEN": "Tech Credit"
-        },
-        {
-          "slug": "consensus",
-          "name": "行业一致预期",
-          "nameEN": "Consensus & Flows"
         }
       ]
     },
@@ -104,6 +99,11 @@
           "slug": "credit",
           "name": "信用观察",
           "nameEN": "Credit Scan"
+        },
+        {
+          "slug": "notes",
+          "name": "固收笔记",
+          "nameEN": "Fixed Income Notes"
         }
       ]
     },
@@ -200,7 +200,6 @@
     "/review/",
     "/macro/global/",
     "/allocation/cma/",
-    "/equity/consensus/",
     "/search/"
   ]
 }

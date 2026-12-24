@@ -273,6 +273,88 @@ def run_backtest(
     }
 
 
+
+def run_target_comparison(
+    prices: pd.DataFrame,
+    target_weights: dict[str, float] | pd.Series,
+    lookback: int = 120,
+    years: int = 5,
+    cost_bps: float = 5.0,
+    ewm_lambda: float = 0.94,
+    max_turnover: float = 0.15,
+    max_weight: float = 0.70,
+    min_weight: float = 0.05,
+    rf: float = DEFAULT_RF,
+) -> dict:
+    """同一价格面板、同一区间与成本下，风险平价与固定目标组合的对照。
+
+    风险平价沿用月度再平衡与单次换手上限；目标组合每月回到固定目标权重，
+    不设换手上限（目标本身已约束在 lo–hi 之间）。历史曲线是「把当前目标
+    带回过去」的回放，不是逐期 BL 观点的可投资业绩。
+    """
+    if lookback < 60:
+        raise ValueError("EWMA 风险平价的滚动窗口不应小于 60 个交易日")
+    if not (0 < min_weight <= max_weight < 1):
+        raise ValueError("权重上下限不合法")
+    if rf < 0:
+        raise ValueError("无风险利率不能为负")
+    if isinstance(target_weights, dict):
+        target = pd.Series(target_weights, dtype=float)
+    else:
+        target = pd.Series(target_weights, dtype=float)
+    target = target.reindex(prices.columns).fillna(0.0)
+    if float(target.sum()) <= 0:
+        raise ValueError("目标权重之和必须为正")
+    target = target / float(target.sum())
+
+    returns = prices.pct_change(fill_method=None).dropna()
+    required = lookback + 60
+    if len(returns) < required:
+        raise ValueError("有效收益样本不足")
+    returns = returns.tail(min(len(returns), lookback + TRADING_DAYS * years))
+
+    def rp_func(history: pd.DataFrame) -> pd.Series:
+        return risk_parity_weights(
+            ewma_covariance(history, lam=ewm_lambda),
+            min_weight=min_weight, max_weight=max_weight,
+        )
+
+    rp = _run_strategy(returns, rp_func, lookback, cost_bps,
+                       max_turnover=max_turnover)
+    target_res = _run_strategy(returns, lambda _: target, lookback, cost_bps)
+    latest_cov = ewma_covariance(returns.iloc[-lookback:], lam=ewm_lambda)
+    rp_w = rp_func(returns.iloc[-lookback:])
+    rp_risk = risk_contributions(rp_w, latest_cov)
+    target_risk = risk_contributions(target, latest_cov)
+
+    rp_dd = rp["nav"] / rp["nav"].cummax() - 1.0
+    tgt_dd = target_res["nav"] / target_res["nav"].cummax() - 1.0
+    return {
+        "risk_parity": rp,
+        "target": target_res,
+        "metrics": {
+            "risk_parity": performance_metrics(rp["returns"], rf=rf),
+            "bl_target": performance_metrics(target_res["returns"], rf=rf),
+        },
+        "current_weights": rp_w,
+        "target_weights": target,
+        "current_risk": rp_risk,
+        "target_risk": target_risk,
+        "drawdown": pd.DataFrame({"risk_parity": rp_dd, "bl_target": tgt_dd}),
+        "start_date": rp["returns"].index[0],
+        "end_date": rp["returns"].index[-1],
+        "observations": len(rp["returns"]),
+        "lookback": lookback,
+        "cost_bps": cost_bps,
+        "ewm_lambda": ewm_lambda,
+        "max_turnover": max_turnover,
+        "max_weight": max_weight,
+        "min_weight": min_weight,
+        "rf": rf,
+        "years": years,
+    }
+
+
 def sensitivity_analysis(
     prices: pd.DataFrame,
     lookback: int = 120,

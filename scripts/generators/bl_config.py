@@ -293,8 +293,8 @@ def build(prices: pd.DataFrame, sources: list[dict], window: int = 500,
         "pair": PAIR,
         "sources": sources,
         "note": (
-            "观点强度以 σ 为单位：0 表示没有观点，后验等于风险平价先验；"
-            "±1 表示认为该观点能实现约 1 个标准差。权重不加杠杆、不做空，单资产 5%–70%。"
+            "观点强度：0 为中性，后验等于风险平价先验；页面分略微 / 明确 / 强烈三档显示，"
+            "越靠两端代表越确信。权重不加杠杆、不做空，单资产 5%–70%。"
         ),
     }
     return payload

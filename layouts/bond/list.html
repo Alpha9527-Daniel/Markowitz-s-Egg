@@ -1,13 +1,13 @@
 {{ define "main" }}
 
-{{/* 固收概览 = 底仓看板：先看曲线位置，再看信用温度，最后落到组合角色。
+{{/* 固收概览 = 底仓看板：利率曲线 → 曲线形态与关键期限 → 债券 ETF 体检 → 信用温度 → 组合角色。
      数据取现成 JSON 字段；口径注释放页尾，不在模板里做派生计算。 */}}
 {{ $bond := index hugo.Data "bond" }}
 {{ $lq := index hugo.Data "liquidity" }}
-{{ $alloc := index hugo.Data "allocation" }}
+{{ $alloc := index hugo.Data "bl-compare" }}
 {{ $credit := index (where $lq.indicators "id" "credit_spread") 0 }}
 {{ $bw := dict }}
-{{ with $alloc }}{{ with index (where .weights "asset_class" "固收") 0 }}{{ $bw = . }}{{ end }}{{ end }}
+{{ with $alloc }}{{ with index (where .weights "key" "bond") 0 }}{{ $bw = . }}{{ end }}{{ end }}
 {{ $base := .Site.Home.RelPermalink }}
 
 <header class="page-head">
@@ -98,54 +98,192 @@
     </div>
   </div>
 
+  {{ with $bond.curve_shape }}
+  <p class="ov-call">
+    近 22 个交易日：2Y {{ printf "%+.1f" .chg_2y_bp }}bp、10Y {{ printf "%+.1f" .chg_10y_bp }}bp，
+    曲线形态为「{{ .label }}」（利差变化 {{ printf "%+.1f" .spread_chg_bp }}bp）。{{ .note }}
+  </p>
+  {{ end }}
+
+  {{ with $bond.curve }}
+  <div class="sheet" style="margin-top:var(--s4)">
+    <div class="readout-head">
+      <span>关键期限读数</span>
+      <span>分位从 2002 年起 · 截至 {{ $bond.as_of }}</span>
+    </div>
+    <div class="table-wrap" style="border:0;margin-top:var(--s3)">
+      <table class="table" style="min-width:0">
+        <thead>
+          <tr>
+            <th>期限</th>
+            <th class="num">到期收益率</th>
+            <th class="num">日变动</th>
+            <th class="num">近 22 日变动</th>
+            <th class="num">历史分位</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range . }}
+          <tr>
+            <td>{{ .label }}</td>
+            <td class="num">{{ printf "%.2f%%" .yield }}</td>
+            <td class="num">{{ printf "%+.1f" .daily_bp }}bp</td>
+            <td class="num">{{ printf "%+.1f" .monthly_bp }}bp</td>
+            <td class="num">{{ printf "%.1f%%" .percentile }}</td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+    <p class="sheet-foot">
+      把 2Y / 5Y / 10Y / 30Y 放在同一张表里看：短端锚定资金与政策利率，长端定价增长、通胀与期限溢价。
+      全线处于历史极低分位时，票息保护很薄，债券的作用更偏向「压波动」而不是「赚票息」。
+    </p>
+  </div>
+  {{ end }}
+
   <p class="section-note">
     读数边界：收益率下行意味着债券价格上涨，但票息空间同时被压缩——这是低利率环境里固收最需要权衡的一对矛盾。
     本站不做久期择时，只在配置层用 5 年期国债 ETF 表达债券仓位。
   </p>
 </section>
 
-{{/* ===== 03 底仓，在组合里的位置 ===== */}}
+{{/* ===== 03 底仓资产体检：5 年国债 ETF ===== */}}
+{{ with $bond.etf }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">底仓资产体检：{{ .name }}</h2>
+    <span class="section-aside">{{ .symbol }} · 截至 {{ .as_of }} · 本地前复权日线</span>
+  </div>
+
+  <div class="tile-grid tile-grid--5">
+    <div class="tile">
+      <div class="tile-label">近 1 年收益</div>
+      <div class="tile-value up">{{ if ne .ret_1y nil }}{{ printf "%.2f" .ret_1y }}<span class="tile-unit">%</span>{{ else }}—{{ end }}</div>
+      <div class="tile-note">前复权价格收益</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">近 3 年年化</div>
+      <div class="tile-value">{{ if ne .ret_3y_ann nil }}{{ printf "%.2f" .ret_3y_ann }}<span class="tile-unit">%</span>{{ else }}—{{ end }}</div>
+      <div class="tile-note">复利年化</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">近 5 年年化</div>
+      <div class="tile-value">{{ if ne .ret_5y_ann nil }}{{ printf "%.2f" .ret_5y_ann }}<span class="tile-unit">%</span>{{ else }}—{{ end }}</div>
+      <div class="tile-note">复利年化</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">近 1 年波动</div>
+      <div class="tile-value">{{ if ne .vol_1y nil }}{{ printf "%.2f" .vol_1y }}<span class="tile-unit">%</span>{{ else }}—{{ end }}</div>
+      <div class="tile-note">年化标准差</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">近 5 年最大回撤</div>
+      <div class="tile-value down">{{ printf "%.2f" .max_drawdown_5y }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">{{ or .max_drawdown_peak "—" }} 至 {{ or .max_drawdown_trough "—" }}</div>
+    </div>
+  </div>
+
+  <div class="duo" style="margin-top:var(--s4)">
+    <div class="sheet">
+      <div class="readout-head">
+        <span>股债 60 日滚动相关性</span>
+        <span>{{ .name }} × 沪深300ETF · 截至 {{ .as_of }}</span>
+      </div>
+      <div class="chart" data-chart-url="/charts/bond/stock-bond-corr.json" style="height:300px"></div>
+      <p class="sheet-foot">
+        当前 60 日相关性 {{ if ne .corr_60d_equity nil }}{{ printf "%+.2f" .corr_60d_equity }}{{ else }}—{{ end }}。
+        滚动相关性在 0 附近来回时，债券的减震作用最稳定；持续为正时（2022 年式的股债双杀），
+        它的对冲效果会打折——这也是为什么组合里还留了黄金。
+      </p>
+    </div>
+
+    <div class="sheet">
+      <div class="readout-head">
+        <span>年度收益</span>
+        <span>前复权 · %</span>
+      </div>
+      <div class="table-wrap" style="border:0;margin-top:var(--s3)">
+        <table class="table" style="min-width:0">
+          <thead>
+            <tr><th>年份</th><th class="num">年度收益</th></tr>
+          </thead>
+          <tbody>
+            {{ range .year_returns }}
+            <tr>
+              <td>{{ .year }}{{ if .partial }} <span class="tbl-sub" style="display:inline">至今</span>{{ end }}</td>
+              <td class="num {{ if ge .return_pct 0.0 }}up{{ else }}down{{ end }}">{{ printf "%+.2f%%" .return_pct }}</td>
+            </tr>
+            {{ end }}
+          </tbody>
+        </table>
+      </div>
+      <p class="sheet-foot">
+        国债 ETF 的收益来自票息与利率变动，不是高弹性资产：过去几年年度回报多在个位数，
+        最大回撤也远小于权益。它的价值不在收益排名，而在于与股票不同步。
+      </p>
+    </div>
+  </div>
+
+  <p class="section-note">
+    口径：{{ .source }}。收益与回撤为价格收益（前复权），不含分红再投资的税费与申赎成本；
+    历史表现不预示未来，利率处于低位时未来票息空间会被压缩。
+  </p>
+</section>
+{{ end }}
+
+{{/* ===== 04 底仓，在组合里的位置 ===== */}}
 {{ with $alloc }}
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">底仓，在组合里的位置</h2>
-    <span class="section-aside">截至 {{ $alloc.end_date }} · <a class="link link-muted" href="{{ $base }}allocation/">配置页的风险平价回测 →</a></span>
+    <span class="section-aside">截至 {{ $alloc.end_date }} · <a class="link link-muted" href="{{ $base }}allocation/">配置页的风险平价对照 →</a></span>
   </div>
 
   <div class="tile-grid">
     <div class="tile">
-      <div class="tile-label">模型债券权重</div>
-      <div class="tile-value">{{ printf "%.0f" $bw.weight }}<span class="tile-unit">%</span></div>
+      <div class="tile-label">风险平价债券权重</div>
+      <div class="tile-value">{{ printf "%.0f" $bw.risk_parity }}<span class="tile-unit">%</span></div>
       <div class="tile-note">{{ $bw.name }} {{ $bw.symbol }}</div>
     </div>
 
     <div class="tile">
-      <div class="tile-label">风险贡献</div>
-      <div class="tile-value">{{ printf "%+.2f" $bw.risk_contribution }}<span class="tile-unit">%</span></div>
+      <div class="tile-label">BL 目标债券权重</div>
+      <div class="tile-value">{{ printf "%.1f" $bw.bl_target }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">当前已提交目标 · 设定 {{ or $alloc.target_set_at "—" }}</div>
+    </div>
+
+    <div class="tile">
+      <div class="tile-label">债券风险贡献<span class="tile-sub">风险平价</span></div>
+      <div class="tile-value">{{ printf "%+.2f" $bw.rc_risk_parity }}<span class="tile-unit">%</span></div>
       <div class="tile-note">负值＝对冲，不是亏损</div>
     </div>
 
     <div class="tile">
-      <div class="tile-label">股债相关性<span class="tile-sub">60 日</span></div>
+      <div class="tile-label">股债相关性<span class="tile-sub">EWMA</span></div>
       <div class="tile-value">{{ printf "%+.2f" $alloc.correlation.pairs.equity_bond }}</div>
       <div class="tile-note">近 {{ $alloc.correlation.window }} 个交易日 · 截至 {{ $alloc.correlation.as_of }}</div>
-    </div>
-
-    <div class="tile">
-      <div class="tile-label">组合年化波动</div>
-      <div class="tile-value">{{ printf "%.2f" $alloc.metrics.strategy.volatility }}<span class="tile-unit">%</span></div>
-      <div class="tile-note">60/40 基准 {{ printf "%.2f%%" $alloc.metrics.benchmark.volatility }}</div>
     </div>
   </div>
 
   <p class="ov-call">
-    债券在这里不是收益来源，而是波动预算：{{ printf "%.0f%%" $bw.weight }} 的资金权重只贡献
-    {{ printf "%+.2f%%" $bw.risk_contribution }} 的风险，靠的是与权益
+    债券在这里不是收益来源，而是波动预算：{{ printf "%.0f%%" $bw.risk_parity }} 的资金权重只贡献
+    {{ printf "%+.2f%%" $bw.rc_risk_parity }} 的风险，靠的是与权益
     {{ printf "%+.2f" $alloc.correlation.pairs.equity_bond }} 的负相关。
     代价是票息被低利率压缩——久期只能当风险敞口管，不做方向择时。
   </p>
 </section>
 {{ end }}
+
+<p class="section-note">
+  继续读：<a class="link" href="{{ $base }}bond/rate/">利率研判</a> ·
+  <a class="link" href="{{ $base }}bond/credit/">信用观察</a> ·
+  <a class="link" href="{{ $base }}bond/notes/">固收笔记（久期、信用与底仓纪律）</a>。
+</p>
 
 <p class="section-note">
   口径：中债国债到期收益率，截至 {{ with $bond }}{{ .as_of }}{{ end }}；信用利差为 5Y AA 中票减 5Y 国债，
