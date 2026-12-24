@@ -1,26 +1,26 @@
 {
-  "as_of": "2026-12-23",
+  "as_of": "2026-12-24",
   "window": {
-    "start": "2026-12-23",
-    "end": "2027-06-21",
+    "start": "2026-12-24",
+    "end": "2027-06-22",
     "days": 180
   },
   "verified": "2026-12-08",
   "feed_meta": {
     "fetched": true,
-    "as_of": "2026-12-23",
+    "as_of": "2026-12-24",
     "source": "wallstreetcn",
-    "raw": 55,
-    "added": 51,
+    "raw": 50,
+    "added": 46,
     "deduped": 4,
     "truncated": 0
   },
-  "total": 75,
-  "high_count": 20,
+  "total": 70,
+  "high_count": 18,
   "sector_count": 56,
   "nearest": {
-    "title": "11月PCE物价指数同比",
-    "label": "12月23日",
+    "title": "圣诞周：美股24日提前收盘、25日休市",
+    "label": "12月24日",
     "days_to": 0
   },
   "categories": [
@@ -29,7 +29,7 @@
       "name": "宏观政策",
       "color": "#ddba4e",
       "desc": "定调流动性、增长与政策方向，影响全市场估值中枢",
-      "count": 23
+      "count": 22
     },
     {
       "key": "tech",
@@ -57,7 +57,7 @@
       "name": "行业主题",
       "color": "#c9a86a",
       "desc": "政策与产业主题催化，如军工、新质生产力",
-      "count": 28
+      "count": 24
     }
   ],
   "months": [
@@ -66,91 +66,6 @@
       "label": "12 月",
       "year": "2026",
       "events": [
-        {
-          "date": "2026-12-23",
-          "date_end": null,
-          "label": "12月23日",
-          "title": "11月PCE物价指数同比",
-          "category": "theme",
-          "category_name": "行业主题",
-          "color": "#c9a86a",
-          "certainty": "确定",
-          "impact": "高",
-          "days_to": 0,
-          "sectors": [
-            "主题催化"
-          ],
-          "logic": "美国 · 21:30 发布。前瞻 | 据美国经济分析局日程，12月23日21时30分公布11月PCE物价指数，这是美联储最看重的通胀指标。彭博经济研究预计同比3.7%（10月为3.8%）、核心PCE为3.4%，为12月加息后首份通胀读数。",
-          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "美国",
-          "time": "21:30",
-          "url": "https://wallstreetcn.com/calendar/US111033/overview"
-        },
-        {
-          "date": "2026-12-23",
-          "date_end": null,
-          "label": "12月23日",
-          "title": "11月PCE物价指数环比",
-          "category": "theme",
-          "category_name": "行业主题",
-          "color": "#c9a86a",
-          "certainty": "确定",
-          "impact": "高",
-          "days_to": 0,
-          "sectors": [
-            "主题催化"
-          ],
-          "logic": "美国 · 21:30 发布。前瞻 | 据美国经济分析局日程，12月23日21时30分公布11月PCE物价指数环比，与个人收入支出、三季度GDP终值同日发布；作为美联储最看重的通胀指标，服务通胀黏性仍是主要看点。",
-          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "美国",
-          "time": "21:30",
-          "url": "https://wallstreetcn.com/calendar/US111046/overview"
-        },
-        {
-          "date": "2026-12-23",
-          "date_end": null,
-          "label": "12月23日",
-          "title": "以色列新总理艾森科特首次会晤特朗普",
-          "category": "theme",
-          "category_name": "行业主题",
-          "color": "#c9a86a",
-          "certainty": "确定",
-          "impact": "中",
-          "days_to": 0,
-          "sectors": [
-            "主题催化"
-          ],
-          "logic": "美国 · 05:00 发布。前瞻 | 据以色列总理办公室，埃森科特将于美东时间12月22日16时（北京23日5时）在海湖庄园与特朗普会面，为其接任后首次会晤，会后即返回以色列。据路透，双方聚焦伊朗核问题、加沙20点和平计划与美以关系修复。",
-          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "美国",
-          "time": "05:00",
-          "url": ""
-        },
-        {
-          "date": "2026-12-23",
-          "date_end": null,
-          "label": "12月23日",
-          "title": "三季度实际GDP年化季环比终值",
-          "category": "macro",
-          "category_name": "宏观政策",
-          "color": "#ddba4e",
-          "certainty": "确定",
-          "impact": "中",
-          "days_to": 0,
-          "sectors": [
-            "全市场",
-            "利率敏感"
-          ],
-          "logic": "美国 · 21:30 发布。前瞻 | 据美国经济分析局日程，12月23日21时30分公布三季度实际GDP年化季环比终值，二次估计为4.3%；11月PCE物价指数同日公布，是圣诞休市前最后一批关键数据。",
-          "watch": "对照接口给出的预期与实际值，观察对全市场、利率敏感的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "美国",
-          "time": "21:30",
-          "url": "https://wallstreetcn.com/calendar/US101000/overview"
-        },
         {
           "date": "2026-12-24",
           "date_end": null,
@@ -161,7 +76,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 1,
+          "days_to": 0,
           "sectors": [
             "全市场"
           ],
@@ -182,7 +97,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 1,
+          "days_to": 0,
           "sectors": [
             "主题催化"
           ],
@@ -194,27 +109,6 @@
           "url": ""
         },
         {
-          "date": "2026-12-24",
-          "date_end": null,
-          "label": "12月24日",
-          "title": "12月19日当周首次申请失业救济人数(万人)",
-          "category": "theme",
-          "category_name": "行业主题",
-          "color": "#c9a86a",
-          "certainty": "确定",
-          "impact": "中",
-          "days_to": 1,
-          "sectors": [
-            "主题催化"
-          ],
-          "logic": "美国 · 21:30 发布。前瞻 | 据美国劳工部日程，12月24日21时30分公布12月19日当周首次申请失业救济人数，彭博经济研究预计18万人，前值18.1万人；续请数据同周公布，圣诞假期前后波动通常被放大。",
-          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "美国",
-          "time": "21:30",
-          "url": "https://wallstreetcn.com/calendar/US121055/overview"
-        },
-        {
           "date": "2026-12-27",
           "date_end": null,
           "label": "12月27日",
@@ -224,7 +118,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 4,
+          "days_to": 3,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -246,7 +140,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 6,
+          "days_to": 5,
           "sectors": [
             "科技产业",
             "成长股"
@@ -268,7 +162,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 6,
+          "days_to": 5,
           "sectors": [
             "科技产业",
             "成长股"
@@ -290,7 +184,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 8,
+          "days_to": 7,
           "sectors": [
             "主题催化"
           ],
@@ -311,7 +205,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 8,
+          "days_to": 7,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -333,7 +227,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 8,
+          "days_to": 7,
           "sectors": [
             "科技产业",
             "成长股"
@@ -355,7 +249,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 8,
+          "days_to": 7,
           "sectors": [
             "主题催化"
           ],
@@ -383,7 +277,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 9,
+          "days_to": 8,
           "sectors": [
             "社会服务",
             "商贸零售",
@@ -402,7 +296,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 9,
+          "days_to": 8,
           "sectors": [
             "主题催化"
           ],
@@ -423,7 +317,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 9,
+          "days_to": 8,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -445,7 +339,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 9,
+          "days_to": 8,
           "sectors": [
             "主题催化"
           ],
@@ -466,7 +360,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 9,
+          "days_to": 8,
           "sectors": [
             "主题催化"
           ],
@@ -487,7 +381,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 11,
+          "days_to": 10,
           "sectors": [
             "主题催化"
           ],
@@ -508,7 +402,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 12,
+          "days_to": 11,
           "sectors": [
             "主题催化"
           ],
@@ -529,7 +423,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 12,
+          "days_to": 11,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -551,7 +445,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 12,
+          "days_to": 11,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -573,7 +467,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 13,
+          "days_to": 12,
           "sectors": [
             "主题催化"
           ],
@@ -594,7 +488,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 13,
+          "days_to": 12,
           "sectors": [
             "主题催化"
           ],
@@ -615,7 +509,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 14,
+          "days_to": 13,
           "sectors": [
             "消费电子",
             "人工智能",
@@ -636,7 +530,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 14,
+          "days_to": 13,
           "sectors": [
             "主题催化"
           ],
@@ -657,7 +551,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 14,
+          "days_to": 13,
           "sectors": [
             "科技产业",
             "成长股"
@@ -679,7 +573,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 14,
+          "days_to": 13,
           "sectors": [
             "主题催化"
           ],
@@ -700,7 +594,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 14,
+          "days_to": 13,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -722,7 +616,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 15,
+          "days_to": 14,
           "sectors": [
             "主题催化"
           ],
@@ -743,7 +637,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 15,
+          "days_to": 14,
           "sectors": [
             "科技产业",
             "成长股"
@@ -765,7 +659,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 15,
+          "days_to": 14,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -787,7 +681,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 15,
+          "days_to": 14,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -809,7 +703,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 15,
+          "days_to": 14,
           "sectors": [
             "主题催化"
           ],
@@ -830,7 +724,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 16,
+          "days_to": 15,
           "sectors": [
             "主题催化"
           ],
@@ -851,7 +745,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 16,
+          "days_to": 15,
           "sectors": [
             "主题催化"
           ],
@@ -872,7 +766,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 16,
+          "days_to": 15,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -894,7 +788,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 17,
+          "days_to": 16,
           "sectors": [
             "主题催化"
           ],
@@ -915,7 +809,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 17,
+          "days_to": 16,
           "sectors": [
             "主题催化"
           ],
@@ -936,7 +830,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 17,
+          "days_to": 16,
           "sectors": [
             "主题催化"
           ],
@@ -957,7 +851,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 20,
+          "days_to": 19,
           "sectors": [
             "主题催化"
           ],
@@ -978,7 +872,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 20,
+          "days_to": 19,
           "sectors": [
             "主题催化"
           ],
@@ -999,7 +893,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 21,
+          "days_to": 20,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1021,7 +915,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 21,
+          "days_to": 20,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1043,7 +937,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 23,
+          "days_to": 22,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1065,7 +959,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 24,
+          "days_to": 23,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1087,7 +981,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 26,
+          "days_to": 25,
           "sectors": [
             "科技产业",
             "成长股"
@@ -1109,7 +1003,7 @@
           "color": "#ddba4e",
           "certainty": "惯例",
           "impact": "中",
-          "days_to": 28,
+          "days_to": 27,
           "sectors": [
             "全市场",
             "出口链",
@@ -1128,7 +1022,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 28,
+          "days_to": 27,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1150,7 +1044,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 28,
+          "days_to": 27,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1172,7 +1066,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 29,
+          "days_to": 28,
           "sectors": [
             "主题催化"
           ],
@@ -1193,7 +1087,7 @@
           "color": "#46bf88",
           "certainty": "惯例",
           "impact": "高",
-          "days_to": 33,
+          "days_to": 32,
           "sectors": [
             "全市场",
             "业绩预增",
@@ -1212,7 +1106,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 34,
+          "days_to": 33,
           "sectors": [
             "贵金属",
             "成长股",
@@ -1239,7 +1133,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 44,
+          "days_to": 43,
           "sectors": [
             "食品饮料",
             "社会服务",
@@ -1260,7 +1154,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 45,
+          "days_to": 44,
           "sectors": [
             "主题催化"
           ],
@@ -1281,7 +1175,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 45,
+          "days_to": 44,
           "sectors": [
             "食品饮料",
             "社会服务"
@@ -1299,7 +1193,7 @@
           "color": "#ddba4e",
           "certainty": "待定",
           "impact": "中",
-          "days_to": 54,
+          "days_to": 53,
           "sectors": [
             "建筑装饰",
             "机械设备",
@@ -1319,7 +1213,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "低",
-          "days_to": 59,
+          "days_to": 58,
           "sectors": [
             "食品饮料",
             "商贸零售"
@@ -1337,7 +1231,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 61,
+          "days_to": 60,
           "sectors": [
             "科技产业",
             "成长股"
@@ -1366,7 +1260,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 68,
+          "days_to": 67,
           "sectors": [
             "通信",
             "消费电子",
@@ -1386,7 +1280,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 68,
+          "days_to": 67,
           "sectors": [
             "传媒",
             "游戏",
@@ -1405,7 +1299,7 @@
           "color": "#ddba4e",
           "certainty": "惯例",
           "impact": "高",
-          "days_to": 72,
+          "days_to": 71,
           "sectors": [
             "全市场",
             "新质生产力",
@@ -1425,7 +1319,7 @@
           "color": "#c9a86a",
           "certainty": "惯例",
           "impact": "高",
-          "days_to": 72,
+          "days_to": 71,
           "sectors": [
             "国防军工",
             "航空装备",
@@ -1445,7 +1339,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 82,
+          "days_to": 81,
           "sectors": [
             "AI 算力",
             "半导体",
@@ -1466,7 +1360,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 82,
+          "days_to": 81,
           "sectors": [
             "食品饮料",
             "家电",
@@ -1486,7 +1380,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 83,
+          "days_to": 82,
           "sectors": [
             "贵金属",
             "成长股",
@@ -1513,7 +1407,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 101,
+          "days_to": 100,
           "sectors": [
             "社会服务",
             "商贸零售",
@@ -1532,7 +1426,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 124,
+          "days_to": 123,
           "sectors": [
             "人工智能",
             "计算机",
@@ -1551,7 +1445,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 125,
+          "days_to": 124,
           "sectors": [
             "贵金属",
             "成长股",
@@ -1570,7 +1464,7 @@
           "color": "#46bf88",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 128,
+          "days_to": 127,
           "sectors": [
             "全市场",
             "高送转",
@@ -1589,7 +1483,7 @@
           "color": "#46bf88",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 128,
+          "days_to": 127,
           "sectors": [
             "全市场",
             "景气验证"
@@ -1614,7 +1508,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 129,
+          "days_to": 128,
           "sectors": [
             "社会服务",
             "航空机场",
@@ -1641,7 +1535,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 160,
+          "days_to": 159,
           "sectors": [
             "半导体",
             "AI 服务器",
@@ -1661,7 +1555,7 @@
           "color": "#ddba4e",
           "certainty": "惯例",
           "impact": "中",
-          "days_to": 163,
+          "days_to": 162,
           "sectors": [
             "出口链",
             "资源品",
@@ -1675,91 +1569,6 @@
   ],
   "events": [
     {
-      "date": "2026-12-23",
-      "date_end": null,
-      "label": "12月23日",
-      "title": "11月PCE物价指数同比",
-      "category": "theme",
-      "category_name": "行业主题",
-      "color": "#c9a86a",
-      "certainty": "确定",
-      "impact": "高",
-      "days_to": 0,
-      "sectors": [
-        "主题催化"
-      ],
-      "logic": "美国 · 21:30 发布。前瞻 | 据美国经济分析局日程，12月23日21时30分公布11月PCE物价指数，这是美联储最看重的通胀指标。彭博经济研究预计同比3.7%（10月为3.8%）、核心PCE为3.4%，为12月加息后首份通胀读数。",
-      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "美国",
-      "time": "21:30",
-      "url": "https://wallstreetcn.com/calendar/US111033/overview"
-    },
-    {
-      "date": "2026-12-23",
-      "date_end": null,
-      "label": "12月23日",
-      "title": "11月PCE物价指数环比",
-      "category": "theme",
-      "category_name": "行业主题",
-      "color": "#c9a86a",
-      "certainty": "确定",
-      "impact": "高",
-      "days_to": 0,
-      "sectors": [
-        "主题催化"
-      ],
-      "logic": "美国 · 21:30 发布。前瞻 | 据美国经济分析局日程，12月23日21时30分公布11月PCE物价指数环比，与个人收入支出、三季度GDP终值同日发布；作为美联储最看重的通胀指标，服务通胀黏性仍是主要看点。",
-      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "美国",
-      "time": "21:30",
-      "url": "https://wallstreetcn.com/calendar/US111046/overview"
-    },
-    {
-      "date": "2026-12-23",
-      "date_end": null,
-      "label": "12月23日",
-      "title": "以色列新总理艾森科特首次会晤特朗普",
-      "category": "theme",
-      "category_name": "行业主题",
-      "color": "#c9a86a",
-      "certainty": "确定",
-      "impact": "中",
-      "days_to": 0,
-      "sectors": [
-        "主题催化"
-      ],
-      "logic": "美国 · 05:00 发布。前瞻 | 据以色列总理办公室，埃森科特将于美东时间12月22日16时（北京23日5时）在海湖庄园与特朗普会面，为其接任后首次会晤，会后即返回以色列。据路透，双方聚焦伊朗核问题、加沙20点和平计划与美以关系修复。",
-      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "美国",
-      "time": "05:00",
-      "url": ""
-    },
-    {
-      "date": "2026-12-23",
-      "date_end": null,
-      "label": "12月23日",
-      "title": "三季度实际GDP年化季环比终值",
-      "category": "macro",
-      "category_name": "宏观政策",
-      "color": "#ddba4e",
-      "certainty": "确定",
-      "impact": "中",
-      "days_to": 0,
-      "sectors": [
-        "全市场",
-        "利率敏感"
-      ],
-      "logic": "美国 · 21:30 发布。前瞻 | 据美国经济分析局日程，12月23日21时30分公布三季度实际GDP年化季环比终值，二次估计为4.3%；11月PCE物价指数同日公布，是圣诞休市前最后一批关键数据。",
-      "watch": "对照接口给出的预期与实际值，观察对全市场、利率敏感的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "美国",
-      "time": "21:30",
-      "url": "https://wallstreetcn.com/calendar/US101000/overview"
-    },
-    {
       "date": "2026-12-24",
       "date_end": null,
       "label": "12月24日",
@@ -1769,7 +1578,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 1,
+      "days_to": 0,
       "sectors": [
         "全市场"
       ],
@@ -1790,7 +1599,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 1,
+      "days_to": 0,
       "sectors": [
         "主题催化"
       ],
@@ -1802,27 +1611,6 @@
       "url": ""
     },
     {
-      "date": "2026-12-24",
-      "date_end": null,
-      "label": "12月24日",
-      "title": "12月19日当周首次申请失业救济人数(万人)",
-      "category": "theme",
-      "category_name": "行业主题",
-      "color": "#c9a86a",
-      "certainty": "确定",
-      "impact": "中",
-      "days_to": 1,
-      "sectors": [
-        "主题催化"
-      ],
-      "logic": "美国 · 21:30 发布。前瞻 | 据美国劳工部日程，12月24日21时30分公布12月19日当周首次申请失业救济人数，彭博经济研究预计18万人，前值18.1万人；续请数据同周公布，圣诞假期前后波动通常被放大。",
-      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "美国",
-      "time": "21:30",
-      "url": "https://wallstreetcn.com/calendar/US121055/overview"
-    },
-    {
       "date": "2026-12-27",
       "date_end": null,
       "label": "12月27日",
@@ -1832,7 +1620,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 4,
+      "days_to": 3,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -1854,7 +1642,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 6,
+      "days_to": 5,
       "sectors": [
         "科技产业",
         "成长股"
@@ -1876,7 +1664,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 6,
+      "days_to": 5,
       "sectors": [
         "科技产业",
         "成长股"
@@ -1898,7 +1686,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 8,
+      "days_to": 7,
       "sectors": [
         "主题催化"
       ],
@@ -1919,7 +1707,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 8,
+      "days_to": 7,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -1941,7 +1729,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 8,
+      "days_to": 7,
       "sectors": [
         "科技产业",
         "成长股"
@@ -1963,7 +1751,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 8,
+      "days_to": 7,
       "sectors": [
         "主题催化"
       ],
@@ -1984,7 +1772,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 9,
+      "days_to": 8,
       "sectors": [
         "社会服务",
         "商贸零售",
@@ -2003,7 +1791,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 9,
+      "days_to": 8,
       "sectors": [
         "主题催化"
       ],
@@ -2024,7 +1812,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 9,
+      "days_to": 8,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2046,7 +1834,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 9,
+      "days_to": 8,
       "sectors": [
         "主题催化"
       ],
@@ -2067,7 +1855,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 9,
+      "days_to": 8,
       "sectors": [
         "主题催化"
       ],
@@ -2088,7 +1876,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 11,
+      "days_to": 10,
       "sectors": [
         "主题催化"
       ],
@@ -2109,7 +1897,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 12,
+      "days_to": 11,
       "sectors": [
         "主题催化"
       ],
@@ -2130,7 +1918,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 12,
+      "days_to": 11,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2152,7 +1940,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 12,
+      "days_to": 11,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2174,7 +1962,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 13,
+      "days_to": 12,
       "sectors": [
         "主题催化"
       ],
@@ -2195,7 +1983,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 13,
+      "days_to": 12,
       "sectors": [
         "主题催化"
       ],
@@ -2216,7 +2004,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 14,
+      "days_to": 13,
       "sectors": [
         "消费电子",
         "人工智能",
@@ -2237,7 +2025,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 14,
+      "days_to": 13,
       "sectors": [
         "主题催化"
       ],
@@ -2258,7 +2046,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 14,
+      "days_to": 13,
       "sectors": [
         "科技产业",
         "成长股"
@@ -2280,7 +2068,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 14,
+      "days_to": 13,
       "sectors": [
         "主题催化"
       ],
@@ -2301,7 +2089,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 14,
+      "days_to": 13,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2323,7 +2111,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 15,
+      "days_to": 14,
       "sectors": [
         "主题催化"
       ],
@@ -2344,7 +2132,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 15,
+      "days_to": 14,
       "sectors": [
         "科技产业",
         "成长股"
@@ -2366,7 +2154,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 15,
+      "days_to": 14,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2388,7 +2176,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 15,
+      "days_to": 14,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2410,7 +2198,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 15,
+      "days_to": 14,
       "sectors": [
         "主题催化"
       ],
@@ -2431,7 +2219,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 16,
+      "days_to": 15,
       "sectors": [
         "主题催化"
       ],
@@ -2452,7 +2240,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 16,
+      "days_to": 15,
       "sectors": [
         "主题催化"
       ],
@@ -2473,7 +2261,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 16,
+      "days_to": 15,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2495,7 +2283,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 17,
+      "days_to": 16,
       "sectors": [
         "主题催化"
       ],
@@ -2516,7 +2304,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 17,
+      "days_to": 16,
       "sectors": [
         "主题催化"
       ],
@@ -2537,7 +2325,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 17,
+      "days_to": 16,
       "sectors": [
         "主题催化"
       ],
@@ -2558,7 +2346,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 20,
+      "days_to": 19,
       "sectors": [
         "主题催化"
       ],
@@ -2579,7 +2367,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 20,
+      "days_to": 19,
       "sectors": [
         "主题催化"
       ],
@@ -2600,7 +2388,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 21,
+      "days_to": 20,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2622,7 +2410,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 21,
+      "days_to": 20,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2644,7 +2432,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 23,
+      "days_to": 22,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2666,7 +2454,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 24,
+      "days_to": 23,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2688,7 +2476,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 26,
+      "days_to": 25,
       "sectors": [
         "科技产业",
         "成长股"
@@ -2710,7 +2498,7 @@
       "color": "#ddba4e",
       "certainty": "惯例",
       "impact": "中",
-      "days_to": 28,
+      "days_to": 27,
       "sectors": [
         "全市场",
         "出口链",
@@ -2729,7 +2517,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 28,
+      "days_to": 27,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2751,7 +2539,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 28,
+      "days_to": 27,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2773,7 +2561,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 29,
+      "days_to": 28,
       "sectors": [
         "主题催化"
       ],
@@ -2794,7 +2582,7 @@
       "color": "#46bf88",
       "certainty": "惯例",
       "impact": "高",
-      "days_to": 33,
+      "days_to": 32,
       "sectors": [
         "全市场",
         "业绩预增",
@@ -2813,7 +2601,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 34,
+      "days_to": 33,
       "sectors": [
         "贵金属",
         "成长股",
@@ -2833,7 +2621,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 44,
+      "days_to": 43,
       "sectors": [
         "食品饮料",
         "社会服务",
@@ -2854,7 +2642,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 45,
+      "days_to": 44,
       "sectors": [
         "主题催化"
       ],
@@ -2875,7 +2663,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 45,
+      "days_to": 44,
       "sectors": [
         "食品饮料",
         "社会服务"
@@ -2893,7 +2681,7 @@
       "color": "#ddba4e",
       "certainty": "待定",
       "impact": "中",
-      "days_to": 54,
+      "days_to": 53,
       "sectors": [
         "建筑装饰",
         "机械设备",
@@ -2913,7 +2701,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "低",
-      "days_to": 59,
+      "days_to": 58,
       "sectors": [
         "食品饮料",
         "商贸零售"
@@ -2931,7 +2719,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 61,
+      "days_to": 60,
       "sectors": [
         "科技产业",
         "成长股"
@@ -2953,7 +2741,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 68,
+      "days_to": 67,
       "sectors": [
         "通信",
         "消费电子",
@@ -2973,7 +2761,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 68,
+      "days_to": 67,
       "sectors": [
         "传媒",
         "游戏",
@@ -2992,7 +2780,7 @@
       "color": "#ddba4e",
       "certainty": "惯例",
       "impact": "高",
-      "days_to": 72,
+      "days_to": 71,
       "sectors": [
         "全市场",
         "新质生产力",
@@ -3012,7 +2800,7 @@
       "color": "#c9a86a",
       "certainty": "惯例",
       "impact": "高",
-      "days_to": 72,
+      "days_to": 71,
       "sectors": [
         "国防军工",
         "航空装备",
@@ -3032,7 +2820,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 82,
+      "days_to": 81,
       "sectors": [
         "AI 算力",
         "半导体",
@@ -3053,7 +2841,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 82,
+      "days_to": 81,
       "sectors": [
         "食品饮料",
         "家电",
@@ -3073,7 +2861,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 83,
+      "days_to": 82,
       "sectors": [
         "贵金属",
         "成长股",
@@ -3093,7 +2881,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 101,
+      "days_to": 100,
       "sectors": [
         "社会服务",
         "商贸零售",
@@ -3112,7 +2900,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 124,
+      "days_to": 123,
       "sectors": [
         "人工智能",
         "计算机",
@@ -3131,7 +2919,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 125,
+      "days_to": 124,
       "sectors": [
         "贵金属",
         "成长股",
@@ -3150,7 +2938,7 @@
       "color": "#46bf88",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 128,
+      "days_to": 127,
       "sectors": [
         "全市场",
         "高送转",
@@ -3169,7 +2957,7 @@
       "color": "#46bf88",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 128,
+      "days_to": 127,
       "sectors": [
         "全市场",
         "景气验证"
@@ -3187,7 +2975,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 129,
+      "days_to": 128,
       "sectors": [
         "社会服务",
         "航空机场",
@@ -3207,7 +2995,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 160,
+      "days_to": 159,
       "sectors": [
         "半导体",
         "AI 服务器",
@@ -3227,7 +3015,7 @@
       "color": "#ddba4e",
       "certainty": "惯例",
       "impact": "中",
-      "days_to": 163,
+      "days_to": 162,
       "sectors": [
         "出口链",
         "资源品",
@@ -3242,6 +3030,6 @@
     "惯例": "按历年规律给出的代表日，具体日期待官方公布",
     "待定": "已宣布将举办，具体日期尚未公布"
   },
-  "judge": "未来 180 天共 75 个事件，其中 20 个高影响；最近的是「11月PCE物价指数同比」（12月23日）。",
+  "judge": "未来 180 天共 70 个事件，其中 18 个高影响；最近的是「圣诞周：美股24日提前收盘、25日休市」（12月24日）。",
   "note": "人工清单的日期来自官方公告与主办方公布（2026-12-08 核实）：节假日依国务院 2027 放假安排，FOMC 依美联储 2027 会议日程，CES / MWC / GTC / COMPUTEX 依主办方公布日期；标注「惯例」的按历年规律给代表日、「待定」的以官方公告为准。其余卡片由华尔街见闻财经日历自动抓取（卡片标「抓取」），只保留 3 星以上、按标题去重，板块方向为宽口径归类、逻辑为接口原文，不代表人工核实的板块判断。影响板块与观察方向是研究性梳理，不构成对涨跌的预测或投资建议；事件驱动的实质是「预期先于事实」，催化窗口常在事件前，落地后需防兑现回落。"
 }
