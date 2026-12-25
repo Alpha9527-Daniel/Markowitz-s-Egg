@@ -176,18 +176,6 @@ collections:
       - { label: "摘要", name: "summary", widget: "text", required: false }
       - { label: "正文", name: "body", widget: "markdown" }
 
-  - name: "commodity_alternatives"
-    label: "商品 · 另类资产"
-    folder: "content/commodity/alternatives"
-    create: true
-    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
-    fields:
-      - { label: "标题", name: "title", widget: "string" }
-      - { label: "发布日期", name: "date", widget: "datetime", format: "YYYY-MM-DD" }
-      - { label: "标签", name: "tags", widget: "list", required: false, default: [] }
-      - { label: "摘要", name: "summary", widget: "text", required: false }
-      - { label: "正文", name: "body", widget: "markdown" }
-
   # —— 配置 ——
   - name: "allocation_framework"
     label: "配置 · 配置框架"

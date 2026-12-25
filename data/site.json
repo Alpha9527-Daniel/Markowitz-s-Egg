@@ -99,20 +99,15 @@
           "slug": "credit",
           "name": "信用观察",
           "nameEN": "Credit Scan"
-        },
-        {
-          "slug": "notes",
-          "name": "固收笔记",
-          "nameEN": "Fixed Income Notes"
         }
       ]
     },
     {
       "name": "商品",
-      "nameEN": "Commodity & Alternatives",
+      "nameEN": "Commodity",
       "slug": "commodity",
       "icon": "🏭",
-      "description": "通胀对冲、周期反转、另类资产定价。",
+      "description": "通胀对冲与周期反转。",
       "subs": [
         {
           "slug": "energy",
@@ -123,11 +118,6 @@
           "slug": "metal",
           "name": "金属",
           "nameEN": "Metal"
-        },
-        {
-          "slug": "alternatives",
-          "name": "另类资产",
-          "nameEN": "Alternatives"
         }
       ]
     },

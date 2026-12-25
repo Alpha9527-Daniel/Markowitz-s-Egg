@@ -17,7 +17,7 @@ date: 2026-11-22
 | 宏观 | Macro Vision | 判断周期、流动性、政策、利率环境 |
 | 权益 | Equity Research | 股票资产的估值、行业、主题、风格研究 |
 | 固收 | Fixed Income | 底仓资产与收益确定性 |
-| 商品 | Commodity & Alternatives | 通胀对冲与另类资产 |
+| 商品 | Commodity | 通胀对冲与周期反转 |
 | 配置 | Portfolio Strategy | 组合构建、再平衡与风控 |
 | 随想 | Investment Thoughts | 投资认知与经验复盘 |
 
