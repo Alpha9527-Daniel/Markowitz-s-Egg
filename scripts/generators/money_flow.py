@@ -196,7 +196,6 @@ def build(fin_cache: Path, money_csv: Path, out_json: Path, charts_dir: Path,
         m1, m2, m0 = float(last["m1"]), float(last["m2"]), float(last["m0"])
         sc = m1 - m2
         sc12 = (float(prev12["m1"]) - float(prev12["m2"])) if prev12 is not None else None
-        payload["as_of"] = last["date"].strftime("%Y-%m")
         payload["money"] = {
             "as_of": last["date"].strftime("%Y-%m"),
             "items": [
@@ -226,8 +225,6 @@ def build(fin_cache: Path, money_csv: Path, out_json: Path, charts_dir: Path,
             "flow": round(float(last["flow"]) / 1e4, 2),
             "yoy": round(yoy, 1) if yoy is not None else None,
         }
-        if not payload["as_of"]:
-            payload["as_of"] = last["date"].strftime("%Y-%m")
 
     if len(dep):
         d = dep.dropna(subset=["yoy"]).sort_values("date")
@@ -239,6 +236,18 @@ def build(fin_cache: Path, money_csv: Path, out_json: Path, charts_dir: Path,
             "yoy": round(float(last["yoy"]), 2),
             "chg_12m": round(float(last["yoy"]) - base, 2) if base is not None else None,
         }
+
+    # 顶层 as_of 取三个子源（货币供应 / 社融 / 存款）的最新月份，
+    # 而非「货币供应优先、否则补」，避免本地货币供应缓存比社融/存款旧时锁死在旧月份。
+    _asof_dates = []
+    if payload.get("money", {}).get("as_of"):
+        _asof_dates.append(payload["money"]["as_of"])
+    if payload.get("financing", {}).get("social", {}).get("as_of"):
+        _asof_dates.append(payload["financing"]["social"]["as_of"])
+    if payload.get("financing", {}).get("deposit", {}).get("as_of"):
+        _asof_dates.append(payload["financing"]["deposit"]["as_of"])
+    if _asof_dates:
+        payload["as_of"] = max(_asof_dates)
 
     # ---------- 点评 ----------
     judges = []

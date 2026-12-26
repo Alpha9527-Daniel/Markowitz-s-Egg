@@ -233,8 +233,18 @@ def build(cache_dir: Path, out_json: Path, charts_dir: Path,
         return {"name": name, "value": round(v, ndigits),
                 "date": d["日期"].iloc[-1].strftime("%Y-%m-%d"), "chg_1y": chg}
 
+    # 顶层 as_of 取各子源（中间价 / 离岸 CNH / 日元 / 欧元交叉盘）的最新日期，
+    # 而非固定用美元中间价日期，避免离岸或交叉盘比中间价更新时被锁死。
+    _asof_dates = [last_date.strftime("%Y-%m-%d")]
+    if len(c):
+        _asof_dates.append(c["日期"].iloc[-1].strftime("%Y-%m-%d"))
+    for _fr in (usdjpy, eurusd):
+        if _fr is not None and not _fr.empty:
+            _asof_dates.append(_fr["日期"].iloc[-1].strftime("%Y-%m-%d"))
+    as_of_date = max(_asof_dates)
+
     payload: Dict[str, Any] = {
-        "as_of": last_date.strftime("%Y-%m-%d"),
+        "as_of": as_of_date,
         "value": round(last, 4),
         "cnh": round(c_last, 4) if c_last is not None else None,
         "spread_pips": spread,

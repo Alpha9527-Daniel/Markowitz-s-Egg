@@ -40,9 +40,15 @@ def build_payload(ccidx_daily: pd.DataFrame, spot_daily: pd.DataFrame,
     spot_m = to_monthly(spot_daily)
     ccidx_m = to_monthly(ccidx_daily)
 
+    # 顶层 as_of 取两条腿（现货指数 / 中证商品期货指数）的最新月份，
+    # 而非固定用现货指数日期，避免可投资指数比现货指数更新时被锁死。
+    _asof_dates = [d for d in (
+        f"{spot_m.index[-1]:%Y-%m}" if len(spot_m) else "",
+        f"{ccidx_m.index[-1]:%Y-%m}" if len(ccidx_m) else "",
+    ) if d]
     payload: dict = {
         "updated": updated,
-        "as_of": f"{spot_m.index[-1]:%Y-%m}" if len(spot_m) else "",
+        "as_of": max(_asof_dates) if _asof_dates else "",
         "note": ("商品轴只看方向：6 个月动量的符号决定「商品在涨还是在跌」，"
                  "绝对点位因两条序列基期不同不可比。长历史用现货价格指数，"
                  "当下位置用可投资的中证商品期货指数交叉验证。"),
