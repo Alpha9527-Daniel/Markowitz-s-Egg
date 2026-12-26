@@ -372,7 +372,17 @@ def build(
             "tight": tight, "wide": wide, "premium_chg": prem_chg,
         }
 
-    payload["as_of"] = payload.get("as_of") or (cred["date"].max().strftime("%Y-%m-%d") if len(cred) else None)
+    # 顶层 as_of 取各子数据的最新日期（资金面、信用利差、分等级阶梯），
+    # 而非「资金面优先、否则信用」，避免离线命中旧缓存时停在过期日期。
+    _asof_dates = []
+    _ind_asof = [i.get("as_of") for i in indicators if i.get("as_of")]
+    _asof_dates.extend(_ind_asof)
+    if len(cred):
+        _asof_dates.append(cred["date"].max().strftime("%Y-%m-%d"))
+    _ladder = payload.get("credit_ladder") or {}
+    if _ladder.get("as_of"):
+        _asof_dates.append(_ladder["as_of"])
+    payload["as_of"] = max(_asof_dates) if _asof_dates else None
     # DR 的两条口径说明跟着走廊图走（页面在 /macro/rate/），本页只留信用端的
     payload["dr_limitations"] = [
         "DR001 / DR007 用的是银银间回购定盘利率（FDR001 / FDR007），不是存款类机构质押式回购加权平均；日间差 0–5bp，方向一致但水平不可直接等同",
