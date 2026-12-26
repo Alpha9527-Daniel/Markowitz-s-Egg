@@ -1052,6 +1052,19 @@ ul.section-note li::marker { color: var(--gold); }
 .tag--up { color: var(--up); border-color: rgba(240, 96, 87, 0.5); }
 .tag--down { color: var(--down); border-color: rgba(70, 191, 136, 0.5); }
 .tag--ok { color: var(--down); border-color: rgba(70, 191, 136, 0.5); }
+
+/* 组合漂移仪表：买卖动作标签（红涨绿跌口径：买入=加仓方向用红，卖出=减仓用绿） */
+.side-tag {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border: var(--rule-hair) solid var(--rule);
+  white-space: nowrap;
+}
+.side-tag--buy { color: var(--up); border-color: rgba(240, 96, 87, 0.5); }
+.side-tag--sell { color: var(--down); border-color: rgba(70, 191, 136, 0.5); }
 .tag--gap { color: var(--warn); border-color: rgba(234, 183, 92, 0.5); }
 
 /* ---------- 页签 ---------- */

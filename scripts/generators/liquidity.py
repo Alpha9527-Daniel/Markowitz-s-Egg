@@ -20,7 +20,11 @@ from typing import Any, Dict
 
 import pandas as pd
 
-from fetchers.liquidity_data import fetch_credit_spread, fetch_repo_fixing
+from fetchers.liquidity_data import (
+    fetch_credit_spread,
+    fetch_repo_fixing,
+    fetch_credit_ladder,
+)
 
 GOLD = "#ddba4e"
 GOLD_DIM = "rgba(221, 186, 78, 0.16)"
@@ -112,6 +116,7 @@ def build(
 ) -> Dict[str, Any]:
     fdr, fdr_meta = fetch_repo_fixing(cache_dir, use_cache=use_cache, offline=offline)
     cred, cred_meta = fetch_credit_spread(cache_dir, use_cache=use_cache, offline=offline)
+    ladder, ladder_meta = fetch_credit_ladder(cache_dir, use_cache=use_cache, offline=offline)
 
     indicators: list[dict] = []
     payload: Dict[str, Any] = {"as_of": None, "indicators": [], "regime": None}
@@ -268,6 +273,71 @@ def build(
 
     payload["indicators"] = indicators
 
+    # ---------- 分等级利差阶梯 ----------
+    # 等级阶梯回答「资质下沉发生在哪一档」：AAA+ 到 A 的相邻利差走阔，
+    # 越靠近低等级走阔越多，说明信用收缩在向资质弱的尾部传导；若只有高等级走阔、
+    # 低等级不动，更可能是流动性冲击而非违约风险重定价。
+    rank_labels = [
+        ("aaap", "AAA+"), ("aaa", "AAA"), ("aap", "AA+"),
+        ("aa", "AA"), ("aam", "AA-"), ("ap", "A+"), ("a", "A"),
+    ]
+    if len(ladder) > 10:
+        ld = ladder.set_index("date").sort_index()
+        # 用国债做基准（从 cred 里取 gb），算每个等级对国债的利差（bp）
+        gb = None
+        if len(cred) and "gb" in cred.columns:
+            gb_series = cred.set_index("date")["gb"]
+            gb = gb_series.reindex(ld.index, method="ffill")
+        latest = ld.iloc[-1]
+        steps: list[dict] = []
+        prev_yield: float | None = None
+        for key, label in rank_labels:
+            if key not in ld.columns:
+                continue
+            yld = float(latest[key]) if pd.notna(latest[key]) else None
+            if yld is None:
+                continue
+            spread_vs_gb = (yld - float(gb.iloc[-1])) * 100 if (gb is not None and pd.notna(gb.iloc[-1])) else None
+            # 相邻等级利差（对更高一档的溢价）
+            adj = (yld - prev_yield) * 100 if prev_yield is not None else None
+            steps.append({
+                "key": key,
+                "label": label,
+                "yield": round(yld, 4),
+                "spread_vs_gb": round(spread_vs_gb, 1) if spread_vs_gb is not None else None,
+                "step_bp": round(adj, 1) if adj is not None else None,
+            })
+            prev_yield = yld
+        # 阶梯是否在「向尾部走阔」：看 AA 相对 AAA 的溢价（等级溢价）与 AA- 相对 AA
+        ladder_as_of = ld.index[-1].strftime("%Y-%m-%d")
+        ladder_payload = {
+            "as_of": ladder_as_of,
+            "tenor": "5Y",
+            "steps": steps,
+            "note": (
+                "分等级中票（CP/MTN）曲线，同一品种内比较，剔除品种差异后，「AAA+ → A」的相邻利差"
+                "反映的是纯粹的资质下沉定价。窗口同样受 chinamoney 近 3 个月限制，回答「最近是否在恶化」，"
+                "不是历史分位。"
+            ),
+            "source": ladder_meta.get("source", "中债中票分等级曲线"),
+        }
+        payload["credit_ladder"] = ladder_payload
+
+        if charts_dir:
+            dates = [d.strftime("%m-%d") for d in ld.index]
+            series = []
+            for key, label in rank_labels:
+                if key not in ld.columns:
+                    continue
+                series.append({
+                    "name": label, "type": "line",
+                    "data": [round(float(v), 2) if pd.notna(v) else None for v in ld[key]],
+                    "showSymbol": False,
+                    "lineStyle": {"width": 1.2},
+                })
+            opt = _line_option(dates, series, "到期收益率 %")
+            write_json(charts_dir / "credit-ladder.json", _clean(opt))
+
     # ---------- 两层合读 ----------
     fd = next((i for i in indicators if i["id"] == "fdr007"), None)
     cs = next((i for i in indicators if i["id"] == "credit_spread"), None)
@@ -313,6 +383,8 @@ def build(
         "信用利差只有近 3 个月历史：chinamoney 收盘曲线只开放最近 3 个月，"
         "bond_china_yield 能给一年但连续调用会被限流返回空表。所以利差分位是近 3 个月口径，"
         "不能当历史极值读——它回答的是「最近是否在恶化」，不是「处于历史什么位置」",
+        "分等级阶梯用「中短期票据」单一品种做横向比较，剔除了中票 vs 企业债 vs 二永的品种差异；"
+        "城投、二永等其它品种的信用分化未单独建模，阶梯只覆盖同一品种内的资质分层",
     ]
 
     if snapshot_target:

@@ -242,6 +242,66 @@
   </div>
 </section>
 
+{{/* ===== 06b 组合漂移仪表 ===== */}}
+{{ $rb := index hugo.Data "bl-rebalance" }}
+{{ with $rb }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">组合漂移仪表</h2>
+    <span class="section-aside">目标设定 {{ .target.set_at }} · 对比上一期 · 单边换手 {{ printf "%.2f" .turnover_pp }}pp</span>
+  </div>
+
+  {{/* 三条腿的漂移：目标 vs 上一期 vs 风险平价先验 */}}
+  <div class="sheet">
+    <div class="readout-head">
+      <span>从上一期到目标的漂移（百分点）</span>
+      <span>基准 = {{ .baseline }}</span>
+    </div>
+    <div class="table-wrap" style="border:0">
+      <table class="table" style="min-width:0">
+        <thead>
+          <tr>
+            <th>资产</th>
+            <th class="tbl-center">代码</th>
+            <th class="num">风险平价先验</th>
+            <th class="num">上一期</th>
+            <th class="num">BL 目标</th>
+            <th class="num">漂移 (pp)</th>
+            <th>动作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .actions }}
+          <tr>
+            <td>{{ .name }}</td>
+            <td class="tbl-center"><span class="mono">{{ .code }}</span></td>
+            <td class="num">{{ printf "%.2f%%" (mul .prior 100) }}</td>
+            <td class="num">{{ printf "%.2f%%" (mul .from 100) }}</td>
+            <td class="num">{{ printf "%.2f%%" (mul .to 100) }}</td>
+            <td class="num {{ if gt .delta_pp 0 }}up{{ else if lt .delta_pp 0 }}down{{ end }}">{{ printf "%+.2f" .delta_pp }}</td>
+            <td><span class="side-tag side-tag--{{ .side }}">{{ if eq .side "buy" }}买入{{ else }}卖出{{ end }}</span></td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="ov-call">
+    最大的动作是把科创50ETF 从上一期的 {{ with (index (where .actions "key" "growth") 0) }}{{ printf "%.2f%%" (mul .from 100) }}{{ end }} 提到
+    {{ with (index (where .actions "key" "growth") 0) }}{{ printf "%.2f%%" (mul .to 100) }}{{ end }}，同时压缩债券与黄金；
+    单边换手 {{ printf "%.2f" .turnover_pp }}pp，对应约 {{ printf "%.0f" (mul .turnover_pp 5) }}bp 的再平衡成本（按 5bp 单边估算）。
+  </p>
+
+  {{/* 时效警示：目标多久没变 */}}
+  <p class="section-note">
+    口径：这里的「漂移」是 <b>目标 − 上一期</b>，不是目标 − 当前真实持仓；真实持仓还受期间涨跌与是否实际执行调仓影响。
+    目标于 {{ .target.set_at }} 设定，若观点已过期未复核，按本站规则应降级为「观察」再决定是否调整。
+    下方数值是情景假设与历史回放，不是交易指令。
+  </p>
+</section>
+{{ end }}
+
 {{/* ===== 07 方法与口径 ===== */}}
 <section class="section">
   <div class="section-head">

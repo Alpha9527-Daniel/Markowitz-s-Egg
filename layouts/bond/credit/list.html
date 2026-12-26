@@ -75,6 +75,61 @@
   </div>
 </section>
 
+{{/* ===== 02a 分等级切片 ===== */}}
+{{ $cl := $lq.credit_ladder }}
+{{ with $cl }}
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">信用温度的分等级切片</h2>
+    <span class="section-aside">中票 {{ .tenor }} · 同一品种内比较 · 截至 {{ .as_of }}</span>
+  </div>
+
+  <div class="sheet">
+    <div class="readout-head">
+      <span>各等级到期收益率与对国债利差</span>
+      <span>bp / %</span>
+    </div>
+    <div class="table-wrap" style="border:0">
+      <table class="table" style="min-width:0">
+        <thead>
+          <tr>
+            <th>等级</th>
+            <th class="num">到期收益率</th>
+            <th class="num">对国债利差</th>
+            <th class="num">相邻等级溢价</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .steps }}
+          <tr>
+            <td>{{ .label }}</td>
+            <td class="num">{{ printf "%.2f" .yield }}%</td>
+            <td class="num">{{ printf "%.0f" .spread_vs_gb }}bp</td>
+            <td class="num">{{ if .step_bp }}{{ printf "%+.0f" .step_bp }}bp{{ else }}—{{ end }}</td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sheet" style="margin-top:var(--s4)">
+    <div class="readout-head">
+      <span>等级利差曲线（收益率 %）</span>
+      <span>{{ .as_of }} 起 · 近 3 个月</span>
+    </div>
+    <div class="chart" data-chart-url="/charts/macro/credit-ladder.json" style="height:300px"></div>
+    <p class="sheet-foot">
+      用「中短期票据」单一品种做横向比较，剔除品种差异后，等级溢价才是纯粹的资质下沉定价。
+      注意阶梯的陡峭处——从 AA 到 A 的相邻溢价逐级放大（AA→AA- 与 AA-→A+ 一步就放大几十到上百 bp），
+      越靠近低等级，利差补偿越陡，说明市场在给尾部主体要求更高的违约溢价，而非整条曲线平移。
+    </p>
+  </div>
+
+  <p class="section-note">{{ .note }}</p>
+</section>
+{{ end }}
+
 {{/* ===== 02b 信用债的收益与代价 ===== */}}
 <section class="section">
   <div class="section-head">

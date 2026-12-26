@@ -279,3 +279,92 @@ def fetch_credit_spread(
     if failures:
         meta.update({"stale": True, "warning": "部分月份失败；" + "；".join(failures[:2])})
     return _done(f"credit_{tenor:g}y", out, meta)
+
+
+# 分等级曲线品种（chinamoney 收盘曲线），按资质从高到低。
+# 只用中短期票据（CP/MTN）这一品种做等级阶梯：同一品种内比较，剔除品种差异，
+# 得到的「AAA+ − AA」「AA − AA-」才是纯粹的资质下沉定价，而不是中票 vs 企业债的品种噪声。
+CREDIT_LADDER_RANKS = [
+    ("aaap", "中短期票据(AAA+)"),
+    ("aaa", "中短期票据(AAA)"),
+    ("aap", "中短期票据(AA+)"),
+    ("aa", "中短期票据(AA)"),
+    ("aam", "中短期票据(AA-)"),
+    ("ap", "中短期票据(A+)"),
+    ("a", "中短期票据(A)"),
+]
+
+
+def fetch_credit_ladder(
+    cache_dir: Path,
+    tenor: float = 5.0,
+    months: int = CREDIT_WINDOW_MONTHS,
+    use_cache: bool = True,
+    offline: bool = False,
+) -> tuple[pd.DataFrame, dict]:
+    """分等级中票曲线（AAA+ 到 A），用于算「等级利差阶梯」。
+
+    与 fetch_credit_spread 同一数据源（chinamoney 收盘曲线）、同一近 3 个月窗口限制，
+    所以这里不再重复说明窗口边界——它回答的仍是「最近是否在恶化」，不是历史分位。
+    返回 (date, aaap, aaa, aap, aa, aam, ap, a) 的到期收益率（%，未转 bp）。
+    """
+    path = Path(cache_dir) / f"credit_ladder_{tenor:g}y.csv"
+    cached = _load_cache(path)
+    cols = ["date"] + [k for k, _ in CREDIT_LADDER_RANKS]
+    empty = pd.DataFrame(columns=cols)
+
+    if offline:
+        if cached is not None and len(cached):
+            return _done(f"credit_ladder_{tenor:g}y", cached,
+                         {"source": "中债中票分等级曲线（离线本地缓存）", "cache": True})
+        return _done(f"credit_ladder_{tenor:g}y", empty, {"source": "none", "cache": False})
+
+    if use_cache and cached is not None and len(cached) > 60:
+        last = pd.to_datetime(cached["date"]).max()
+        if last >= pd.Timestamp.today().normalize() - pd.Timedelta(days=5):
+            return _done(f"credit_ladder_{tenor:g}y", cached,
+                         {"source": "中债中票分等级曲线（本地缓存）", "cache": True})
+
+    frames: list[pd.DataFrame] = []
+    failures: list[str] = []
+    for start, end in _month_ranges(months):
+        try:
+            ser = {}
+            for key, symbol in CREDIT_LADDER_RANKS:
+                ser[key] = _pull_curve(symbol, start, end, tenor)
+                time.sleep(_THROTTLE)
+            if not any(len(s) for s in ser.values()):
+                continue
+            frames.append(pd.DataFrame(ser))
+        except Exception as exc:
+            failures.append(f"{start}-{end}: {type(exc).__name__}")
+            continue
+
+    if not frames:
+        if cached is not None and len(cached):
+            return _done(f"credit_ladder_{tenor:g}y", cached, {
+                "source": "中债中票分等级曲线（旧缓存）", "cache": True, "stale": True,
+                "warning": "增量拉取全部失败；" + "；".join(failures[:2]),
+            })
+        return _done(f"credit_ladder_{tenor:g}y", empty, {"source": "none", "cache": False})
+
+    fresh = pd.concat(frames)
+    fresh.index = pd.to_datetime(fresh.index)
+    fresh = fresh[~fresh.index.duplicated(keep="last")]
+
+    if cached is not None and len(cached):
+        keep = [c for c in cached.columns if c != "date"]
+        old = cached.set_index("date")[keep]
+        fresh = pd.concat([old, fresh])
+        fresh = fresh[~fresh.index.duplicated(keep="last")]
+
+    out = fresh.sort_index().dropna(how="all")
+    cutoff = pd.Timestamp.today().normalize() - pd.DateOffset(months=months + 1)
+    out = out[out.index >= cutoff]
+    out = out.reset_index().rename(columns={"index": "date"})
+
+    _save_cache(path, out)
+    meta = {"source": "中债中票分等级曲线（chinamoney 收盘曲线）", "cache": False}
+    if failures:
+        meta.update({"stale": True, "warning": "部分月份失败；" + "；".join(failures[:2])})
+    return _done(f"credit_ladder_{tenor:g}y", out, meta)

@@ -39,25 +39,38 @@ PREMIUM_ASSUMPTIONS = {
 }
 
 # 历史类比情景：对四类资产的百分比冲击（作者设定的静态情景，不是模型预测）
+# window：对应的历史真实区间（用于页面标注「这段冲击对应哪段时间」，让假设可溯源）
+# kind：历史类比（真实回撤）还是作者假设（无直接历史对照）
 SCENARIOS = [
     {"key": "gfc", "name": "2008 式流动性危机",
      "basis": "全球金融危机：权益腰斩、黄金被阶段性抛售、国债避险",
+     "kind": "历史类比", "window": "2007-10 ~ 2009-03（沪深300 期间最大回撤约 72%）",
      "shocks": {"equity": -0.45, "global": -0.35, "bond": 0.06, "gold": -0.15}},
     {"key": "taper", "name": "2013 缩减恐慌",
      "basis": "美联储退出 QE：美债利率跳升、黄金大跌、新兴市场权益承压",
+     "kind": "历史类比", "window": "2013-05 ~ 2013-12（缩减恐慌至利率跳升）",
      "shocks": {"equity": -0.12, "global": -0.10, "bond": -0.05, "gold": -0.18}},
     {"key": "a2015", "name": "2015 A 股调整",
      "basis": "杠杆牛破裂：A 股急跌，海外与国债影响有限，黄金小幅波动",
+     "kind": "历史类比", "window": "2015-06 ~ 2016-01（上证指数高点回落约 49%）",
      "shocks": {"equity": -0.35, "global": -0.05, "bond": 0.04, "gold": -0.05}},
     {"key": "covid", "name": "2020 疫情冲击",
      "basis": "全球停摆：权益急跌、国债上涨、黄金先跌后涨（这里取恐慌期首轮）",
+     "kind": "历史类比", "window": "2020-02 ~ 2020-03（标普500 约 34% 急跌）",
      "shocks": {"equity": -0.25, "global": -0.20, "bond": 0.04, "gold": -0.08}},
     {"key": "2022", "name": "2022 股债双杀",
      "basis": "通胀与加息：权益与债券同跌，黄金小幅承压，美元走强",
+     "kind": "历史类比", "window": "2022-01 ~ 2022-09（股债相关性由负转正，经典同步回撤）",
      "shocks": {"equity": -0.22, "global": -0.18, "bond": -0.04, "gold": -0.03}},
     {"key": "stagflation", "name": "滞胀深化（作者情景）",
      "basis": "增长下台阶、通胀黏性：债跌股跌，黄金因避险与抗通胀上行",
+     "kind": "作者假设", "window": "无直接历史对照——这是对当前周期向后外推的假设情景，不是历史回撤",
      "shocks": {"equity": -0.20, "global": -0.12, "bond": -0.05, "gold": 0.12}},
+    {"key": "corr1", "name": "相关性→1 的极端同跌",
+     "basis": "所有资产相关性同时向 1 收敛（流动性挤兑下的极端情形）：权益、债券、黄金、海外资产同向下跌，"
+             "对冲完全失效。这是压力上界，不是某个历史片段的再现，用于回答「最坏情况下债能不能兜住」。",
+     "kind": "压力上界", "window": "理论极端情景（相关性完美同跌），无单一历史对照",
+     "shocks": {"equity": -0.30, "global": -0.25, "bond": -0.05, "gold": -0.10}},
 ]
 
 DEFAULT_ORDER = ["equity", "bond", "gold", "global"]
@@ -185,6 +198,8 @@ def build(data_dir: Path, target_path: Path,
             "key": sc["key"],
             "name": sc["name"],
             "basis": sc["basis"],
+            "kind": sc.get("kind", "历史类比"),
+            "window": sc.get("window", ""),
             "shocks": {k: round(v * 100, 1) for k, v in sc["shocks"].items()},
             "impact_pct": round(total, 2),
             "contributions": contributions,

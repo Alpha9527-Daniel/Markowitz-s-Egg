@@ -100,8 +100,8 @@
       <tbody>
         {{ range $c.scenarios }}
         <tr>
-          <td>{{ .name }}</td>
-          <td>{{ .basis }}</td>
+          <td>{{ .name }}{{ with .kind }}<span class="tbl-sub">{{ . }}</span>{{ end }}</td>
+          <td>{{ .basis }}{{ with .window }}<span class="tbl-sub">历史区间：{{ . }}</span>{{ end }}</td>
           <td class="num">{{ printf "%+.1f" (or (index .shocks "equity") 0) }}%</td>
           <td class="num">{{ printf "%+.1f" (or (index .shocks "bond") 0) }}%</td>
           <td class="num">{{ printf "%+.1f" (or (index .shocks "gold") 0) }}%</td>
@@ -113,8 +113,13 @@
     </table>
   </div>
   <p class="section-note">
-    组合冲击 = Σ（当前权重 × 该资产情景冲击）。六个情景里，债券 70% 的仓位把权益冲击大部分吸收掉；
+    组合冲击 = Σ（当前权重 × 该资产情景冲击）。债券 70% 的仓位把权益冲击大部分吸收掉；
     但 2022 式「股债双杀」下债券也下跌，防御效果明显减弱——这就是风险平价最怕的环境。
+  </p>
+  <p class="section-note">
+    最后一行「相关性→1」是压力上界，不是历史片段：它假设股、债、金、海外资产在流动性挤兑中同时下跌、
+    对冲完全失效，用来回答「最坏情况下债券兜不兜得住」。它与上方 2022 股债双杀的区别在于——2022 只是
+    股债相关性「由负转正」，而这里假设所有资产相关性「同时收敛到 1」，是更极端、更不常见的尾部情形。
   </p>
 </section>
 
