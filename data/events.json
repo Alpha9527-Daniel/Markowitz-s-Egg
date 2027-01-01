@@ -1,26 +1,26 @@
 {
-  "as_of": "2026-12-31",
+  "as_of": "2027-01-01",
   "window": {
-    "start": "2026-12-31",
-    "end": "2027-06-29",
+    "start": "2027-01-01",
+    "end": "2027-06-30",
     "days": 180
   },
   "verified": "2026-12-08",
   "feed_meta": {
     "fetched": true,
-    "as_of": "2026-12-31",
+    "as_of": "2027-01-01",
     "source": "wallstreetcn",
-    "raw": 69,
-    "added": 66,
+    "raw": 75,
+    "added": 72,
     "deduped": 3,
     "truncated": 0
   },
-  "total": 90,
-  "high_count": 26,
+  "total": 96,
+  "high_count": 27,
   "sector_count": 57,
   "nearest": {
-    "title": "美联储公布12月会议纪要",
-    "label": "12月31日",
+    "title": "特朗普表示将签署《2026年出口管制现代化法案》，10天签署期限至1月1日",
+    "label": "1月1日",
     "days_to": 0
   },
   "categories": [
@@ -29,14 +29,14 @@
       "name": "宏观政策",
       "color": "#ddba4e",
       "desc": "定调流动性、增长与政策方向，影响全市场估值中枢",
-      "count": 29
+      "count": 28
     },
     {
       "key": "tech",
       "name": "科技产业",
       "color": "#8ea3b8",
       "desc": "产品与技术发布，催化主题板块的风险偏好",
-      "count": 12
+      "count": 13
     },
     {
       "key": "consumer",
@@ -50,88 +50,17 @@
       "name": "财报窗口",
       "color": "#46bf88",
       "desc": "业绩披露密集期，是基本面验证与排雷窗口",
-      "count": 5
+      "count": 6
     },
     {
       "key": "theme",
       "name": "行业主题",
       "color": "#c9a86a",
       "desc": "政策与产业主题催化，如军工、新质生产力",
-      "count": 36
+      "count": 41
     }
   ],
   "months": [
-    {
-      "key": "2026-12",
-      "label": "12 月",
-      "year": "2026",
-      "events": [
-        {
-          "date": "2026-12-31",
-          "date_end": null,
-          "label": "12月31日",
-          "title": "美联储公布12月会议纪要",
-          "category": "theme",
-          "category_name": "行业主题",
-          "color": "#c9a86a",
-          "certainty": "确定",
-          "impact": "高",
-          "days_to": 0,
-          "sectors": [
-            "主题催化"
-          ],
-          "logic": "美国 · 03:00 发布。前瞻 | 美联储12月8日至9日会议纪要显示，少数委员曾提议加息50个基点，若干支持连续加息，仅极少数把近期股市抛售视为实质风险。彭博经济研究预计美联储将在1月和3月各再加息一次。",
-          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "美国",
-          "time": "03:00",
-          "url": ""
-        },
-        {
-          "date": "2026-12-31",
-          "date_end": null,
-          "label": "12月31日",
-          "title": "12月官方制造业PMI",
-          "category": "macro",
-          "category_name": "宏观政策",
-          "color": "#ddba4e",
-          "certainty": "确定",
-          "impact": "高",
-          "days_to": 0,
-          "sectors": [
-            "全市场",
-            "利率敏感"
-          ],
-          "logic": "中国 · 09:30 发布。前瞻 | 据国家统计局日程，12月31日9时30分公布12月官方制造业PMI，11月为49.4，连续两个月低于荣枯线。广发宏观认为12月PMI“有一定悬念”，季末上冲特征与EPMI逆季节性回升指向读数改善，但购进与销售价格指标连续第二月走弱",
-          "watch": "对照接口给出的预期与实际值，观察对全市场、利率敏感的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "中国",
-          "time": "09:30",
-          "url": "https://wallstreetcn.com/calendar/CN151359/overview"
-        },
-        {
-          "date": "2026-12-31",
-          "date_end": null,
-          "label": "12月31日",
-          "title": "12月26日当周首次申请失业救济人数(万人)",
-          "category": "theme",
-          "category_name": "行业主题",
-          "color": "#c9a86a",
-          "certainty": "确定",
-          "impact": "中",
-          "days_to": 0,
-          "sectors": [
-            "主题催化"
-          ],
-          "logic": "美国 · 21:30 发布。前瞻 | 据美国劳工部日程，12月31日21时30分公布截至12月26日当周首次申请失业救济人数，市场预期19万人，前值18.1万人。假期周数据季节性波动大，是判断1月加息预期前最后一份高频就业数据。",
-          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "美国",
-          "time": "21:30",
-          "url": "https://wallstreetcn.com/calendar/US121055/overview"
-        }
-      ]
-    },
     {
       "key": "2027-01",
       "label": "1 月",
@@ -147,7 +76,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 1,
+          "days_to": 0,
           "sectors": [
             "主题催化"
           ],
@@ -168,7 +97,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 1,
+          "days_to": 0,
           "sectors": [
             "全市场"
           ],
@@ -189,7 +118,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 1,
+          "days_to": 0,
           "sectors": [
             "社会服务",
             "商贸零售",
@@ -202,13 +131,34 @@
           "date": "2027-01-01",
           "date_end": null,
           "label": "1月1日",
+          "title": "《2027年关税调整方案》实施",
+          "category": "theme",
+          "category_name": "行业主题",
+          "color": "#c9a86a",
+          "certainty": "确定",
+          "impact": "中",
+          "days_to": 0,
+          "sectors": [
+            "主题催化"
+          ],
+          "logic": "中国 · 00:00 发布。前瞻 | 据新华社12月28日电，国务院关税税则委员会发布公告，2027年1月1日起对936项商品实施低于最惠国税率的进口暂定税率，涉及燃料电池用气体扩散层等零部件、天青石和含铌铁合金、特昔维匹肽与非奈利酮等医疗产品、饲料用虾粉等原料；对高",
+          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "中国",
+          "time": "00:00",
+          "url": ""
+        },
+        {
+          "date": "2027-01-01",
+          "date_end": null,
+          "label": "1月1日",
           "title": "医疗保障法2027年1月1日起施行",
           "category": "theme",
           "category_name": "行业主题",
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 1,
+          "days_to": 0,
           "sectors": [
             "主题催化"
           ],
@@ -229,11 +179,32 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 1,
+          "days_to": 0,
           "sectors": [
             "主题催化"
           ],
           "logic": "美国 · 00:00 发布。前瞻 | 据证券时报12月25日报道，德州仪器（TI）再向客户发出涨价通知，2027年1月1日起执行新价格，具体涨幅未披露；分销商称执行以出货时间为准，1月1日后出货一律按新价结算，这已是TI在13个月内的第五轮调价。ADI已通知2月21日",
+          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "美国",
+          "time": "00:00",
+          "url": ""
+        },
+        {
+          "date": "2027-01-01",
+          "date_end": null,
+          "label": "1月1日",
+          "title": "美国对精炼铜征收15%关税生效",
+          "category": "theme",
+          "category_name": "行业主题",
+          "color": "#c9a86a",
+          "certainty": "确定",
+          "impact": "中",
+          "days_to": 0,
+          "sectors": [
+            "主题催化"
+          ],
+          "logic": "美国 · 00:00 发布。前瞻 | 据新华社纽约12月30日电，美国白宫12月30日发布消息说，特朗普当天签署公告，依据《1962年贸易扩展法》第232条款对包括铜合金在内的精炼铜加征15%进口从价关税，自美东2027年1月1日起实施，2028年1月1日起提高至30",
           "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
           "source": "feed",
           "region": "美国",
@@ -250,7 +221,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 1,
+          "days_to": 0,
           "sectors": [
             "主题催化"
           ],
@@ -271,7 +242,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 1,
+          "days_to": 0,
           "sectors": [
             "主题催化"
           ],
@@ -292,7 +263,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 4,
+          "days_to": 3,
           "sectors": [
             "主题催化"
           ],
@@ -313,7 +284,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 4,
+          "days_to": 3,
           "sectors": [
             "主题催化"
           ],
@@ -334,7 +305,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 4,
+          "days_to": 3,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -356,7 +327,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 4,
+          "days_to": 3,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -378,7 +349,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 5,
+          "days_to": 4,
           "sectors": [
             "科技产业",
             "成长股"
@@ -400,7 +371,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 5,
+          "days_to": 4,
           "sectors": [
             "主题催化"
           ],
@@ -415,13 +386,35 @@
           "date": "2027-01-05",
           "date_end": null,
           "label": "1月5日",
+          "title": "华为nova 17系列及全场景新品发布会",
+          "category": "tech",
+          "category_name": "科技产业",
+          "color": "#8ea3b8",
+          "certainty": "确定",
+          "impact": "中",
+          "days_to": 4,
+          "sectors": [
+            "科技产业",
+            "成长股"
+          ],
+          "logic": "中国 · 14:30 发布。前瞻 | 据华为终端官方微信12月24日公告，华为nova 17系列及全场景新品发布会定于2027年1月5日14:30举行，是华为2027年首场新品发布会。nova 17系列此次共有标准版、超能版与nova 17 View三款，其中View",
+          "watch": "对照接口给出的预期与实际值，观察对科技产业、成长股的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "中国",
+          "time": "14:30",
+          "url": ""
+        },
+        {
+          "date": "2027-01-05",
+          "date_end": null,
+          "label": "1月5日",
           "title": "12月ISM制造业指数",
           "category": "theme",
           "category_name": "行业主题",
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 5,
+          "days_to": 4,
           "sectors": [
             "主题催化"
           ],
@@ -442,7 +435,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 6,
+          "days_to": 5,
           "sectors": [
             "消费电子",
             "人工智能",
@@ -457,34 +450,13 @@
           "date": "2027-01-06",
           "date_end": null,
           "label": "1月6日",
-          "title": "黄仁勋在CES 2027发表主题演讲",
-          "category": "theme",
-          "category_name": "行业主题",
-          "color": "#c9a86a",
-          "certainty": "确定",
-          "impact": "高",
-          "days_to": 6,
-          "sectors": [
-            "主题催化"
-          ],
-          "logic": "美国 · 04:00 发布。前瞻 | 据NVIDIA与展会日程，CES 2027于1月6日至9日在拉斯维加斯举行。The Information 12月15日报道，黄仁勋将以特邀嘉宾身份于美西时间1月5日12时（北京1月6日4时）发表主题演讲，聚焦开源模型与物理AI；",
-          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-          "source": "feed",
-          "region": "美国",
-          "time": "04:00",
-          "url": ""
-        },
-        {
-          "date": "2027-01-06",
-          "date_end": null,
-          "label": "1月6日",
           "title": "AMD在CES 2027举行新品发布会",
           "category": "tech",
           "category_name": "科技产业",
           "color": "#8ea3b8",
           "certainty": "确定",
-          "impact": "中",
-          "days_to": 6,
+          "impact": "高",
+          "days_to": 5,
           "sectors": [
             "科技产业",
             "成长股"
@@ -500,13 +472,34 @@
           "date": "2027-01-06",
           "date_end": null,
           "label": "1月6日",
+          "title": "黄仁勋在CES 2027发表主题演讲",
+          "category": "theme",
+          "category_name": "行业主题",
+          "color": "#c9a86a",
+          "certainty": "确定",
+          "impact": "高",
+          "days_to": 5,
+          "sectors": [
+            "主题催化"
+          ],
+          "logic": "美国 · 04:00 发布。前瞻 | 据NVIDIA与展会日程，CES 2027于1月6日至9日在拉斯维加斯举行。The Information 12月15日报道，黄仁勋将以特邀嘉宾身份于美西时间1月5日12时（北京1月6日4时）发表主题演讲，聚焦开源模型与物理AI；",
+          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "美国",
+          "time": "04:00",
+          "url": ""
+        },
+        {
+          "date": "2027-01-06",
+          "date_end": null,
+          "label": "1月6日",
           "title": "英特尔在CES 2027举行全球旗舰活动并发表主题演讲",
           "category": "theme",
           "category_name": "行业主题",
           "color": "#c9a86a",
           "certainty": "确定",
-          "impact": "中",
-          "days_to": 6,
+          "impact": "高",
+          "days_to": 5,
           "sectors": [
             "主题催化"
           ],
@@ -521,13 +514,34 @@
           "date": "2027-01-06",
           "date_end": null,
           "label": "1月6日",
+          "title": "美众议院就古巴战争权力决议表决",
+          "category": "theme",
+          "category_name": "行业主题",
+          "color": "#c9a86a",
+          "certainty": "确定",
+          "impact": "中",
+          "days_to": 5,
+          "sectors": [
+            "主题催化"
+          ],
+          "logic": "美国 · 00:00 发布。前瞻 | 据央视新闻12月31日报道，美国国会参众两院民主党人12月29日表示，将推动一份联合决议案，阻止特朗普政府继续对古巴动用武力；众议院外交委员会候任主席米克斯预计众议院1月5日表决。决议援引1973年《战争权力法》，两院通过后仍须总",
+          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "美国",
+          "time": "00:00",
+          "url": ""
+        },
+        {
+          "date": "2027-01-06",
+          "date_end": null,
+          "label": "1月6日",
           "title": "12月ADP就业人数变动(万人)",
           "category": "macro",
           "category_name": "宏观政策",
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 6,
+          "days_to": 5,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -549,7 +563,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 7,
+          "days_to": 6,
           "sectors": [
             "主题催化"
           ],
@@ -570,7 +584,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 7,
+          "days_to": 6,
           "sectors": [
             "主题催化"
           ],
@@ -591,7 +605,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 7,
+          "days_to": 6,
           "sectors": [
             "主题催化"
           ],
@@ -612,7 +626,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 7,
+          "days_to": 6,
           "sectors": [
             "科技产业",
             "成长股"
@@ -634,7 +648,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 7,
+          "days_to": 6,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -656,7 +670,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 7,
+          "days_to": 6,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -678,7 +692,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 7,
+          "days_to": 6,
           "sectors": [
             "主题催化"
           ],
@@ -699,7 +713,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 7,
+          "days_to": 6,
           "sectors": [
             "主题催化"
           ],
@@ -714,13 +728,34 @@
           "date": "2027-01-08",
           "date_end": null,
           "label": "1月8日",
+          "title": "三星电子公布2026年第四季度初步业绩",
+          "category": "earnings",
+          "category_name": "财报窗口",
+          "color": "#46bf88",
+          "certainty": "确定",
+          "impact": "高",
+          "days_to": 7,
+          "sectors": [
+            "业绩窗口"
+          ],
+          "logic": "韩国 · 06:40 发布。前瞻 | 三星电子尚未在IR日历公布2026年第四季度初步业绩日期；按过去七年在1月6—9日发布、其中四年在1月8日的惯例，韩媒与券商预计1月8日上午（KST 07:40前后，北京06:40）发布，即美东1月7日盘后。市场对四季度营业利润预",
+          "watch": "对照接口给出的预期与实际值，观察对业绩窗口的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "韩国",
+          "time": "06:40",
+          "url": ""
+        },
+        {
+          "date": "2027-01-08",
+          "date_end": null,
+          "label": "1月8日",
           "title": "12月非农就业人口变动(万人)",
           "category": "macro",
           "category_name": "宏观政策",
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 8,
+          "days_to": 7,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -742,7 +777,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 8,
+          "days_to": 7,
           "sectors": [
             "主题催化"
           ],
@@ -763,7 +798,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 8,
+          "days_to": 7,
           "sectors": [
             "主题催化"
           ],
@@ -784,7 +819,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 9,
+          "days_to": 8,
           "sectors": [
             "主题催化"
           ],
@@ -805,7 +840,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 9,
+          "days_to": 8,
           "sectors": [
             "主题催化"
           ],
@@ -826,7 +861,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 9,
+          "days_to": 8,
           "sectors": [
             "主题催化"
           ],
@@ -847,7 +882,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 13,
+          "days_to": 12,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -869,7 +904,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 14,
+          "days_to": 13,
           "sectors": [
             "主题催化"
           ],
@@ -884,13 +919,34 @@
           "date": "2027-01-14",
           "date_end": null,
           "label": "1月14日",
+          "title": "美联储公布经济状况褐皮书",
+          "category": "theme",
+          "category_name": "行业主题",
+          "color": "#c9a86a",
+          "certainty": "确定",
+          "impact": "中",
+          "days_to": 13,
+          "sectors": [
+            "主题催化"
+          ],
+          "logic": "美国 · 03:00 发布。前瞻 | 据美联储日程，1月14日凌晨3时（美东1月13日14时）公布褐皮书，汇总12个辖区截至1月初的经济状况调查。12月议息会议纪要显示多数官员认为通胀风险偏上行、需进一步加息；褐皮书将提供1月26日至27日议息会议前最后一份区域经济调",
+          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "美国",
+          "time": "03:00",
+          "url": ""
+        },
+        {
+          "date": "2027-01-14",
+          "date_end": null,
+          "label": "1月14日",
           "title": "12月出口同比(按美元计)",
           "category": "theme",
           "category_name": "行业主题",
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 14,
+          "days_to": 13,
           "sectors": [
             "主题催化"
           ],
@@ -911,7 +967,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 14,
+          "days_to": 13,
           "sectors": [
             "主题催化"
           ],
@@ -932,7 +988,7 @@
           "color": "#46bf88",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 14,
+          "days_to": 13,
           "sectors": [
             "业绩窗口"
           ],
@@ -953,7 +1009,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 14,
+          "days_to": 13,
           "sectors": [
             "主题催化"
           ],
@@ -974,7 +1030,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 15,
+          "days_to": 14,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -996,7 +1052,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 16,
+          "days_to": 15,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1018,7 +1074,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 18,
+          "days_to": 17,
           "sectors": [
             "科技产业",
             "成长股"
@@ -1040,7 +1096,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 18,
+          "days_to": 17,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1062,7 +1118,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 18,
+          "days_to": 17,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1084,7 +1140,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 18,
+          "days_to": 17,
           "sectors": [
             "主题催化"
           ],
@@ -1105,7 +1161,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 18,
+          "days_to": 17,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1127,7 +1183,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 18,
+          "days_to": 17,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1149,7 +1205,7 @@
           "color": "#ddba4e",
           "certainty": "惯例",
           "impact": "中",
-          "days_to": 20,
+          "days_to": 19,
           "sectors": [
             "全市场",
             "出口链",
@@ -1168,7 +1224,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 20,
+          "days_to": 19,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1190,7 +1246,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 20,
+          "days_to": 19,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1212,7 +1268,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 21,
+          "days_to": 20,
           "sectors": [
             "主题催化"
           ],
@@ -1233,7 +1289,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 21,
+          "days_to": 20,
           "sectors": [
             "主题催化"
           ],
@@ -1254,7 +1310,7 @@
           "color": "#46bf88",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 22,
+          "days_to": 21,
           "sectors": [
             "业绩窗口"
           ],
@@ -1275,7 +1331,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 22,
+          "days_to": 21,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1297,7 +1353,7 @@
           "color": "#46bf88",
           "certainty": "惯例",
           "impact": "高",
-          "days_to": 25,
+          "days_to": 24,
           "sectors": [
             "全市场",
             "业绩预增",
@@ -1316,7 +1372,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 25,
+          "days_to": 24,
           "sectors": [
             "主题催化"
           ],
@@ -1337,7 +1393,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 26,
+          "days_to": 25,
           "sectors": [
             "贵金属",
             "成长股",
@@ -1357,7 +1413,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 28,
+          "days_to": 27,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1379,7 +1435,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 28,
+          "days_to": 27,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1401,7 +1457,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 28,
+          "days_to": 27,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1423,7 +1479,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 28,
+          "days_to": 27,
           "sectors": [
             "主题催化"
           ],
@@ -1444,7 +1500,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 28,
+          "days_to": 27,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1460,17 +1516,17 @@
           "date": "2027-01-29",
           "date_end": null,
           "label": "1月29日",
-          "title": "英伟达董事长等六人受邀赴参议院银行委员会作证，1月29日前答复",
+          "title": "英伟达董事长等六人受邀赴参议院银行委员会作证，1月29日前出席",
           "category": "theme",
           "category_name": "行业主题",
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 29,
+          "days_to": 28,
           "sectors": [
             "主题催化"
           ],
-          "logic": "美国 · 00:00 发布。前瞻 | 据美国参议院银行、住房和城市事务委员会12月17日新闻稿，委员会主席斯科特与首席民主党人沃伦已邀请英伟达董事长哈维·琼斯、三名负责出口管制监督的董事、总法律顾问泰特，以及美国商务部副部长凯斯勒公开作证；委员会要求上述人员在2027",
+          "logic": "美国 · 00:00 发布。前瞻 | 据美国参议院银行、住房和城市事务委员会12月17日新闻稿，委员会主席斯科特与首席民主党人沃伦已邀请英伟达董事长哈维·琼斯、三名负责出口管制监督的董事、总法律顾问泰特，以及美国商务部副部长凯斯勒公开作证；要求上述人员2027年1月2",
           "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
           "source": "feed",
           "region": "美国",
@@ -1487,7 +1543,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 31,
+          "days_to": 30,
           "sectors": [
             "全市场",
             "利率敏感"
@@ -1516,7 +1572,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 36,
+          "days_to": 35,
           "sectors": [
             "食品饮料",
             "社会服务",
@@ -1537,7 +1593,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 37,
+          "days_to": 36,
           "sectors": [
             "主题催化"
           ],
@@ -1558,7 +1614,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 37,
+          "days_to": 36,
           "sectors": [
             "食品饮料",
             "社会服务"
@@ -1576,7 +1632,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 40,
+          "days_to": 39,
           "sectors": [
             "科技产业",
             "成长股"
@@ -1598,7 +1654,7 @@
           "color": "#ddba4e",
           "certainty": "待定",
           "impact": "中",
-          "days_to": 46,
+          "days_to": 45,
           "sectors": [
             "建筑装饰",
             "机械设备",
@@ -1618,7 +1674,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "低",
-          "days_to": 51,
+          "days_to": 50,
           "sectors": [
             "食品饮料",
             "商贸零售"
@@ -1636,7 +1692,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 53,
+          "days_to": 52,
           "sectors": [
             "科技产业",
             "成长股"
@@ -1665,7 +1721,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 60,
+          "days_to": 59,
           "sectors": [
             "通信",
             "消费电子",
@@ -1685,7 +1741,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 60,
+          "days_to": 59,
           "sectors": [
             "传媒",
             "游戏",
@@ -1693,6 +1749,27 @@
           ],
           "logic": "游戏行业最重要的专业展会，引擎技术与新作发布常成为游戏板块的内容催化。",
           "watch": "看头部厂商的新作与 AI 生成内容工具进展。"
+        },
+        {
+          "date": "2027-03-04",
+          "date_end": null,
+          "label": "3月4日",
+          "title": "中国全国政协十四届五次会议3月4日在北京召开",
+          "category": "theme",
+          "category_name": "行业主题",
+          "color": "#c9a86a",
+          "certainty": "确定",
+          "impact": "中",
+          "days_to": 62,
+          "sectors": [
+            "主题催化"
+          ],
+          "logic": "中国 · 00:00 发布。前瞻 | 据新华社12月31日报道，全国政协主席会议建议十四届全国政协五次会议于2027年3月4日在北京召开。同日常委会表决通过决定，十四届全国人大五次会议3月5日在北京开幕。",
+          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "中国",
+          "time": "00:00",
+          "url": ""
         },
         {
           "date": "2027-03-05",
@@ -1704,7 +1781,7 @@
           "color": "#ddba4e",
           "certainty": "惯例",
           "impact": "高",
-          "days_to": 64,
+          "days_to": 63,
           "sectors": [
             "全市场",
             "新质生产力",
@@ -1724,7 +1801,7 @@
           "color": "#c9a86a",
           "certainty": "惯例",
           "impact": "高",
-          "days_to": 64,
+          "days_to": 63,
           "sectors": [
             "国防军工",
             "航空装备",
@@ -1733,6 +1810,27 @@
           ],
           "logic": "每年两会上公布的国防预算增速，是军工与航空板块最明确的年度催化。呼应珠海航展式的主题拉升逻辑——政策与订单预期往往先于业绩反映在股价里。",
           "watch": "看国防预算增速、装备采购与新建现代化方向的表述，以及商业航天、大飞机等被点名的细分。"
+        },
+        {
+          "date": "2027-03-05",
+          "date_end": null,
+          "label": "3月5日",
+          "title": "中国十四届全国人大五次会议3月5日在北京召开",
+          "category": "theme",
+          "category_name": "行业主题",
+          "color": "#c9a86a",
+          "certainty": "确定",
+          "impact": "中",
+          "days_to": 63,
+          "sectors": [
+            "主题催化"
+          ],
+          "logic": "中国 · 00:00 发布。前瞻 | 据新华社12月31日报道，全国人大常委会表决通过决定，十四届全国人大五次会议于2027年3月5日在北京召开，议程包括审议政府工作报告、2026年计划与预算执行情况及2027年草案、《国有资产法（草案）》、刑事诉讼法修正草案等。",
+          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "中国",
+          "time": "00:00",
+          "url": ""
         },
         {
           "date": "2027-03-15",
@@ -1744,7 +1842,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 74,
+          "days_to": 73,
           "sectors": [
             "AI 算力",
             "半导体",
@@ -1765,7 +1863,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 74,
+          "days_to": 73,
           "sectors": [
             "食品饮料",
             "家电",
@@ -1785,7 +1883,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 75,
+          "days_to": 74,
           "sectors": [
             "贵金属",
             "成长股",
@@ -1805,7 +1903,7 @@
           "color": "#c9a86a",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 78,
+          "days_to": 77,
           "sectors": [
             "主题催化"
           ],
@@ -1824,6 +1922,27 @@
       "year": "2027",
       "events": [
         {
+          "date": "2027-04-01",
+          "date_end": null,
+          "label": "4月1日",
+          "title": "中国《金融法》《银行业监督管理法》施行",
+          "category": "theme",
+          "category_name": "行业主题",
+          "color": "#c9a86a",
+          "certainty": "确定",
+          "impact": "中",
+          "days_to": 90,
+          "sectors": [
+            "主题催化"
+          ],
+          "logic": "中国 · 00:00 发布。前瞻 | 据新华社12月31日报道，十四届全国人大常委会第二十六次会议表决通过《金融法》、新修订的《银行业监督管理法》及修改《中国人民银行法》的决定，均自2027年4月1日起施行。《金融法》在金融法律体系中起统领作用，银监法强化穿透式监管，",
+          "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+          "source": "feed",
+          "region": "中国",
+          "time": "00:00",
+          "url": ""
+        },
+        {
           "date": "2027-04-03",
           "date_end": "2027-04-05",
           "label": "4月3–5日",
@@ -1833,7 +1952,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 93,
+          "days_to": 92,
           "sectors": [
             "社会服务",
             "商贸零售",
@@ -1852,7 +1971,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 116,
+          "days_to": 115,
           "sectors": [
             "人工智能",
             "计算机",
@@ -1871,7 +1990,7 @@
           "color": "#ddba4e",
           "certainty": "确定",
           "impact": "中",
-          "days_to": 117,
+          "days_to": 116,
           "sectors": [
             "贵金属",
             "成长股",
@@ -1890,7 +2009,7 @@
           "color": "#46bf88",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 120,
+          "days_to": 119,
           "sectors": [
             "全市场",
             "高送转",
@@ -1909,7 +2028,7 @@
           "color": "#46bf88",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 120,
+          "days_to": 119,
           "sectors": [
             "全市场",
             "景气验证"
@@ -1934,7 +2053,7 @@
           "color": "#f06057",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 121,
+          "days_to": 120,
           "sectors": [
             "社会服务",
             "航空机场",
@@ -1961,7 +2080,7 @@
           "color": "#8ea3b8",
           "certainty": "确定",
           "impact": "高",
-          "days_to": 152,
+          "days_to": 151,
           "sectors": [
             "半导体",
             "AI 服务器",
@@ -1981,7 +2100,7 @@
           "color": "#ddba4e",
           "certainty": "惯例",
           "impact": "中",
-          "days_to": 155,
+          "days_to": 154,
           "sectors": [
             "出口链",
             "资源品",
@@ -1995,70 +2114,6 @@
   ],
   "events": [
     {
-      "date": "2026-12-31",
-      "date_end": null,
-      "label": "12月31日",
-      "title": "美联储公布12月会议纪要",
-      "category": "theme",
-      "category_name": "行业主题",
-      "color": "#c9a86a",
-      "certainty": "确定",
-      "impact": "高",
-      "days_to": 0,
-      "sectors": [
-        "主题催化"
-      ],
-      "logic": "美国 · 03:00 发布。前瞻 | 美联储12月8日至9日会议纪要显示，少数委员曾提议加息50个基点，若干支持连续加息，仅极少数把近期股市抛售视为实质风险。彭博经济研究预计美联储将在1月和3月各再加息一次。",
-      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "美国",
-      "time": "03:00",
-      "url": ""
-    },
-    {
-      "date": "2026-12-31",
-      "date_end": null,
-      "label": "12月31日",
-      "title": "12月官方制造业PMI",
-      "category": "macro",
-      "category_name": "宏观政策",
-      "color": "#ddba4e",
-      "certainty": "确定",
-      "impact": "高",
-      "days_to": 0,
-      "sectors": [
-        "全市场",
-        "利率敏感"
-      ],
-      "logic": "中国 · 09:30 发布。前瞻 | 据国家统计局日程，12月31日9时30分公布12月官方制造业PMI，11月为49.4，连续两个月低于荣枯线。广发宏观认为12月PMI“有一定悬念”，季末上冲特征与EPMI逆季节性回升指向读数改善，但购进与销售价格指标连续第二月走弱",
-      "watch": "对照接口给出的预期与实际值，观察对全市场、利率敏感的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "中国",
-      "time": "09:30",
-      "url": "https://wallstreetcn.com/calendar/CN151359/overview"
-    },
-    {
-      "date": "2026-12-31",
-      "date_end": null,
-      "label": "12月31日",
-      "title": "12月26日当周首次申请失业救济人数(万人)",
-      "category": "theme",
-      "category_name": "行业主题",
-      "color": "#c9a86a",
-      "certainty": "确定",
-      "impact": "中",
-      "days_to": 0,
-      "sectors": [
-        "主题催化"
-      ],
-      "logic": "美国 · 21:30 发布。前瞻 | 据美国劳工部日程，12月31日21时30分公布截至12月26日当周首次申请失业救济人数，市场预期19万人，前值18.1万人。假期周数据季节性波动大，是判断1月加息预期前最后一份高频就业数据。",
-      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "美国",
-      "time": "21:30",
-      "url": "https://wallstreetcn.com/calendar/US121055/overview"
-    },
-    {
       "date": "2027-01-01",
       "date_end": null,
       "label": "1月1日",
@@ -2068,7 +2123,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 1,
+      "days_to": 0,
       "sectors": [
         "主题催化"
       ],
@@ -2089,7 +2144,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 1,
+      "days_to": 0,
       "sectors": [
         "全市场"
       ],
@@ -2110,7 +2165,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 1,
+      "days_to": 0,
       "sectors": [
         "社会服务",
         "商贸零售",
@@ -2123,13 +2178,34 @@
       "date": "2027-01-01",
       "date_end": null,
       "label": "1月1日",
+      "title": "《2027年关税调整方案》实施",
+      "category": "theme",
+      "category_name": "行业主题",
+      "color": "#c9a86a",
+      "certainty": "确定",
+      "impact": "中",
+      "days_to": 0,
+      "sectors": [
+        "主题催化"
+      ],
+      "logic": "中国 · 00:00 发布。前瞻 | 据新华社12月28日电，国务院关税税则委员会发布公告，2027年1月1日起对936项商品实施低于最惠国税率的进口暂定税率，涉及燃料电池用气体扩散层等零部件、天青石和含铌铁合金、特昔维匹肽与非奈利酮等医疗产品、饲料用虾粉等原料；对高",
+      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "中国",
+      "time": "00:00",
+      "url": ""
+    },
+    {
+      "date": "2027-01-01",
+      "date_end": null,
+      "label": "1月1日",
       "title": "医疗保障法2027年1月1日起施行",
       "category": "theme",
       "category_name": "行业主题",
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 1,
+      "days_to": 0,
       "sectors": [
         "主题催化"
       ],
@@ -2150,11 +2226,32 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 1,
+      "days_to": 0,
       "sectors": [
         "主题催化"
       ],
       "logic": "美国 · 00:00 发布。前瞻 | 据证券时报12月25日报道，德州仪器（TI）再向客户发出涨价通知，2027年1月1日起执行新价格，具体涨幅未披露；分销商称执行以出货时间为准，1月1日后出货一律按新价结算，这已是TI在13个月内的第五轮调价。ADI已通知2月21日",
+      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "美国",
+      "time": "00:00",
+      "url": ""
+    },
+    {
+      "date": "2027-01-01",
+      "date_end": null,
+      "label": "1月1日",
+      "title": "美国对精炼铜征收15%关税生效",
+      "category": "theme",
+      "category_name": "行业主题",
+      "color": "#c9a86a",
+      "certainty": "确定",
+      "impact": "中",
+      "days_to": 0,
+      "sectors": [
+        "主题催化"
+      ],
+      "logic": "美国 · 00:00 发布。前瞻 | 据新华社纽约12月30日电，美国白宫12月30日发布消息说，特朗普当天签署公告，依据《1962年贸易扩展法》第232条款对包括铜合金在内的精炼铜加征15%进口从价关税，自美东2027年1月1日起实施，2028年1月1日起提高至30",
       "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
       "source": "feed",
       "region": "美国",
@@ -2171,7 +2268,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 1,
+      "days_to": 0,
       "sectors": [
         "主题催化"
       ],
@@ -2192,7 +2289,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 1,
+      "days_to": 0,
       "sectors": [
         "主题催化"
       ],
@@ -2213,7 +2310,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 4,
+      "days_to": 3,
       "sectors": [
         "主题催化"
       ],
@@ -2234,7 +2331,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 4,
+      "days_to": 3,
       "sectors": [
         "主题催化"
       ],
@@ -2255,7 +2352,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 4,
+      "days_to": 3,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2277,7 +2374,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 4,
+      "days_to": 3,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2299,7 +2396,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 5,
+      "days_to": 4,
       "sectors": [
         "科技产业",
         "成长股"
@@ -2321,7 +2418,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 5,
+      "days_to": 4,
       "sectors": [
         "主题催化"
       ],
@@ -2336,13 +2433,35 @@
       "date": "2027-01-05",
       "date_end": null,
       "label": "1月5日",
+      "title": "华为nova 17系列及全场景新品发布会",
+      "category": "tech",
+      "category_name": "科技产业",
+      "color": "#8ea3b8",
+      "certainty": "确定",
+      "impact": "中",
+      "days_to": 4,
+      "sectors": [
+        "科技产业",
+        "成长股"
+      ],
+      "logic": "中国 · 14:30 发布。前瞻 | 据华为终端官方微信12月24日公告，华为nova 17系列及全场景新品发布会定于2027年1月5日14:30举行，是华为2027年首场新品发布会。nova 17系列此次共有标准版、超能版与nova 17 View三款，其中View",
+      "watch": "对照接口给出的预期与实际值，观察对科技产业、成长股的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "中国",
+      "time": "14:30",
+      "url": ""
+    },
+    {
+      "date": "2027-01-05",
+      "date_end": null,
+      "label": "1月5日",
       "title": "12月ISM制造业指数",
       "category": "theme",
       "category_name": "行业主题",
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 5,
+      "days_to": 4,
       "sectors": [
         "主题催化"
       ],
@@ -2363,7 +2482,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 6,
+      "days_to": 5,
       "sectors": [
         "消费电子",
         "人工智能",
@@ -2378,34 +2497,13 @@
       "date": "2027-01-06",
       "date_end": null,
       "label": "1月6日",
-      "title": "黄仁勋在CES 2027发表主题演讲",
-      "category": "theme",
-      "category_name": "行业主题",
-      "color": "#c9a86a",
-      "certainty": "确定",
-      "impact": "高",
-      "days_to": 6,
-      "sectors": [
-        "主题催化"
-      ],
-      "logic": "美国 · 04:00 发布。前瞻 | 据NVIDIA与展会日程，CES 2027于1月6日至9日在拉斯维加斯举行。The Information 12月15日报道，黄仁勋将以特邀嘉宾身份于美西时间1月5日12时（北京1月6日4时）发表主题演讲，聚焦开源模型与物理AI；",
-      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
-      "source": "feed",
-      "region": "美国",
-      "time": "04:00",
-      "url": ""
-    },
-    {
-      "date": "2027-01-06",
-      "date_end": null,
-      "label": "1月6日",
       "title": "AMD在CES 2027举行新品发布会",
       "category": "tech",
       "category_name": "科技产业",
       "color": "#8ea3b8",
       "certainty": "确定",
-      "impact": "中",
-      "days_to": 6,
+      "impact": "高",
+      "days_to": 5,
       "sectors": [
         "科技产业",
         "成长股"
@@ -2421,13 +2519,34 @@
       "date": "2027-01-06",
       "date_end": null,
       "label": "1月6日",
+      "title": "黄仁勋在CES 2027发表主题演讲",
+      "category": "theme",
+      "category_name": "行业主题",
+      "color": "#c9a86a",
+      "certainty": "确定",
+      "impact": "高",
+      "days_to": 5,
+      "sectors": [
+        "主题催化"
+      ],
+      "logic": "美国 · 04:00 发布。前瞻 | 据NVIDIA与展会日程，CES 2027于1月6日至9日在拉斯维加斯举行。The Information 12月15日报道，黄仁勋将以特邀嘉宾身份于美西时间1月5日12时（北京1月6日4时）发表主题演讲，聚焦开源模型与物理AI；",
+      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "美国",
+      "time": "04:00",
+      "url": ""
+    },
+    {
+      "date": "2027-01-06",
+      "date_end": null,
+      "label": "1月6日",
       "title": "英特尔在CES 2027举行全球旗舰活动并发表主题演讲",
       "category": "theme",
       "category_name": "行业主题",
       "color": "#c9a86a",
       "certainty": "确定",
-      "impact": "中",
-      "days_to": 6,
+      "impact": "高",
+      "days_to": 5,
       "sectors": [
         "主题催化"
       ],
@@ -2442,13 +2561,34 @@
       "date": "2027-01-06",
       "date_end": null,
       "label": "1月6日",
+      "title": "美众议院就古巴战争权力决议表决",
+      "category": "theme",
+      "category_name": "行业主题",
+      "color": "#c9a86a",
+      "certainty": "确定",
+      "impact": "中",
+      "days_to": 5,
+      "sectors": [
+        "主题催化"
+      ],
+      "logic": "美国 · 00:00 发布。前瞻 | 据央视新闻12月31日报道，美国国会参众两院民主党人12月29日表示，将推动一份联合决议案，阻止特朗普政府继续对古巴动用武力；众议院外交委员会候任主席米克斯预计众议院1月5日表决。决议援引1973年《战争权力法》，两院通过后仍须总",
+      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "美国",
+      "time": "00:00",
+      "url": ""
+    },
+    {
+      "date": "2027-01-06",
+      "date_end": null,
+      "label": "1月6日",
       "title": "12月ADP就业人数变动(万人)",
       "category": "macro",
       "category_name": "宏观政策",
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 6,
+      "days_to": 5,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2470,7 +2610,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 7,
+      "days_to": 6,
       "sectors": [
         "主题催化"
       ],
@@ -2491,7 +2631,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 7,
+      "days_to": 6,
       "sectors": [
         "主题催化"
       ],
@@ -2512,7 +2652,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 7,
+      "days_to": 6,
       "sectors": [
         "主题催化"
       ],
@@ -2533,7 +2673,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 7,
+      "days_to": 6,
       "sectors": [
         "科技产业",
         "成长股"
@@ -2555,7 +2695,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 7,
+      "days_to": 6,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2577,7 +2717,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 7,
+      "days_to": 6,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2599,7 +2739,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 7,
+      "days_to": 6,
       "sectors": [
         "主题催化"
       ],
@@ -2620,7 +2760,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 7,
+      "days_to": 6,
       "sectors": [
         "主题催化"
       ],
@@ -2635,13 +2775,34 @@
       "date": "2027-01-08",
       "date_end": null,
       "label": "1月8日",
+      "title": "三星电子公布2026年第四季度初步业绩",
+      "category": "earnings",
+      "category_name": "财报窗口",
+      "color": "#46bf88",
+      "certainty": "确定",
+      "impact": "高",
+      "days_to": 7,
+      "sectors": [
+        "业绩窗口"
+      ],
+      "logic": "韩国 · 06:40 发布。前瞻 | 三星电子尚未在IR日历公布2026年第四季度初步业绩日期；按过去七年在1月6—9日发布、其中四年在1月8日的惯例，韩媒与券商预计1月8日上午（KST 07:40前后，北京06:40）发布，即美东1月7日盘后。市场对四季度营业利润预",
+      "watch": "对照接口给出的预期与实际值，观察对业绩窗口的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "韩国",
+      "time": "06:40",
+      "url": ""
+    },
+    {
+      "date": "2027-01-08",
+      "date_end": null,
+      "label": "1月8日",
       "title": "12月非农就业人口变动(万人)",
       "category": "macro",
       "category_name": "宏观政策",
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 8,
+      "days_to": 7,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2663,7 +2824,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 8,
+      "days_to": 7,
       "sectors": [
         "主题催化"
       ],
@@ -2684,7 +2845,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 8,
+      "days_to": 7,
       "sectors": [
         "主题催化"
       ],
@@ -2705,7 +2866,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 9,
+      "days_to": 8,
       "sectors": [
         "主题催化"
       ],
@@ -2726,7 +2887,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 9,
+      "days_to": 8,
       "sectors": [
         "主题催化"
       ],
@@ -2747,7 +2908,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 9,
+      "days_to": 8,
       "sectors": [
         "主题催化"
       ],
@@ -2768,7 +2929,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 13,
+      "days_to": 12,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2790,7 +2951,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 14,
+      "days_to": 13,
       "sectors": [
         "主题催化"
       ],
@@ -2805,13 +2966,34 @@
       "date": "2027-01-14",
       "date_end": null,
       "label": "1月14日",
+      "title": "美联储公布经济状况褐皮书",
+      "category": "theme",
+      "category_name": "行业主题",
+      "color": "#c9a86a",
+      "certainty": "确定",
+      "impact": "中",
+      "days_to": 13,
+      "sectors": [
+        "主题催化"
+      ],
+      "logic": "美国 · 03:00 发布。前瞻 | 据美联储日程，1月14日凌晨3时（美东1月13日14时）公布褐皮书，汇总12个辖区截至1月初的经济状况调查。12月议息会议纪要显示多数官员认为通胀风险偏上行、需进一步加息；褐皮书将提供1月26日至27日议息会议前最后一份区域经济调",
+      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "美国",
+      "time": "03:00",
+      "url": ""
+    },
+    {
+      "date": "2027-01-14",
+      "date_end": null,
+      "label": "1月14日",
       "title": "12月出口同比(按美元计)",
       "category": "theme",
       "category_name": "行业主题",
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 14,
+      "days_to": 13,
       "sectors": [
         "主题催化"
       ],
@@ -2832,7 +3014,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 14,
+      "days_to": 13,
       "sectors": [
         "主题催化"
       ],
@@ -2853,7 +3035,7 @@
       "color": "#46bf88",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 14,
+      "days_to": 13,
       "sectors": [
         "业绩窗口"
       ],
@@ -2874,7 +3056,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 14,
+      "days_to": 13,
       "sectors": [
         "主题催化"
       ],
@@ -2895,7 +3077,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 15,
+      "days_to": 14,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2917,7 +3099,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 16,
+      "days_to": 15,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2939,7 +3121,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 18,
+      "days_to": 17,
       "sectors": [
         "科技产业",
         "成长股"
@@ -2961,7 +3143,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 18,
+      "days_to": 17,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -2983,7 +3165,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 18,
+      "days_to": 17,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3005,7 +3187,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 18,
+      "days_to": 17,
       "sectors": [
         "主题催化"
       ],
@@ -3026,7 +3208,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 18,
+      "days_to": 17,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3048,7 +3230,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 18,
+      "days_to": 17,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3070,7 +3252,7 @@
       "color": "#ddba4e",
       "certainty": "惯例",
       "impact": "中",
-      "days_to": 20,
+      "days_to": 19,
       "sectors": [
         "全市场",
         "出口链",
@@ -3089,7 +3271,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 20,
+      "days_to": 19,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3111,7 +3293,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 20,
+      "days_to": 19,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3133,7 +3315,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 21,
+      "days_to": 20,
       "sectors": [
         "主题催化"
       ],
@@ -3154,7 +3336,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 21,
+      "days_to": 20,
       "sectors": [
         "主题催化"
       ],
@@ -3175,7 +3357,7 @@
       "color": "#46bf88",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 22,
+      "days_to": 21,
       "sectors": [
         "业绩窗口"
       ],
@@ -3196,7 +3378,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 22,
+      "days_to": 21,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3218,7 +3400,7 @@
       "color": "#46bf88",
       "certainty": "惯例",
       "impact": "高",
-      "days_to": 25,
+      "days_to": 24,
       "sectors": [
         "全市场",
         "业绩预增",
@@ -3237,7 +3419,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 25,
+      "days_to": 24,
       "sectors": [
         "主题催化"
       ],
@@ -3258,7 +3440,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 26,
+      "days_to": 25,
       "sectors": [
         "贵金属",
         "成长股",
@@ -3278,7 +3460,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 28,
+      "days_to": 27,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3300,7 +3482,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 28,
+      "days_to": 27,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3322,7 +3504,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 28,
+      "days_to": 27,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3344,7 +3526,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 28,
+      "days_to": 27,
       "sectors": [
         "主题催化"
       ],
@@ -3365,7 +3547,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 28,
+      "days_to": 27,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3381,17 +3563,17 @@
       "date": "2027-01-29",
       "date_end": null,
       "label": "1月29日",
-      "title": "英伟达董事长等六人受邀赴参议院银行委员会作证，1月29日前答复",
+      "title": "英伟达董事长等六人受邀赴参议院银行委员会作证，1月29日前出席",
       "category": "theme",
       "category_name": "行业主题",
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 29,
+      "days_to": 28,
       "sectors": [
         "主题催化"
       ],
-      "logic": "美国 · 00:00 发布。前瞻 | 据美国参议院银行、住房和城市事务委员会12月17日新闻稿，委员会主席斯科特与首席民主党人沃伦已邀请英伟达董事长哈维·琼斯、三名负责出口管制监督的董事、总法律顾问泰特，以及美国商务部副部长凯斯勒公开作证；委员会要求上述人员在2027",
+      "logic": "美国 · 00:00 发布。前瞻 | 据美国参议院银行、住房和城市事务委员会12月17日新闻稿，委员会主席斯科特与首席民主党人沃伦已邀请英伟达董事长哈维·琼斯、三名负责出口管制监督的董事、总法律顾问泰特，以及美国商务部副部长凯斯勒公开作证；要求上述人员2027年1月2",
       "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
       "source": "feed",
       "region": "美国",
@@ -3408,7 +3590,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 31,
+      "days_to": 30,
       "sectors": [
         "全市场",
         "利率敏感"
@@ -3430,7 +3612,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 36,
+      "days_to": 35,
       "sectors": [
         "食品饮料",
         "社会服务",
@@ -3451,7 +3633,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 37,
+      "days_to": 36,
       "sectors": [
         "主题催化"
       ],
@@ -3472,7 +3654,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 37,
+      "days_to": 36,
       "sectors": [
         "食品饮料",
         "社会服务"
@@ -3490,7 +3672,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 40,
+      "days_to": 39,
       "sectors": [
         "科技产业",
         "成长股"
@@ -3512,7 +3694,7 @@
       "color": "#ddba4e",
       "certainty": "待定",
       "impact": "中",
-      "days_to": 46,
+      "days_to": 45,
       "sectors": [
         "建筑装饰",
         "机械设备",
@@ -3532,7 +3714,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "低",
-      "days_to": 51,
+      "days_to": 50,
       "sectors": [
         "食品饮料",
         "商贸零售"
@@ -3550,7 +3732,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 53,
+      "days_to": 52,
       "sectors": [
         "科技产业",
         "成长股"
@@ -3572,7 +3754,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 60,
+      "days_to": 59,
       "sectors": [
         "通信",
         "消费电子",
@@ -3592,7 +3774,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 60,
+      "days_to": 59,
       "sectors": [
         "传媒",
         "游戏",
@@ -3600,6 +3782,27 @@
       ],
       "logic": "游戏行业最重要的专业展会，引擎技术与新作发布常成为游戏板块的内容催化。",
       "watch": "看头部厂商的新作与 AI 生成内容工具进展。"
+    },
+    {
+      "date": "2027-03-04",
+      "date_end": null,
+      "label": "3月4日",
+      "title": "中国全国政协十四届五次会议3月4日在北京召开",
+      "category": "theme",
+      "category_name": "行业主题",
+      "color": "#c9a86a",
+      "certainty": "确定",
+      "impact": "中",
+      "days_to": 62,
+      "sectors": [
+        "主题催化"
+      ],
+      "logic": "中国 · 00:00 发布。前瞻 | 据新华社12月31日报道，全国政协主席会议建议十四届全国政协五次会议于2027年3月4日在北京召开。同日常委会表决通过决定，十四届全国人大五次会议3月5日在北京开幕。",
+      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "中国",
+      "time": "00:00",
+      "url": ""
     },
     {
       "date": "2027-03-05",
@@ -3611,7 +3814,7 @@
       "color": "#ddba4e",
       "certainty": "惯例",
       "impact": "高",
-      "days_to": 64,
+      "days_to": 63,
       "sectors": [
         "全市场",
         "新质生产力",
@@ -3631,7 +3834,7 @@
       "color": "#c9a86a",
       "certainty": "惯例",
       "impact": "高",
-      "days_to": 64,
+      "days_to": 63,
       "sectors": [
         "国防军工",
         "航空装备",
@@ -3640,6 +3843,27 @@
       ],
       "logic": "每年两会上公布的国防预算增速，是军工与航空板块最明确的年度催化。呼应珠海航展式的主题拉升逻辑——政策与订单预期往往先于业绩反映在股价里。",
       "watch": "看国防预算增速、装备采购与新建现代化方向的表述，以及商业航天、大飞机等被点名的细分。"
+    },
+    {
+      "date": "2027-03-05",
+      "date_end": null,
+      "label": "3月5日",
+      "title": "中国十四届全国人大五次会议3月5日在北京召开",
+      "category": "theme",
+      "category_name": "行业主题",
+      "color": "#c9a86a",
+      "certainty": "确定",
+      "impact": "中",
+      "days_to": 63,
+      "sectors": [
+        "主题催化"
+      ],
+      "logic": "中国 · 00:00 发布。前瞻 | 据新华社12月31日报道，全国人大常委会表决通过决定，十四届全国人大五次会议于2027年3月5日在北京召开，议程包括审议政府工作报告、2026年计划与预算执行情况及2027年草案、《国有资产法（草案）》、刑事诉讼法修正草案等。",
+      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "中国",
+      "time": "00:00",
+      "url": ""
     },
     {
       "date": "2027-03-15",
@@ -3651,7 +3875,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 74,
+      "days_to": 73,
       "sectors": [
         "AI 算力",
         "半导体",
@@ -3672,7 +3896,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 74,
+      "days_to": 73,
       "sectors": [
         "食品饮料",
         "家电",
@@ -3692,7 +3916,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 75,
+      "days_to": 74,
       "sectors": [
         "贵金属",
         "成长股",
@@ -3712,7 +3936,7 @@
       "color": "#c9a86a",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 78,
+      "days_to": 77,
       "sectors": [
         "主题催化"
       ],
@@ -3720,6 +3944,27 @@
       "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
       "source": "feed",
       "region": "美国",
+      "time": "00:00",
+      "url": ""
+    },
+    {
+      "date": "2027-04-01",
+      "date_end": null,
+      "label": "4月1日",
+      "title": "中国《金融法》《银行业监督管理法》施行",
+      "category": "theme",
+      "category_name": "行业主题",
+      "color": "#c9a86a",
+      "certainty": "确定",
+      "impact": "中",
+      "days_to": 90,
+      "sectors": [
+        "主题催化"
+      ],
+      "logic": "中国 · 00:00 发布。前瞻 | 据新华社12月31日报道，十四届全国人大常委会第二十六次会议表决通过《金融法》、新修订的《银行业监督管理法》及修改《中国人民银行法》的决定，均自2027年4月1日起施行。《金融法》在金融法律体系中起统领作用，银监法强化穿透式监管，",
+      "watch": "对照接口给出的预期与实际值，观察对主题催化的风险偏好影响；具体口径以官方发布为准。",
+      "source": "feed",
+      "region": "中国",
       "time": "00:00",
       "url": ""
     },
@@ -3733,7 +3978,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 93,
+      "days_to": 92,
       "sectors": [
         "社会服务",
         "商贸零售",
@@ -3752,7 +3997,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 116,
+      "days_to": 115,
       "sectors": [
         "人工智能",
         "计算机",
@@ -3771,7 +4016,7 @@
       "color": "#ddba4e",
       "certainty": "确定",
       "impact": "中",
-      "days_to": 117,
+      "days_to": 116,
       "sectors": [
         "贵金属",
         "成长股",
@@ -3790,7 +4035,7 @@
       "color": "#46bf88",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 120,
+      "days_to": 119,
       "sectors": [
         "全市场",
         "高送转",
@@ -3809,7 +4054,7 @@
       "color": "#46bf88",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 120,
+      "days_to": 119,
       "sectors": [
         "全市场",
         "景气验证"
@@ -3827,7 +4072,7 @@
       "color": "#f06057",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 121,
+      "days_to": 120,
       "sectors": [
         "社会服务",
         "航空机场",
@@ -3847,7 +4092,7 @@
       "color": "#8ea3b8",
       "certainty": "确定",
       "impact": "高",
-      "days_to": 152,
+      "days_to": 151,
       "sectors": [
         "半导体",
         "AI 服务器",
@@ -3867,7 +4112,7 @@
       "color": "#ddba4e",
       "certainty": "惯例",
       "impact": "中",
-      "days_to": 155,
+      "days_to": 154,
       "sectors": [
         "出口链",
         "资源品",
@@ -3882,6 +4127,6 @@
     "惯例": "按历年规律给出的代表日，具体日期待官方公布",
     "待定": "已宣布将举办，具体日期尚未公布"
   },
-  "judge": "未来 180 天共 90 个事件，其中 26 个高影响；最近的是「美联储公布12月会议纪要」（12月31日）。",
+  "judge": "未来 180 天共 96 个事件，其中 27 个高影响；最近的是「特朗普表示将签署《2026年出口管制现代化法案》，10天签署期限至1月1日」（1月1日）。",
   "note": "人工清单的日期来自官方公告与主办方公布（2026-12-08 核实）：节假日依国务院 2027 放假安排，FOMC 依美联储 2027 会议日程，CES / MWC / GTC / COMPUTEX 依主办方公布日期；标注「惯例」的按历年规律给代表日、「待定」的以官方公告为准。其余卡片由华尔街见闻财经日历自动抓取（卡片标「抓取」），只保留 3 星以上、按标题去重，板块方向为宽口径归类、逻辑为接口原文，不代表人工核实的板块判断。影响板块与观察方向是研究性梳理，不构成对涨跌的预测或投资建议；事件驱动的实质是「预期先于事实」，催化窗口常在事件前，落地后需防兑现回落。"
 }
