@@ -26,21 +26,32 @@
 
   <div class="tile-grid">
     <div class="tile">
+      {{ if .sample_sufficient }}
       <div class="tile-label">年化收益</div>
       <div class="tile-value up">{{ printf "%.2f" $s.annual_return }}<span class="tile-unit">%</span></div>
       <div class="tile-note">BL 目标 {{ printf "%.2f%%" $b.annual_return }} · 累计 {{ printf "%.2f%%" $s.total_return }}</div>
+      {{ else }}
+      <div class="tile-label">区间累计收益</div>
+      <div class="tile-value {{ if gt $s.total_return 0 }}up{{ else if lt $s.total_return 0 }}down{{ end }}">{{ printf "%.2f" $s.total_return }}<span class="tile-unit">%</span></div>
+      <div class="tile-note">BL 目标 {{ printf "%+.2f%%" $b.total_return }} · 短样本暂不年化</div>
+      {{ end }}
     </div>
 
     <div class="tile">
       <div class="tile-label">年化波动</div>
       <div class="tile-value">{{ printf "%.2f" $s.volatility }}<span class="tile-unit">%</span></div>
-      <div class="tile-note">BL 目标 {{ printf "%.2f%%" $b.volatility }}</div>
+      <div class="tile-note">BL 目标 {{ printf "%.2f%%" $b.volatility }}{{ if not .sample_sufficient }} · 短样本参考{{ end }}</div>
     </div>
 
     <div class="tile">
       <div class="tile-label">夏普比率</div>
+      {{ if .sample_sufficient }}
       <div class="tile-value">{{ printf "%.2f" $s.sharpe }}</div>
       <div class="tile-note">BL 目标 {{ printf "%.2f" $b.sharpe }} · 无风险 {{ $p.sharpe_rf }}</div>
+      {{ else }}
+      <div class="tile-value">—</div>
+      <div class="tile-note">满 {{ .min_annual_days }} 个交易日后展示</div>
+      {{ end }}
     </div>
 
     <div class="tile">
@@ -55,13 +66,13 @@
 <section class="section">
   <div class="section-head">
     <h2 class="section-title">净值与回撤</h2>
-    <span class="section-aside">风险平价 vs BL 目标（当前目标历史回放）</span>
+    <span class="section-aside">风险平价 vs BL 目标（自配置起点起算）</span>
   </div>
 
   <div class="sheet">
     <div class="readout-head">
       <span>组合净值</span>
-      <span>初始 1.0 · 已扣成本</span>
+      <span>{{ .start_date }} 起 · 初始 1.0 · 已扣成本</span>
     </div>
     <div class="chart" data-chart-url="/charts/allocation/bl-nav.json" style="height:320px"></div>
   </div>
@@ -69,12 +80,12 @@
   <div class="sheet" style="margin-top:var(--s4)">
     <div class="readout-head">
       <span>回撤曲线</span>
-      <span>净值距历史高点 · %</span>
+      <span>净值距区间高点 · %</span>
     </div>
     <div class="chart" data-chart-url="/charts/allocation/bl-drawdown.json" style="height:260px"></div>
     <p class="sheet-foot">
-      风险平价的最大回撤 {{ printf "%.2f%%" $s.max_drawdown }}，BL 目标 {{ printf "%.2f%%" $b.max_drawdown }}。
-      BL 目标是当前目标权重的历史回放（每月回到目标），不是逐期观点业绩；回撤更浅来自债券与黄金的缓冲，不代表组合不会跌。
+      自配置起点以来，风险平价最大回撤 {{ printf "%.2f%%" $s.max_drawdown }}，BL 目标 {{ printf "%.2f%%" $b.max_drawdown }}。
+      两条曲线都从配置生效起点以各自权重建仓（此后月度再平衡），是真实的同期跟踪，不是把目标带回过去；回撤浅主要来自债券底仓缓冲。
     </p>
   </div>
 </section>
@@ -84,8 +95,8 @@
 {{ with $alloc }}{{ with .sensitivity }}
 <section class="section">
   <div class="section-head">
-    <h2 class="section-title">敏感性：结论靠哪条假设</h2>
-    <span class="section-aside">同一套回测只改一个参数 · 无风险 {{ printf "%.1f" (mul $alloc.parameters.rf 100) }}%</span>
+    <h2 class="section-title">敏感性：风险平价靠哪条假设撑着</h2>
+    <span class="section-aside">近 5 年长期窗口 · 风险平价单参数测试 · 无风险 {{ printf "%.1f" (mul $alloc.parameters.rf 100) }}%</span>
   </div>
   <div class="sheet">
     <div class="table-wrap" style="border:0">

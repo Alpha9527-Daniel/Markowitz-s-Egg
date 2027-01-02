@@ -114,6 +114,24 @@ class RebalanceTest(unittest.TestCase):
         self.assertEqual(rb2["actions"], rb1["actions"])
         self.assertEqual(rb2["set_at"], "2026-12-20")
         self.assertEqual(rb2["target"]["note"], "重新保存")
+        # 重复保存相同观点不重置配置生效起点
+        self.assertEqual(rb2["effective_since"], self.target["set_at"])
+
+    def test_effective_since_changes_on_new_target_and_history_archives(self):
+        rb1 = T.build(self.cfg, self.target, None)
+        h1 = T.update_history(None, self.target, rb1["effective_since"])
+        # 重复保存同观点：历史不新增
+        h2 = T.update_history(h1, dict(self.target, set_at="2026-12-20"), rb1["effective_since"])
+        self.assertEqual(h2["count"], 1)
+        # 新观点：追加且 effective_since 切到新设定日
+        nxt = dict(self.target, set_at="2026-12-25", tilts=[0.2, 0, 0, 0],
+                   weights=[float(x) for x in B.solve_views(self.cfg, [0.2, 0, 0, 0])["weights"]])
+        rb3 = T.build(self.cfg, nxt, rb1)
+        self.assertEqual(rb3["effective_since"], "2026-12-25")
+        h3 = T.update_history(h2, nxt, rb3["effective_since"])
+        self.assertEqual(h3["count"], 2)
+        self.assertEqual(h3["items"][-1]["effective_since"], "2026-12-25")
+        self.assertEqual(h3["items"][0]["effective_since"], self.target["set_at"])
 
     def test_zero_tilt_target_has_no_actions(self):
         zero = dict(self.target, tilts=[0, 0, 0, 0],

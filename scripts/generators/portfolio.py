@@ -101,19 +101,25 @@ def _run_strategy(
     lookback: int,
     cost_bps: float,
     max_turnover: float | None = None,
+    start_idx: int | None = None,
 ) -> dict:
     """T 日权重仅使用 T-1 及以前收益；再平衡后权重随市场自然漂移。
 
     `max_turnover` 是单次再平衡的单向换手上限（0.5×L1 距离）。目标权重变化
     过大时按线性插值部分调整，避免 EWMA 对近期波动的敏感性直接变成交易量。
+    `start_idx` 指定首个计收益的行位置（默认 lookback）；配置起点对照用
+    起点前历史做协方差热身、但收益从起点当天才开始计。
     """
+    first = lookback if start_idx is None else int(start_idx)
+    if first < 1 or first >= len(returns):
+        raise ValueError("策略起始位置不合法")
     weights = None
     daily_returns = []
     costs = []
     rebalance_count = 0
     current_period = None
 
-    for i in range(lookback, len(returns)):
+    for i in range(first, len(returns)):
         date = returns.index[i]
         row = returns.iloc[i]
         period = date.to_period("M")
@@ -121,7 +127,7 @@ def _run_strategy(
         cost = 0.0
 
         if should_rebalance:
-            history = returns.iloc[i - lookback:i]
+            history = returns.iloc[max(0, i - lookback):i]
             new_weights = weight_func(history)
             new_weights = new_weights.reindex(returns.columns).fillna(0.0)
             if weights is not None and max_turnover is not None:
@@ -147,10 +153,10 @@ def _run_strategy(
             weights = weights * (1.0 + row) / denom
             weights /= weights.sum()
 
-    index = returns.index[lookback:]
+    index = returns.index[first:]
     strategy_returns = pd.Series(daily_returns, index=index, name="return")
     nav = pd.concat([
-        pd.Series([1.0], index=[returns.index[lookback - 1]]),
+        pd.Series([1.0], index=[returns.index[first - 1]]),
         (1.0 + strategy_returns).cumprod(),
     ])
     nav = nav[~nav.index.duplicated(keep="last")]
@@ -285,12 +291,14 @@ def run_target_comparison(
     max_weight: float = 0.70,
     min_weight: float = 0.05,
     rf: float = DEFAULT_RF,
+    start_date: str | pd.Timestamp | None = None,
 ) -> dict:
     """同一价格面板、同一区间与成本下，风险平价与固定目标组合的对照。
 
     风险平价沿用月度再平衡与单次换手上限；目标组合每月回到固定目标权重，
-    不设换手上限（目标本身已约束在 lo–hi 之间）。历史曲线是「把当前目标
-    带回过去」的回放，不是逐期 BL 观点的可投资业绩。
+    不设换手上限（目标本身已约束在 lo–hi 之间）。指定 `start_date` 时，两条组合
+    都从该日期后的首个交易日起以各自权重建仓（收益从该日起算），不再是把当前目标
+    带回过去若干年的历史回放；未指定时回退到 `years` 年窗口。
     """
     if lookback < 60:
         raise ValueError("EWMA 风险平价的滚动窗口不应小于 60 个交易日")
@@ -307,11 +315,23 @@ def run_target_comparison(
         raise ValueError("目标权重之和必须为正")
     target = target / float(target.sum())
 
-    returns = prices.pct_change(fill_method=None).dropna()
+    all_returns = prices.pct_change(fill_method=None).dropna()
     required = lookback + 60
-    if len(returns) < required:
+    if len(all_returns) < required:
         raise ValueError("有效收益样本不足")
-    returns = returns.tail(min(len(returns), lookback + TRADING_DAYS * years))
+
+    start_idx: int | None = None
+    if start_date is not None and str(start_date) != "":
+        start_ts = pd.Timestamp(start_date)
+        pos = int(all_returns.index.searchsorted(start_ts, side="left"))
+        # 起点后至少需要 2 个收益观测，否则净值与回撤无法形成有效样本
+        if pos >= len(all_returns) - 1:
+            raise ValueError(f"配置起点 {start_ts:%Y-%m-%d} 之后交易样本不足（仅 {max(0, len(all_returns) - pos)} 天）")
+        warm = min(lookback, pos)
+        returns = all_returns.iloc[pos - warm:]
+        start_idx = warm
+    else:
+        returns = all_returns.tail(min(len(all_returns), lookback + TRADING_DAYS * years))
 
     def rp_func(history: pd.DataFrame) -> pd.Series:
         return risk_parity_weights(
@@ -320,9 +340,9 @@ def run_target_comparison(
         )
 
     rp = _run_strategy(returns, rp_func, lookback, cost_bps,
-                       max_turnover=max_turnover)
-    target_res = _run_strategy(returns, lambda _: target, lookback, cost_bps)
-    latest_cov = ewma_covariance(returns.iloc[-lookback:], lam=ewm_lambda)
+                       max_turnover=max_turnover, start_idx=start_idx)
+    target_res = _run_strategy(returns, lambda _: target, lookback, cost_bps, start_idx=start_idx)
+    latest_cov = ewma_covariance(all_returns.iloc[-lookback:], lam=ewm_lambda)
     rp_w = rp_func(returns.iloc[-lookback:])
     rp_risk = risk_contributions(rp_w, latest_cov)
     target_risk = risk_contributions(target, latest_cov)

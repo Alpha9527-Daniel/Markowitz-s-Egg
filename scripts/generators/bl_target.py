@@ -118,14 +118,24 @@ def build_actions(cfg: dict, target: dict, previous_weights: list[float]) -> lis
 
 
 def build(cfg: dict, target: dict, old_payload: dict | None) -> dict:
-    """生成对外 payload：目标未变则沿用上一期清单，只刷新数据日期。"""
+    """生成对外 payload：目标未变则沿用上一期清单，只刷新数据日期。
+
+    `set_at` 是最近一次保存日期；`effective_since` 是当前这组观点首次生效的日期——
+    重复保存同一组观点不会重置 `effective_since`，对照回放与组合跟踪都以此为准。
+    """
     generated = datetime.now().strftime("%Y-%m-%d")
-    if same_target(old_payload.get("target") if old_payload else None, target):
+    old_target = (old_payload or {}).get("target") if old_payload else None
+    if same_target(old_target, target):
         payload = copy.deepcopy(old_payload)
         payload["as_of"] = cfg.get("as_of", "")
         payload["generated_at"] = generated
         # 观点没变但重新保存过：沿用清单，只把展示用的日期/备注更新成新的
         payload["set_at"] = target["set_at"]
+        payload["effective_since"] = (
+            old_payload.get("effective_since")
+            or old_target.get("set_at")
+            or target["set_at"]
+        )
         payload["target"] = target
         return payload
 
@@ -143,6 +153,7 @@ def build(cfg: dict, target: dict, old_payload: dict | None) -> dict:
         "generated_at": generated,
         "as_of": cfg.get("as_of", ""),
         "set_at": target["set_at"],
+        "effective_since": target["set_at"],
         "baseline": baseline,
         "target": target,
         "previous": {
@@ -170,3 +181,30 @@ def write_outputs(payload: dict, data_dir: Path, web_path: Path) -> list[Path]:
         p.parent.mkdir(parents=True, exist_ok=True)
         write_json(p, payload)
     return paths
+
+
+def update_history(old_history: dict | None, target: dict,
+                   effective_since: str, max_items: int = 60) -> dict:
+    """维护目标版本存档：每当观点组变化时追加一条，供回溯「上一次/历次配置」。
+
+    相同观点重复保存不重复入档；每条记录保留首次生效日 `effective_since`、
+    保存日 `set_at`、观点强度 `tilts` 与后验权重 `weights`。
+    """
+    items = list((old_history or {}).get("items") or [])
+    last_target = items[-1] if items else None
+    # items 里直接存的是与 target 同构的字段（含 tilts），same_target 只读 tilts
+    if not same_target(last_target, target):
+        items.append({
+            "set_at": target.get("set_at"),
+            "effective_since": effective_since,
+            "as_of": target.get("as_of"),
+            "tilts": list(target.get("tilts") or []),
+            "weights": [round(float(x), 10) for x in (target.get("weights") or [])],
+            "note": target.get("note", ""),
+        })
+    items = items[-max_items:]
+    return {
+        "updated": datetime.now().strftime("%Y-%m-%d"),
+        "count": len(items),
+        "items": items,
+    }

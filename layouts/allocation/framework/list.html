@@ -76,7 +76,7 @@
           <tr><td>再平衡</td><td>{{ $p.rebalance }}</td><td>月度频率，单次单向换手上限 {{ printf "%.0f%%" (mul $p.max_turnover 100) }}</td></tr>
           <tr><td>权重边界</td><td>{{ $p.weight_bounds }}</td><td>防止单一资产占满组合，兼顾流动性与可交易性</td></tr>
           <tr><td>交易成本</td><td>{{ $p.cost_bps }}bp</td><td>按双边交易额计，已从净值扣除</td></tr>
-          <tr><td>对照</td><td>{{ $p.comparison }}</td><td>同一区间、同一四资产与成本；BL 目标曲线为当前目标的历史回放，不是逐期观点业绩</td></tr>
+          <tr><td>对照</td><td>{{ $p.comparison }}</td><td>同一四资产、同一成本；两条组合均从配置生效起点以各自权重建仓并月度再平衡</td></tr>
           <tr><td>无风险利率</td><td>{{ $p.sharpe_rf }}</td><td>夏普比率的分子端假设，偏低会高估夏普</td></tr>
         </tbody>
       </table>

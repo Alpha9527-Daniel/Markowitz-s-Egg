@@ -6,8 +6,10 @@
 - 风险平价：每月用过去 120 日 EWMA 协方差重算权重，单资产 5%–70%，单次换手上限 15%；
 - BL 目标：当前已提交的 target.weights 固定，每月回到目标权重（不设换手上限）。
 
-历史曲线是「把当前 BL 目标带回历史」的回放，不是逐期观点的可投资业绩；
-它只回答「同一个区间里，当前目标与风险平价的差异有多大」。
+默认从当前配置的生效起点（target.effective_since，即这组观点首次设定的日期）起算：
+两条组合都在起点当天以各自权重初始建仓（建仓成本同样计 0 口径、后续调仓按 5bp 扣费），
+比较的是「配置生效以来」的实际表现，而不是把当前目标带回 2021 年的假设回放。
+若显式传 `start_date=None` 之外的模式或回退到 years 窗口，才会使用固定年数窗口。
 """
 from __future__ import annotations
 
@@ -54,8 +56,15 @@ def build(
     max_weight: float = 0.70,
     min_weight: float = 0.05,
     rf: float = DEFAULT_RF,
+    start_date: str | None = None,
+    min_annual_days: int = 60,
 ) -> Dict[str, Any]:
-    """生成 data/bl-compare.json 的 payload（不含图表，图表由更新入口写）。"""
+    """生成 data/bl-compare.json 的 payload（不含图表，图表由更新入口写）。
+
+    `start_date` 给定时从配置生效起点起算（默认调用方传 effective_since），
+    未给定则回退到近 `years` 年窗口。`observations < min_annual_days` 时
+    `sample_sufficient=False`，页面只展示区间累计收益/波动/回撤，不展示年化与夏普。
+    """
     assets = cfg.get("assets") or []
     order = cfg.get("order") or [a.get("key") for a in assets]
     meta = {a["key"]: a for a in assets if a.get("key") in order}
@@ -68,7 +77,7 @@ def build(
         prices, target_weights, lookback=lookback, years=years,
         cost_bps=cost_bps, ewm_lambda=ewm_lambda,
         max_turnover=max_turnover, max_weight=max_weight,
-        min_weight=min_weight, rf=rf,
+        min_weight=min_weight, rf=rf, start_date=start_date,
     )
     sensitivity = sensitivity_analysis(
         prices, lookback=lookback, years=years, cost_bps=cost_bps,
@@ -116,12 +125,19 @@ def build(
         "dd_bl_target": [round(float(v) * 100, 2) for v in dd["bl_target"]],
     }
 
+    obs = int(res["observations"])
+    sample_ok = obs >= int(min_annual_days)
+    since_set = start_date is not None and str(start_date) != ""
     return {
         "status": "ok",
         "generated_at": datetime.now().astimezone().replace(microsecond=0).isoformat(),
         "start_date": res["start_date"].strftime("%Y-%m-%d"),
         "end_date": res["end_date"].strftime("%Y-%m-%d"),
-        "observations": int(res["observations"]),
+        "observations": obs,
+        "start_mode": "since_set" if since_set else "years_window",
+        "effective_since": target.get("effective_since") or target.get("set_at") if since_set else target.get("set_at"),
+        "sample_sufficient": sample_ok,
+        "min_annual_days": int(min_annual_days),
         "target_set_at": target.get("set_at"),
         "target_as_of": target.get("as_of"),
         "metrics": {
@@ -143,13 +159,15 @@ def build(
             "weight_bounds": "单资产 5%–70%，不加杠杆",
             "sharpe_rf": f"{rf * 100:.1f}%",
             "rf": rf,
-            "comparison": "风险平价 vs BL 目标（当前目标权重历史回放）",
-            "target": f"设定 {target.get('set_at', '—')} · 数据截至 {target.get('as_of', '—')}",
+            "comparison": ("风险平价 vs BL 目标（自配置起点起算）" if since_set
+                           else "风险平价 vs BL 目标（当前目标权重历史回放）"),
+            "target": f"生效 {target.get('effective_since') or start_date or target.get('set_at', '—')} · 数据截至 {target.get('as_of', '—')}",
+            "sensitivity_window": f"近 {years} 年风险平价参数窗口（与上方配置以来区间独立）",
         },
         "note": (
-            "BL 目标的历史曲线是把当前已提交目标权重带回同一回测区间（每月回到固定目标），"
-            "不是逐期 BL 观点的历史业绩，也不代表未来收益；它只用于在同一成本与区间下"
-            "对照风险平价与当前 BL 目标的差异。"
+            "对照从当前配置生效起点起算：两条组合均在起点首个交易日以各自权重建仓，"
+            "此后按月再平衡并扣同一成本。配置不足 60 个交易日时只读区间累计收益与回撤，"
+            "不对短样本做年化。若中途修改观点组，起点切换到新目标首次生效日。"
         ),
         "_series": series,
     }

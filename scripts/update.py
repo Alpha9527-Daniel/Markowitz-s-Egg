@@ -1086,11 +1086,31 @@ def update_bl(use_cache: bool = True, offline: bool = False):
     rb = bl_target.build(cfg, target, old)
     bl_target.write_outputs(rb, SNAPSHOT_DIR, web_dir / "bl-rebalance.json")
 
-    compare = bl_compare.build(
-        prices, cfg, target, lookback=120, years=5, cost_bps=5.0,
-        ewm_lambda=0.94, max_turnover=0.15, max_weight=0.70,
-        min_weight=0.05, rf=DEFAULT_RF,
-    )
+    # 目标版本历史存档：只在观点组变化时追加，供回溯「上一次/历次配置」
+    history_path = SNAPSHOT_DIR / "bl-target-history.json"
+    old_hist = None
+    if history_path.exists():
+        try:
+            old_hist = json.loads(history_path.read_bytes().decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            old_hist = None
+    effective_since = rb.get("effective_since") or target.get("set_at")
+    hist = bl_target.update_history(old_hist, rb["target"], effective_since)
+    write_json(history_path, hist)
+
+    cmp_target = {**target, "effective_since": effective_since}
+    try:
+        compare = bl_compare.build(
+            prices, cfg, cmp_target, lookback=120, years=5, cost_bps=5.0,
+            ewm_lambda=0.94, max_turnover=0.15, max_weight=0.70,
+            min_weight=0.05, rf=DEFAULT_RF, start_date=effective_since,
+        )
+    except ValueError as exc:
+        # 刚保存的新目标可能落在最近交易日之后（周末/节假日保存、行情未更新），
+        # 此时保留上一期对照数据，不因「起点后不足 2 天」中断整条 BL 流水线。
+        print(f"  配置以来对照暂未更新（{exc}）；沿用已有 bl-compare.json 与图表")
+        return
+
     series = compare.pop("_series", {})
     compare["correlation"] = correlation.build_from_assets(
         cfg, CHARTS_DIR / "allocation" / "bl-correlation.json")
@@ -1145,9 +1165,14 @@ def update_bl(use_cache: bool = True, offline: bool = False):
           ("观点为零，目标＝先验" if all(abs(t) < 1e-9 for t in target["tilts"])
            else f"已设 {sum(abs(t) >= 1e-9 for t in target['tilts'])} 条观点"))
     m = compare["metrics"]
-    print(f"  对照回放 {compare['start_date']}~{compare['end_date']}：风险平价年化 "
-          f"{m['risk_parity']['annual_return']}% / BL 目标 {m['bl_target']['annual_return']}%"
-          f"（最大回撤 {m['risk_parity']['max_drawdown']}% vs {m['bl_target']['max_drawdown']}%）")
+    if compare.get("sample_sufficient"):
+        ret_txt = (f"风险平价年化 {m['risk_parity']['annual_return']}% / "
+                   f"BL 目标 {m['bl_target']['annual_return']}%")
+    else:
+        ret_txt = (f"风险平价区间累计 {m['risk_parity']['total_return']}% / "
+                   f"BL 目标区间累计 {m['bl_target']['total_return']}%（样本不足 60 日，不年化）")
+    print(f"  配置以来对照 {compare['start_date']}~{compare['end_date']}（{compare['observations']} 个交易日）："
+          f"{ret_txt}（最大回撤 {m['risk_parity']['max_drawdown']}% vs {m['bl_target']['max_drawdown']}%）")
     print(f"  → {SNAPSHOT_DIR / 'bl-compare.json'}")
 
 
